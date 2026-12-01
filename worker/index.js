@@ -114,6 +114,16 @@ export class StatsDO {
       ts INTEGER NOT NULL, delta INTEGER NOT NULL, win INTEGER NOT NULL, tsumo INTEGER NOT NULL,
       dealin INTEGER NOT NULL, tai INTEGER NOT NULL)`);
     this.sql.exec('CREATE INDEX IF NOT EXISTS recent_name ON recent (name, id)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)');
+    // 一次性清理：上線測試時留下的資料（只跑一次，之後同名的真人玩家不受影響）
+    const done = this.sql.exec("SELECT value FROM meta WHERE key = 'cleanup_test_v1'").toArray();
+    if (!done.length) {
+      for (const n of ['測試A', '測試B', '本機檢查']) {
+        this.sql.exec('DELETE FROM stats WHERE name = ?', n);
+        this.sql.exec('DELETE FROM recent WHERE name = ?', n);
+      }
+      this.sql.exec("INSERT INTO meta (key, value) VALUES ('cleanup_test_v1', ?)", String(Date.now()));
+    }
   }
 
   async fetch(request) {
