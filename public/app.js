@@ -21,9 +21,11 @@
     id: null,
     level: 'normal',
     avatar: null,
+    hints: true,
   };
   const LEVEL_NAMES = { easy: '簡單', normal: '普通', hard: '困難' };
   if (LEVEL_NAMES[store.get('mj_level')]) S.level = store.get('mj_level');
+  S.hints = store.get('mj_hints') !== '0';
   S.avatar = store.get('mj_avatar');
   if (!MJTable.validAvatar(S.avatar)) { S.avatar = MJTable.pickAvatars([], 1)[0]; store.set('mj_avatar', S.avatar); }
   // 玩家 ID 以分頁為單位（重新整理仍可接回原座位）
@@ -66,7 +68,7 @@
     if (t < 27) {
       const s = (t / 9) | 0;
       d.classList.add(['man', 'pin', 'sou'][s]);
-      d.innerHTML = `<span class="n">${MJ.NUMS[t % 9]}</span><span class="s">${MJ.SUITS[s]}</span>`;
+      d.innerHTML = s === 0 ? `<span class="n">${MJ.NUMS[t % 9]}</span><span class="s">${MJ.SUITS[s]}</span>` : suitSVG(s, (t % 9) + 1);
     } else if (t < 34) {
       d.classList.add('honor', t >= 31 ? ['zhong', 'fa', 'bai'][t - 31] : 'wind');
       d.innerHTML = `<span class="h">${t === 33 ? '' : MJ.HONORS[t - 27]}</span>`;
@@ -76,6 +78,57 @@
     }
     d.title = MJ.tileName(t);
     return d;
+  }
+  // 筒子、條子用圖案畫（viewBox 100×130）
+  const PIN_C = { b: '#1f4fa8', g: '#1e8a4c', r: '#d22b2b' };
+  const PIN_LAYOUT = {
+    1: [[50, 65, 'g', 36]],
+    2: [[50, 36, 'g'], [50, 94, 'b']],
+    3: [[24, 24, 'b'], [50, 65, 'r'], [76, 106, 'g']],
+    4: [[28, 36, 'b'], [72, 36, 'g'], [28, 94, 'g'], [72, 94, 'b']],
+    5: [[26, 28, 'b'], [74, 28, 'g'], [50, 65, 'r'], [26, 102, 'g'], [74, 102, 'b']],
+    6: [[30, 24, 'g'], [70, 24, 'g'], [30, 70, 'r'], [70, 70, 'r'], [30, 106, 'r'], [70, 106, 'r']],
+    7: [[22, 16, 'g'], [50, 30, 'g'], [78, 44, 'g'], [30, 78, 'r'], [70, 78, 'r'], [30, 110, 'r'], [70, 110, 'r']],
+    8: [[30, 17, 'b'], [70, 17, 'b'], [30, 49, 'b'], [70, 49, 'b'], [30, 81, 'b'], [70, 81, 'b'], [30, 113, 'b'], [70, 113, 'b']],
+    9: [[20, 22, 'b'], [50, 22, 'b'], [80, 22, 'b'], [20, 65, 'r'], [50, 65, 'r'], [80, 65, 'r'], [20, 108, 'g'], [50, 108, 'g'], [80, 108, 'g']],
+  };
+  const SOU_LAYOUT = { // [x, y, color] 每根竹子高 34
+    2: [[50, 32, 'g'], [50, 98, 'g']],
+    3: [[50, 32, 'g'], [28, 98, 'g'], [72, 98, 'g']],
+    4: [[30, 32, 'g'], [70, 32, 'g'], [30, 98, 'g'], [70, 98, 'g']],
+    5: [[24, 32, 'g'], [76, 32, 'g'], [50, 65, 'r'], [24, 98, 'g'], [76, 98, 'g']],
+    6: [[20, 32, 'g'], [50, 32, 'g'], [80, 32, 'g'], [20, 98, 'g'], [50, 98, 'g'], [80, 98, 'g']],
+    7: [[50, 22, 'r'], [20, 65, 'g'], [50, 65, 'g'], [80, 65, 'g'], [20, 108, 'g'], [50, 108, 'g'], [80, 108, 'g']],
+    8: [[14, 32, 'g'], [38, 32, 'g'], [62, 32, 'g'], [86, 32, 'g'], [14, 98, 'g'], [38, 98, 'g'], [62, 98, 'g'], [86, 98, 'g']],
+    9: [[20, 22, 'g'], [50, 22, 'r'], [80, 22, 'g'], [20, 65, 'g'], [50, 65, 'r'], [80, 65, 'g'], [20, 108, 'g'], [50, 108, 'r'], [80, 108, 'g']],
+  };
+  function suitSVG(s, n) {
+    let g = '';
+    if (s === 1) {
+      for (const [x, y, c, big] of PIN_LAYOUT[n]) {
+        const r = big || (n >= 7 ? 14 : n >= 5 ? 17 : n >= 3 ? 19 : 22);
+        const col = PIN_C[c];
+        g += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${col}" stroke-width="${r * .28}"/>` +
+          `<circle cx="${x}" cy="${y}" r="${r * .52}" fill="none" stroke="${col}" stroke-width="${r * .16}"/>` +
+          `<circle cx="${x}" cy="${y}" r="${r * .2}" fill="${n === 1 ? PIN_C.r : col}"/>`;
+        if (n === 1) { // 一筒：中間放貓爪
+          g += `<g fill="${PIN_C.r}"><ellipse cx="50" cy="71" rx="9" ry="7.5"/><circle cx="39" cy="61" r="3.6"/><circle cx="46" cy="55" r="3.6"/><circle cx="54" cy="55" r="3.6"/><circle cx="61" cy="61" r="3.6"/></g>`;
+        }
+      }
+    } else if (n === 1) { // 一條：大貓爪
+      g = `<g fill="#1e8a4c"><ellipse cx="50" cy="80" rx="24" ry="20"/><circle cx="22" cy="52" r="10"/><circle cx="40" cy="36" r="10"/><circle cx="60" cy="36" r="10"/><circle cx="78" cy="52" r="10"/></g>` +
+        `<ellipse cx="50" cy="80" rx="12" ry="9" fill="#d22b2b"/>`;
+    } else {
+      const narrow = n >= 8 ? 8.5 : n >= 6 ? 10 : 11.5;
+      for (const [x, y, c] of SOU_LAYOUT[n]) {
+        const col = c === 'r' ? '#d22b2b' : '#1e8a4c', dark = c === 'r' ? '#8f1717' : '#0f5c30';
+        const hh = n === 7 || n === 9 || n === 5 ? 19 : 26;
+        g += `<rect x="${x - narrow}" y="${y - hh}" width="${narrow * 2}" height="${hh * 2}" rx="${narrow * .8}" fill="${col}"/>` +
+          `<rect x="${x - narrow}" y="${y - 2.5}" width="${narrow * 2}" height="5" fill="${dark}"/>` +
+          `<rect x="${x - narrow * .35}" y="${y - hh + 4}" width="${narrow * .5}" height="${hh * .55}" rx="2" fill="#fff" opacity=".45"/>`;
+      }
+    }
+    return `<svg class="suit" viewBox="0 0 100 130" aria-hidden="true">${g}</svg>`;
   }
   function tilesHTML(tiles, cls) {
     const wrap = document.createElement('div');
@@ -101,6 +154,62 @@
   }
   addEventListener('resize', fitStage);
   fitStage();
+
+  // ---------- 提示：聽牌、手牌組成 ----------
+  const tname = (t) => MJ.tileName(t);
+  /** 桌面上看得到的牌（自己手牌、所有河、所有副露） */
+  function seenCounts(v) {
+    const u = new Array(34).fill(0);
+    v.players.forEach((p) => {
+      p.discards.forEach((t) => { if (t < 34) u[t]++; });
+      p.melds.forEach((m) => m.tiles.forEach((t) => { if (t >= 0 && t < 34) u[t]++; }));
+    });
+    (v.players[v.mySeat].hand || []).forEach((t) => { if (t < 34) u[t]++; });
+    return u;
+  }
+  /** 這副手牌（3n+1 張）聽哪些牌，附上還剩幾張 */
+  function waitsInfo(hand, seen) {
+    const c = MJ.countsOf(hand.filter((t) => t < 34));
+    return MJ.waitsOf(c).map((t) => ({ t, left: Math.max(0, 4 - seen[t]) }));
+  }
+  const waitsText = (ws) => ws.map((w) => `${tname(w.t)}<small>(${w.left})</small>`).join('・');
+  /**
+   * 把手牌拆成：順子／刻子（面子）、對子、搭子（差一張）、單張
+   * 用窮舉找分數最高的拆法：面子 10、第一組對子 5、其他對子 3、搭子 3
+   */
+  function analyzeHand(tiles) {
+    const c = new Array(34).fill(0);
+    tiles.forEach((t) => { if (t < 34) c[t]++; });
+    const memo = new Map();
+    function best(hasPair, groups) {
+      const key = c.join('') + (hasPair ? 1 : 0) + ':' + Math.min(groups, 6);
+      if (memo.has(key)) return memo.get(key);
+      let i = 0;
+      while (i < 34 && !c[i]) i++;
+      if (i >= 34) return { score: 0, list: [] };
+      let res = null;
+      const tryIt = (kind, ts, sc, pairNow) => {
+        if (groups >= 6 && kind !== 'single') return;
+        ts.forEach((t) => c[t]--);
+        const r = best(hasPair || pairNow, groups + (kind === 'single' ? 0 : 1));
+        ts.forEach((t) => c[t]++);
+        const total = r.score + sc;
+        if (!res || total > res.score) res = { score: total, list: [{ kind, tiles: ts }, ...r.list] };
+      };
+      const num = i < 27;
+      if (c[i] >= 3) tryIt('pung', [i, i, i], 10, false);
+      if (num && i % 9 <= 6 && c[i + 1] && c[i + 2]) tryIt('chow', [i, i + 1, i + 2], 10, false);
+      if (c[i] >= 2) tryIt('pair', [i, i], hasPair ? 3 : 5, true);
+      if (num && i % 9 <= 7 && c[i + 1]) tryIt('part', [i, i + 1], 3, false);
+      if (num && i % 9 <= 6 && c[i + 2]) tryIt('part', [i, i + 2], 2.5, false);
+      tryIt('single', [i], 0, false);
+      memo.set(key, res);
+      return res;
+    }
+    const order = { chow: 0, pung: 0, pair: 1, part: 2, single: 3 };
+    return best(false, 0).list.sort((a, b) => order[a.kind] - order[b.kind] || a.tiles[0] - b.tiles[0]);
+  }
+  const GROUP_NAMES = { chow: '順子', pung: '刻子', pair: '對子', part: '搭子', single: '單張' };
 
   // ---------- 控制器 ----------
   function act(a) {
@@ -150,7 +259,7 @@
     if (S.table) { S.table.destroy(); S.table = null; }
   }
   function resetGameUI() {
-    S.view = null; S.feed = []; S.logHand = -1; S.logCount = 0; S.selected = -1;
+    S.view = null; S.feed = []; S.logHand = -1; S.logCount = 0; S.selected = -1; S.recent = null;
     S.hideResult = false; S.resultHand = -1;
     $('#result').classList.add('hidden');
     $('#logPanel').classList.add('hidden');
@@ -437,6 +546,12 @@
   $('#btnRank').onclick = () => openStats('rank');
   $('#btnRankG').onclick = () => openStats('rank');
   $('#btnRankS').onclick = () => openStats('rank');
+  $('#hintToggle').checked = S.hints;
+  $('#hintToggle').addEventListener('change', (e) => {
+    S.hints = e.target.checked;
+    store.set('mj_hints', S.hints ? '1' : '0');
+    if (S.view) render();
+  });
   $('#btnBagG').onclick = () => toast('背包（遊戲技能）即將推出，敬請期待！');
   $('#btnStats').onclick = () => openStats('me');
 
@@ -455,6 +570,9 @@
       S.logCount = v.logCount;
     }
     if (v.handNo !== S.resultHand && v.phase !== 'end') S.hideResult = false;
+    // 記住最近一張打出的牌（摸牌後引擎會清掉，但畫面要繼續顯示到下一張打出）
+    if (!S.recent || S.recent.hand !== v.handNo) S.recent = null;
+    if (v.lastDiscard) S.recent = { ...v.lastDiscard, hand: v.handNo };
     S.view = v;
     render();
   }
@@ -490,10 +608,7 @@
     const roundName = `${WINDS[v.roundWind]}${'一二三四'[handIdx]}局`;
     $('#roundInfo').innerHTML = `<span>我的分數：<b>${myScore > 0 ? '+' : ''}${myScore}</b></span><span class="sep"></span>` +
       `<span>排名：<b>${rank}</b> / 4</span><span class="sep ri-x"></span>` +
-      `<span class="ri-x">${roundName}・莊家 ${esc(seatName(v, v.dealer))}${v.lian ? `・連 ${v.lian}` : ''}</span>`;
-    $('#modeLabel').textContent = S.mode === 'online'
-      ? `好友對戰・房號 ${S.roomCode || ''}`
-      : `休閒場・電腦${LEVEL_NAMES[v.aiLevel] || ''}`;
+      `<span class="ri-x">${S.mode === 'online' ? `好友對戰・房號 ${esc(S.roomCode || '')}` : `休閒場・電腦${LEVEL_NAMES[v.aiLevel] || ''}`}${v.lian ? `・連 ${v.lian}` : ''}</span>`;
 
     for (let rel = 0; rel < 4; rel++) {
       const seat = (me + rel) % 4;
@@ -502,7 +617,7 @@
       river.innerHTML = '';
       const ds = v.players[seat].discards;
       ds.forEach((t, i) => {
-        const isLast = v.lastDiscard && v.lastDiscard.seat === seat && i === ds.length - 1;
+        const isLast = S.recent && S.recent.seat === seat && i === ds.length - 1 && t === S.recent.tile;
         river.appendChild(tileEl(t, 'rv' + (isLast ? ' last' : '')));
       });
     }
@@ -513,10 +628,14 @@
       const on = v.phase === 'play' && v.turn === seat;
       return `<span class="cw cw-r${rel} ${on ? 'on' : ''}">${WINDS[v.players[seat].wind]}</span>`;
     }).join('');
-    $('#centerInfo').innerHTML = `<div class="ci-box"><div class="ci-round">${roundName}</div><div class="ci-left">剩 <b>${v.wallLeft}</b> 張</div></div>${badges}`;
+    const ld = v.phase === 'play' && S.recent;
+    const lastLine = ld
+      ? `<div class="ci-last">${tileEl(ld.tile, 'ci-tile').outerHTML}<span><b>${esc(seatName(v, ld.seat))}</b><br>打出 ${tname(ld.tile)}</span></div>`
+      : `<div class="ci-left">剩 <b>${v.wallLeft}</b> 張</div>`;
+    $('#centerInfo').innerHTML = `<div class="ci-box ${ld ? 'has-last' : ''}"><div class="ci-round">${roundName}${ld ? `<small>剩 ${v.wallLeft} 張</small>` : ''}</div>${lastLine}</div>${badges}`;
 
-    renderActions(v);
     renderHand(v);
+    renderActions(v);
     renderResult(v);
   }
 
@@ -576,12 +695,27 @@
     const fb = document.querySelector('.felt-bottom');
     if (S.wide) {
       const extra = p.melds.reduce((n, m) => n + m.tiles.length, 0) + p.flowers.length;
-      const tw = Math.min(78, (1080 - 12 * (p.melds.length + 1)) / (tiles.length + 0.4 + 0.62 * extra));
+      const tw = Math.min(78, (1080 - 12 * (p.melds.length + 1) - (S.hints ? 70 : 0)) / (tiles.length + 0.4 + 0.62 * extra));
       fb.style.setProperty('--tw', `${tw.toFixed(1)}px`);
     } else fb.style.removeProperty('--tw');
-    tiles.forEach((t, i) => {
-      const isDrawn = p.hasDrawn && i === tiles.length - 1;
-      const te = tileEl(t, (isDrawn ? 'drawn' : '') + (i === S.selected ? ' sel' : ''));
+
+    // 提示：打哪張能聽牌
+    const seen = seenCounts(v);
+    S.tingMap = {};
+    if (S.hints && canPlay) {
+      for (const t of new Set(tiles)) {
+        const rest = tiles.slice(); rest.splice(rest.indexOf(t), 1);
+        const ws = waitsInfo(rest, seen);
+        if (ws.length) S.tingMap[t] = ws;
+      }
+    }
+    const drawnTile = p.hasDrawn ? tiles[tiles.length - 1] : null;
+    const base = p.hasDrawn ? tiles.slice(0, -1) : tiles.slice();
+    let idx = 0;
+    const makeTile = (t, extraCls) => {
+      const i = idx++;
+      const te = tileEl(t, (extraCls || '') + (i === S.selected ? ' sel' : ''));
+      if (S.tingMap[t]) { const b = document.createElement('i'); b.className = 'ting-b'; b.textContent = '聽'; te.appendChild(b); }
       te.addEventListener('click', () => {
         if (!canPlay) return;
         if (S.selected === i) {
@@ -589,11 +723,28 @@
           act({ type: 'discard', tile: t });
         } else {
           S.selected = i;
+          S.selTile = t;
           render();
         }
       });
-      el.appendChild(te);
-    });
+      return te;
+    };
+    if (S.hints) {
+      for (const g of analyzeHand(base)) {
+        const box = document.createElement('div');
+        box.className = `hgroup g-${g.kind}`;
+        g.tiles.forEach((t) => box.appendChild(makeTile(t)));
+        const tag = document.createElement('span');
+        tag.className = 'gtag';
+        tag.textContent = GROUP_NAMES[g.kind];
+        box.appendChild(tag);
+        el.appendChild(box);
+      }
+    } else {
+      base.forEach((t) => el.appendChild(makeTile(t)));
+    }
+    if (drawnTile != null) el.appendChild(makeTile(drawnTile, 'drawn'));
+    el.classList.toggle('grouped', S.hints);
   }
 
   function actBtn(cls, label, tiles, onClick) {
@@ -617,7 +768,10 @@
     if (!opt) {
       const hint = document.createElement('span');
       hint.className = 'act-hint';
-      hint.textContent = v.pendingKind === 'claim' ? '等待其他玩家…' : `等待 ${seatName(v, v.turn)} 出牌…`;
+      const waiting = v.pendingKind === 'claim' ? '等待其他玩家…' : `等待 ${esc(seatName(v, v.turn))} 出牌…`;
+      const myHand = v.players[v.mySeat].hand || [];
+      const ws = S.hints && myHand.length % 3 === 1 ? waitsInfo(myHand, seenCounts(v)) : [];
+      hint.innerHTML = ws.length ? `${waiting}<span class="ting-now">聽牌中：<b>${waitsText(ws)}</b></span>` : waiting;
       el.appendChild(hint);
       return;
     }
@@ -629,7 +783,14 @@
       }
       const hint = document.createElement('span');
       hint.className = 'act-hint';
-      hint.textContent = S.selected >= 0 ? '再點一次打出' : '點選一張牌打出';
+      if (S.selected >= 0 && S.hints) {
+        const ws = S.tingMap && S.tingMap[S.selTile];
+        hint.innerHTML = ws ? `打出 ${tname(S.selTile)} 後聽：<b>${waitsText(ws)}</b>・再點一次打出` : `再點一次打出 ${tname(S.selTile)}`;
+      } else if (S.hints && S.tingMap && Object.keys(S.tingMap).length) {
+        hint.innerHTML = '打出標著 <b class="ting-mark">聽</b> 的牌就能聽牌';
+      } else {
+        hint.textContent = S.selected >= 0 ? '再點一次打出' : '輪到你了，點選一張牌打出';
+      }
       el.appendChild(hint);
     } else {
       const t = opt.tile;
