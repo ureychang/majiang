@@ -777,7 +777,10 @@
       return;
     }
     if (!a) return;
-    const targets = [0, 1, 2, 3].filter((s) => s !== from).map(plateOf).filter(Boolean);
+    const targetSeats = [0, 1, 2, 3].filter((s) => s !== from && plateOf(s));
+    const targets = targetSeats.map(plateOf);
+    const rxKind = { paw: 'flinch', fish: 'yum', can: 'yum', heart: 'love', yarn: 'play' }[id] || 'flinch';
+    targetSeats.forEach((seat, i) => setTimeout(() => react(seat, rxKind, 1500), 900 + i * 120));
     targets.forEach((b, i) => {
       const img = flyer(`/img/shop/${id}.webp`, '', size);
       const h = -Math.max(80, Math.abs(b.x - a.x) * .35);
@@ -837,6 +840,18 @@
       S.logCount = v.logCount;
     }
     if (v.handNo !== S.resultHand && v.phase !== 'end') S.hideResult = false;
+    // 吃碰槓：哪一家的副露變多，那隻貓就跳一下
+    const meldKey = v.players.map((p) => p.melds.length);
+    if (S.prevMelds && S.prevMeldHand === v.handNo) {
+      meldKey.forEach((n, seat) => {
+        if (n > S.prevMelds[seat]) {
+          const m = v.players[seat].melds[n - 1];
+          const kind = m.type === 'chi' ? 'chi' : m.type === 'pong' ? 'pong' : 'kong';
+          setTimeout(() => react(seat, kind, 1300), 0);
+        }
+      });
+    }
+    S.prevMelds = meldKey; S.prevMeldHand = v.handNo;
     // 記住最近一張打出的牌（摸牌後引擎會清掉，但畫面要繼續顯示到下一張打出）
     if (!S.recent || S.recent.hand !== v.handNo) S.recent = null;
     if (v.lastDiscard) S.recent = { ...v.lastDiscard, hand: v.handNo };
@@ -906,13 +921,54 @@
     renderResult(v);
   }
 
+  // ---------- 角色反應動畫 ----------
+  // 暫時性的反應（吃碰槓、收到道具…）記在 S.react；重繪時用負的 animation-delay 接續，動畫不會重來
+  S.react = {};
+  const RX_SYMBOL = { // 頭頂符號：之後換成正式素材圖
+    chi: '', pong: '', kong: '', flinch: '💥', yum: '✨', love: '💕', play: '🧶',
+    win: '👑', shock: '💦', slump: '💧', sleep: '💤', tenpai: '<b class="tenpai-bubble">聽</b>', hurry: '⏰', off: '🔌',
+  };
+  function react(seat, kind, ms) {
+    const start = performance.now();
+    S.react[seat] = { kind, start, until: start + ms };
+    if (S.view) render();
+    setTimeout(() => { if (S.react[seat] && performance.now() >= S.react[seat].until) { delete S.react[seat]; if (S.view) render(); } }, ms + 30);
+  }
+  function reactionOf(v, seat, info) {
+    const now = performance.now();
+    const r = S.react[seat];
+    let kind = null, delay = 0;
+    if (r && now < r.until) { kind = r.kind; delay = now - r.start; }
+    // 持續性的狀態（優先順序：結算 > 暫時反應 > 倒數／聽牌／離線）
+    if (v.phase === 'end' && v.result) {
+      const res = v.result;
+      if (res.type === 'draw') kind = 'sleep';
+      else if (res.winner === seat) kind = 'win';
+      else if (!res.selfDraw && res.from === seat) kind = 'shock';
+      else kind = 'slump';
+      delay = 0;
+    } else if (!kind && v.phase === 'play') {
+      if (info.human && !info.connected) kind = 'off';
+      else if (seat === v.mySeat && v.options && v.deadline && (v.deadline - (Date.now() + S.clockOffset)) < 5500) kind = 'hurry';
+      else if (seat === v.mySeat && S.hints && isTenpai(v)) kind = 'tenpai';
+    }
+    if (!kind) return { cls: '', style: '', fx: '' };
+    return { cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: RX_SYMBOL[kind] || '' };
+  }
+  function isTenpai(v) {
+    const h = v.players[v.mySeat].hand || [];
+    if (h.length % 3 !== 1) return false;
+    return MJ.waitsOf(MJ.countsOf(h.filter((t) => t < 34))).length > 0;
+  }
+
   function renderSeat(v, rel, seat) {
     const p = v.players[seat];
     const info = v.seats[seat] || {};
     const active = v.phase === 'play' && v.turn === seat && v.pendingKind === 'turn';
     const score = v.scores[seat];
-    document.querySelector(`.seat[data-rel="${rel}"]`).innerHTML = `<div class="pcard ${active ? 'active' : ''}">
-      ${catImg(info.avatar, 'pcat')}
+    const rx = reactionOf(v, seat, info);
+    document.querySelector(`.seat[data-rel="${rel}"]`).innerHTML = `<div class="pcard ${active ? 'active' : ''} ${rx.cls}" style="${rx.style}">
+      <div class="pcat">${catImg(info.avatar, 'pcat-img')}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
       <div class="pplate">
         <div class="pname">${esc(info.name || '')}${rel === 0 ? '<span class="you">你</span>' : ''}</div>
         <div class="pscore"><i class="coin"></i>${score > 0 ? '+' : ''}${score}</div>
@@ -1124,6 +1180,8 @@
     if (!cd || !S.view || !S.view.deadline) return;
     const left = Math.max(0, Math.ceil((S.view.deadline - (Date.now() + S.clockOffset)) / 1000));
     cd.textContent = `⏱ ${left}`;
+    const hk = `${S.view.handNo}-${S.view.deadline}`;
+    if (left <= 5 && S.hurryKey !== hk) { S.hurryKey = hk; render(); }
   }
   setInterval(tickCountdown, 250);
 
@@ -1138,6 +1196,8 @@
       html += '<h2>流局</h2><p class="sub">牌摸完了，沒有人胡牌。莊家連莊。</p>';
     } else {
       const w = v.players[r.winner];
+      html = html.replace('<div class="modal-card">', '<div class="modal-card has-cat">');
+      html += `<img class="win-cat" src="${catSrc((v.seats[r.winner] || {}).avatar)}" alt="">`;
       html += `<h2>${esc(seatName(v, r.winner))} ${r.selfDraw ? '自摸！' : '胡牌！'}</h2>`;
       html += `<p class="sub">${r.selfDraw ? '三家各付' : `${esc(seatName(v, r.from))} ${r.robKong ? '被搶槓' : '放槍'}`}</p>`;
       // 胡牌手牌

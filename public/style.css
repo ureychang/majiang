@@ -1276,3 +1276,79 @@ body.tall .sd-coins b { font-size: .9rem; }
   text-shadow: 0 4px 0 #5b1a0e, 0 6px 6px rgba(0,0,0,.25);
 }
 body.tall .shop-title { display: none; }
+
+/* ================= 角色反應動畫 ================= */
+.pcat .pcat-img { width: 100%; height: 100%; object-fit: contain; display: block; transform-origin: 50% 85%; }
+.pcat .pfx {
+  position: absolute; right: -4%; top: -14%; z-index: 3; font-size: 34px; line-height: 1; pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); animation: pfx-bob 1.2s ease-in-out infinite;
+}
+body.wide .pcat .pfx { font-size: 52px; }
+body.wide.tall .pcat .pfx { font-size: 44px; }
+@keyframes pfx-bob { 50% { transform: translateY(-8px); } }
+.tenpai-bubble {
+  display: grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; font-size: .8em;
+  background: #ec4c80; color: #fff; border: 3px solid #fff; font-family: sans-serif; font-weight: 900;
+}
+.pcard.rx .pcat-img { animation-delay: var(--rxd, 0ms); }
+.pcard.rx .pcat::before {
+  content: ''; position: absolute; inset: -12%; border-radius: 50%; z-index: -1; opacity: 0; pointer-events: none;
+  animation: rx-burst 1.3s ease-out forwards; animation-delay: var(--rxd, 0ms);
+}
+@keyframes rx-burst { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1.35); } }
+/* 吃碰槓：跳起來＋同色光芒 */
+.pcard.rx-chi .pcat-img, .pcard.rx-pong .pcat-img, .pcard.rx-kong .pcat-img { animation: rx-jump 1.3s cubic-bezier(.3,.7,.4,1) both; }
+@keyframes rx-jump { 0% { transform: none; } 25% { transform: translateY(-22%) scale(1.12) rotate(-6deg); } 45% { transform: translateY(0) scale(.94, 1.06); } 60% { transform: translateY(-8%) rotate(4deg); } 80%, 100% { transform: none; } }
+.pcard.rx-chi .pcat::before { background: radial-gradient(circle, rgba(255,179,92,.95), rgba(240,138,30,0) 70%); }
+.pcard.rx-pong .pcat::before { background: radial-gradient(circle, rgba(91,176,255,.95), rgba(42,125,224,0) 70%); }
+.pcard.rx-kong .pcat::before { background: radial-gradient(circle, rgba(180,140,240,.95), rgba(135,84,210,0) 70%); }
+/* 胡牌：大跳轉圈（持續到下一局），金色光芒 */
+.pcard.rx-win .pcat-img { animation: rx-win 1.4s ease-in-out infinite; }
+@keyframes rx-win { 0%, 100% { transform: none; } 30% { transform: translateY(-20%) rotate(-10deg) scale(1.1); } 50% { transform: translateY(-24%) rotate(10deg) scale(1.12); } 70% { transform: translateY(0) scale(1.05, .95); } }
+.pcard.rx-win .pcat::before { background: radial-gradient(circle, rgba(255,214,90,.9), rgba(255,214,90,0) 70%); animation: rx-glow 1.4s ease-in-out infinite; }
+@keyframes rx-glow { 0%, 100% { opacity: .55; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.15); } }
+.pcard.rx-win .pfx { left: 50%; right: auto; top: -4%; transform-origin: center; animation: crown 1.4s ease-in-out infinite; }
+@keyframes crown { 0%, 100% { transform: translateX(-50%) rotate(-8deg); } 50% { transform: translateX(-50%) translateY(-10px) rotate(8deg); } }
+/* 放槍：被震一下、冒汗、變灰 */
+.pcard.rx-shock .pcat-img { animation: rx-shock .9s ease-out both; filter: grayscale(.55) brightness(.95); }
+@keyframes rx-shock { 0%, 100% { transform: none; } 10% { transform: translateX(-8%) rotate(-6deg); } 25% { transform: translateX(7%) rotate(5deg); } 40% { transform: translateX(-5%); } 55% { transform: translateX(4%); } 70% { transform: translateX(-2%); } }
+/* 被自摸／輸：垮下去 */
+.pcard.rx-slump .pcat-img { transform: translateY(6%) scale(1.02, .9); filter: grayscale(.3); transition: transform .4s; }
+/* 流局：打瞌睡 */
+.pcard.rx-sleep .pcat-img { animation: rx-sleep 2.4s ease-in-out infinite; filter: brightness(.9); }
+@keyframes rx-sleep { 0%, 100% { transform: rotate(-6deg) scale(1, .97); } 50% { transform: rotate(-9deg) scale(1.02, .99); } }
+/* 聽牌：粉紅光暈呼吸 */
+.pcard.rx-tenpai .pcat-img { animation: rx-tenpai 1.6s ease-in-out infinite; }
+@keyframes rx-tenpai { 0%, 100% { filter: drop-shadow(0 0 4px rgba(236,76,128,.5)); transform: none; } 50% { filter: drop-shadow(0 0 16px rgba(236,76,128,.95)); transform: translateY(-3%); } }
+/* 倒數剩 5 秒：抖動 */
+.pcard.rx-hurry .pcat-img { animation: rx-hurry .35s linear infinite; }
+@keyframes rx-hurry { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+.pcard.rx-hurry .pplate { box-shadow: 0 0 0 4px rgba(226,87,76,.7), 0 0 18px rgba(226,87,76,.7) !important; }
+/* 斷線／電腦代打 */
+.pcard.rx-off .pcat-img { filter: grayscale(1) brightness(.9); opacity: .75; transform: rotate(-5deg); }
+/* 收到道具 */
+.pcard.rx-flinch .pcat-img { animation: rx-flinch .8s ease-out both; }
+@keyframes rx-flinch { 0% { transform: none; } 15% { transform: scale(.82, 1.12) translateY(4%); } 35% { transform: scale(1.1, .9); } 55% { transform: translateX(-4%) rotate(-5deg); } 75% { transform: translateX(3%) rotate(3deg); } 100% { transform: none; } }
+.pcard.rx-yum .pcat-img { animation: rx-yum 1.5s ease-in-out both; }
+@keyframes rx-yum { 0%, 100% { transform: none; } 20%, 60% { transform: translateY(-10%) scale(1.05); } 40%, 80% { transform: translateY(0) scale(1.02, .97); } }
+.pcard.rx-love .pcat-img { animation: rx-love 1.5s ease-in-out both; }
+@keyframes rx-love { 0%, 100% { transform: none; filter: none; } 30%, 70% { transform: scale(1.1); filter: drop-shadow(0 0 12px rgba(255,120,170,.9)); } 50% { transform: scale(1.04); } }
+.pcard.rx-play .pcat-img { animation: rx-play 1.5s ease-in-out both; }
+@keyframes rx-play { 0%, 100% { transform: none; } 20% { transform: rotate(-12deg); } 40% { transform: rotate(10deg) translateY(-5%); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(6deg); } }
+
+/* 結算：贏家的貓在視窗上方跳 */
+.win-cat { display: block; width: 104px; margin: -4px auto 2px; filter: drop-shadow(0 6px 8px rgba(74,38,20,.3)); animation: rx-win 1.4s ease-in-out infinite; transform-origin: 50% 85%; }
+.win-cat.sad { animation: rx-sleep 2.4s ease-in-out infinite; filter: brightness(.95) grayscale(.2); }
+.modal-card.has-cat { padding-top: 10px; }
+
+/* 首頁（直向）與排行榜的待機動畫 */
+.mode-card img { animation: card-bob 3.2s ease-in-out infinite; }
+.mode-card + .mode-card img { animation-delay: -1.6s; }
+@keyframes card-bob { 50% { transform: translateY(-6px) rotate(-.6deg); } }
+.deco-sleep { animation: breathe 3.6s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes breathe { 50% { transform: scale(1.03, .97); } }
+.pod img { animation: pod-hop 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+#podium .pod:nth-of-type(1) img { animation-delay: 0s; }
+#podium .pod:nth-of-type(2) img { animation-delay: .8s; }
+#podium .pod:nth-of-type(3) img { animation-delay: 1.6s; }
+@keyframes pod-hop { 0%, 30%, 100% { transform: none; } 12% { transform: translateY(-10%) scale(1.04); } 20% { transform: translateY(0) scale(1.03, .97); } }
