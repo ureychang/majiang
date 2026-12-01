@@ -1268,3 +1268,11 @@ body.tall .sd-use { border-width: 3px; box-shadow: 0 4px 0 #b02a58; }
 body.tall .sd-coins { grid-column: 1 / 3; position: static; width: auto; font-size: .8rem; }
 body.tall .sd-coins img { width: 16px; }
 body.tall .sd-coins b { font-size: .9rem; }
+/* 商城標題（彩帶上的字） */
+.shop-title {
+  position: absolute; left: 700px; top: 128px; width: 260px; text-align: center; pointer-events: none;
+  font-size: 58px; font-weight: 900; letter-spacing: 2px; line-height: 1.2; color: #fff2d2;
+  -webkit-text-stroke: 9px #5b1a0e; paint-order: stroke fill;
+  text-shadow: 0 4px 0 #5b1a0e, 0 6px 6px rgba(0,0,0,.25);
+}
+body.tall .shop-title { display: none; }
