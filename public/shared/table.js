@@ -191,6 +191,18 @@
       this.changed();
     }
 
+    /** 加時卡：目前輪到這位真人做決定時，延長倒數 ms 毫秒 */
+    extendTime(s, ms) {
+      const g = this.game;
+      if (!g || g.phase !== 'play' || !this.deadline || !this.humanTimer) return false;
+      if (this.seats[s].ai || !g.optionsFor(s)) return false;
+      clearTimeout(this.humanTimer);
+      this.deadline += ms;
+      this.humanTimer = setTimeout(() => this.onTimeout(g), Math.max(0, this.deadline - Date.now()));
+      this.onUpdate();
+      return true;
+    }
+
     view(s) {
       const v = this.game ? this.game.view(s) : { phase: 'waiting', players: [] };
       v.mySeat = s;

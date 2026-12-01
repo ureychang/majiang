@@ -64,6 +64,7 @@
           <li>出牌提示：中央框顯示最新打出的牌；手牌標示順子、對子、搭子；標「聽」的牌打出後就能聽牌。</li>
           <li>好友對戰出牌限時 25 秒、吃碰胡 12 秒；空位由電腦補上，斷線時電腦代打，重新連線可接回。</li>
           <li>戰績與排行榜依暱稱累計，記得在上方設定自己的暱稱。</li>
+          <li>背包商城（牌桌右上角）：用金幣買道具，牌局中在「快捷道具」使用。每打完一局得 20 金幣，胡牌再得 100。</li>
         </ul>
       </details>
       <button class="btn big" id="btnRankS">🏆 排行榜／我的戰績</button>
@@ -101,6 +102,36 @@
       <div class="sp-list" id="spList"></div>
       <button class="hot sp-up" aria-label="往上"></button>
       <button class="hot sp-down" aria-label="往下"></button>
+    </div>
+  </div>
+
+  <!-- 背包商城（照設計圖） -->
+  <div id="shopPanel" class="modal panel dp-modal hidden">
+    <div class="dpanel shop-dp">
+      <button class="hot dp-x shop-x" data-close aria-label="關閉"></button>
+      <div class="shop-cats" id="shopCats">
+        <button class="hot shop-cat c-rec" data-cat="rec"><i>推薦</i></button>
+        <button class="hot shop-cat c-fx" data-cat="fx"><i>互動特效</i></button>
+        <button class="hot shop-cat c-assist" data-cat="assist"><i>輔助道具</i></button>
+        <button class="hot shop-cat c-sticker" data-cat="sticker"><i>表情貼圖</i></button>
+        <button class="hot shop-cat c-boost" data-cat="boost"><i>加成道具</i></button>
+      </div>
+      <div class="shop-list" id="shopList"></div>
+      <div class="shop-tabs">
+        <button class="hot shop-tab t-bag" data-tab="bag"><i>我的背包</i></button>
+        <button class="hot shop-tab t-quick" data-tab="quick"><i>快捷道具</i></button>
+      </div>
+      <div class="bag-grid" id="bagGrid"></div>
+      <div class="shop-detail">
+        <div class="sd-title" id="sdTitle"></div>
+        <div class="sd-icon-wrap"><img class="sd-icon" id="sdIcon" src="/img/shop/hint.webp" alt=""></div>
+        <p class="sd-desc" id="sdDesc"></p>
+        <div class="sd-qty" id="sdQtyRow"><button class="hot sd-minus" id="sdMinus" aria-label="減少">−</button><b id="sdQty">1</b><button class="hot sd-plus" id="sdPlus" aria-label="增加">＋</button></div>
+        <div class="sd-own" id="sdOwn"></div>
+        <button class="sd-buy" id="sdBuy"><img src="/img/shop/coin.webp" alt=""><span id="sdBuyText">300 購買</span></button>
+        <button class="sd-use hidden" id="sdUse">使用</button>
+        <div class="sd-coins" id="sdCoins"></div>
+      </div>
     </div>
   </div>
 
@@ -157,7 +188,7 @@
       <div class="seat seat-top" data-rel="2"></div>
       <div class="g-icons">
         <button class="sq-btn" id="btnRankG"><img class="sq-img" src="/img/ui/btn-rank.webp" alt=""><img class="sq-ico" src="/img/icon-rank.webp" alt=""><span>排行榜</span></button>
-        <button class="sq-btn" id="btnBagG"><img class="sq-img" src="/img/ui/btn-bag.webp" alt=""><img class="sq-ico" src="/img/icon-bag.webp" alt=""><span>背包</span></button>
+        <button class="sq-btn shop-btn" id="btnBagG"><span class="sb-ico"><img src="/img/icon-bag.webp" alt=""></span><span class="sb-label">背包商城</span></button>
       </div>
     </header>
     <div class="g-mid">

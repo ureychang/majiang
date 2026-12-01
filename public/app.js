@@ -156,6 +156,7 @@
     const k = tall ? Math.min(innerWidth / TALL_W, innerHeight / TALL_H) : Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
     document.documentElement.style.setProperty('--k', k);
     document.documentElement.style.setProperty('--pk', Math.min(innerWidth * 0.97 / 1536, innerHeight * 0.97 / 1024));
+    document.documentElement.style.setProperty('--sk', Math.min(innerWidth * 0.97 / 1672, innerHeight * 0.97 / 941));
     const mode = tall ? 'tall' : 'wide';
     if (S.layout !== mode) { S.layout = mode; S.wide = true; S.tall = tall; if (S.view) render(); }
   }
@@ -393,6 +394,15 @@
         show('game');
         onView(msg.view);
         break;
+      case 'fx':
+        if (S.view) playFx(msg.item, msg.from);
+        break;
+      case 'itemResult':
+        if (msg.item === 'time') {
+          if (msg.ok) { useUp('time'); toast('⏰ 已延長 15 秒！'); renderShop(); }
+          else toast('現在沒有在倒數，加時卡沒有用掉');
+        }
+        break;
       case 'chat':
         addFeed(`<span class="chat"><b>${esc(msg.name)}：</b>${esc(msg.text)}</span>`);
         if ($('#logPanel').classList.contains('hidden')) toast(`${msg.name}：${msg.text}`);
@@ -566,7 +576,7 @@
   document.querySelector('.sp-down').onclick = () => $('#spList').scrollBy({ top: 260, behavior: 'smooth' });
   $('#btnRank').onclick = () => openStats('rank');
   $('#btnStats').onclick = () => openStats('me');
-  $('#btnBagG').onclick = () => toast('背包（遊戲技能）即將推出，敬請期待！');
+  $('#btnBagG').onclick = openShop;
   $('#btnRankG').onclick = () => openStats('rank');
   $('#btnRankS').onclick = () => openStats('rank');
   $('#hintToggle').checked = S.hints;
@@ -575,6 +585,242 @@
     store.set('mj_hints', S.hints ? '1' : '0');
     if (S.view) render();
   });
+
+  // ---------- 背包商城 ----------
+  const ITEMS = {
+    hint: { name: '提示卡', price: 300, cat: 'assist', quick: true, desc: '提供建議出牌一次。', long: '提供一次建議出牌，幫助你更容易胡牌！' },
+    time: { name: '加時卡', price: 400, cat: 'assist', quick: true, desc: '延長出牌思考時間 15 秒。', long: '好友對戰輪到你時使用，這次出牌多 15 秒思考時間！' },
+    paw: { name: '貓掌拍擊', price: 200, cat: 'fx', quick: true, desc: '對其他玩家播放貓掌特效。', long: '對其他玩家拍一下貓掌，大家都看得到！' },
+    fish: { name: '小魚乾', price: 100, cat: 'fx', quick: true, desc: '贈送其他玩家小魚乾。', long: '送其他玩家一包小魚乾，表達友好！' },
+    firework: { name: '慶祝煙火', price: 500, cat: 'fx', quick: false, desc: '胡牌時播放專屬煙火特效。', long: '持有時，你胡牌會自動施放專屬煙火（用掉一個）！' },
+    yarn: { name: '毛線球', cat: 'fx', quick: true, long: '丟一顆毛線球給其他玩家玩！' },
+    heart: { name: '愛心', cat: 'fx', quick: true, long: '送其他玩家一顆愛心！' },
+    can: { name: '貓咪罐頭', cat: 'fx', quick: true, long: '請其他玩家吃貓咪罐頭！' },
+    sticker: { name: '貓咪表情貼圖', cat: 'sticker', quick: true, long: '在你的名牌上冒出開心的貓咪表情！' },
+  };
+  const BAG_ORDER = ['hint', 'time', 'paw', 'yarn', 'fish', 'heart', 'firework', 'can', 'sticker'];
+  const SHOP_CATS = { rec: ['hint', 'time', 'paw', 'fish', 'firework'], fx: ['paw', 'fish', 'firework'], assist: ['hint', 'time'], sticker: [], boost: [] };
+  const COIN_PER_HAND = 20, COIN_PER_WIN = 100;
+  // 錢包存在這台裝置的瀏覽器：一開始送 2000 金幣和規格裡的道具
+  function loadWallet() {
+    let w = null;
+    try { w = JSON.parse(store.get('mj_wallet') || 'null'); } catch { w = null; }
+    if (!w || typeof w.coins !== 'number' || !w.items) {
+      w = { coins: 2000, items: { hint: 3, time: 1, paw: 2, yarn: 3, fish: 5, heart: 1, firework: 1, can: 2, sticker: 1 } };
+    }
+    return w;
+  }
+  S.wallet = loadWallet();
+  const saveWallet = () => store.set('mj_wallet', JSON.stringify(S.wallet));
+  saveWallet();
+  const owned = (id) => S.wallet.items[id] || 0;
+  function useUp(id) { S.wallet.items[id] = Math.max(0, owned(id) - 1); saveWallet(); }
+  const fmt = (n) => n.toLocaleString('en-US');
+  S.shop = { cat: 'rec', tab: 'bag', sel: 'hint', qty: 1 };
+
+  function openShop() {
+    S.shop.qty = 1;
+    // 牌局中打開時，直接切到快捷道具
+    S.shop.tab = inGame() ? 'quick' : 'bag';
+    openPanel('#shopPanel');
+    renderShop();
+  }
+  const inGame = () => !!(S.view && S.view.phase === 'play' && $('#game').classList.contains('active'));
+  function renderShop() {
+    const sh = S.shop;
+    for (const b of document.querySelectorAll('.shop-cat')) b.classList.toggle('on', b.dataset.cat === sh.cat);
+    for (const b of document.querySelectorAll('.shop-tab')) b.classList.toggle('on', b.dataset.tab === sh.tab);
+    // 商品列表
+    const list = SHOP_CATS[sh.cat];
+    $('#shopList').innerHTML = list.length ? list.map((id, i) => {
+      const it = ITEMS[id];
+      return `<div class="srow ${sh.sel === id ? 'sel' : ''}" data-id="${id}" style="--row:${i}">
+        <span class="sr-icon"><img src="/img/shop/${id}.webp" alt=""></span>
+        <b class="sr-name">${it.name}</b><span class="sr-desc">${it.desc}</span>
+        <span class="sr-price"><img src="/img/shop/coin.webp" alt="">${fmt(it.price)}</span>
+        <button class="sr-buy" data-buy="${id}"><img src="/img/shop/btn-buy.webp" alt="購買"></button>
+      </div>`;
+    }).join('') : '<p class="shop-soon">這個分類的道具即將推出，敬請期待！</p>';
+    // 背包格子
+    const ids = BAG_ORDER.filter((id) => owned(id) > 0 && (sh.tab === 'bag' || ITEMS[id].quick));
+    let cells = ids.map((id) => `<button class="bcell ${sh.sel === id ? 'sel' : ''}" data-id="${id}"><img src="/img/shop/${id}.webp" alt="${ITEMS[id].name}"><b>x${owned(id)}</b></button>`);
+    while (cells.length < 9) cells.push('<span class="bcell empty"></span>');
+    cells.push('<span class="bcell plus">＋</span>');
+    $('#bagGrid').innerHTML = cells.join('');
+    if (!ids.length) $('#bagGrid').insertAdjacentHTML('beforeend', `<p class="bag-empty">${sh.tab === 'quick' ? '沒有可以在牌局中使用的道具' : '背包是空的'}</p>`);
+    // 右側詳細
+    const it = ITEMS[sh.sel];
+    $('#sdTitle').textContent = it.name;
+    $('#sdIcon').src = `/img/shop/${sh.sel}.webp`;
+    $('#sdDesc').textContent = it.long;
+    $('#sdQty').textContent = sh.qty;
+    $('#sdOwn').textContent = `持有 ${owned(sh.sel)} 個`;
+    const canBuy = !!it.price;
+    $('#sdBuy').classList.toggle('disabled', !canBuy);
+    $('#sdBuyText').textContent = canBuy ? `${fmt(it.price * sh.qty)} 購買` : '非賣品';
+    const quickMode = sh.tab === 'quick';
+    $('#sdQtyRow').classList.toggle('hidden', quickMode);
+    $('#sdOwn').classList.toggle('hidden', !quickMode);
+    $('#sdBuy').classList.toggle('hidden', quickMode);
+    $('#sdUse').classList.toggle('hidden', !quickMode);
+    $('#sdUse').disabled = !(it.quick && owned(sh.sel) > 0);
+    $('#sdUse').textContent = it.quick ? (inGame() ? `使用（剩 ${owned(sh.sel)}）` : '進入牌局後可使用') : '胡牌時自動施放';
+    if (!inGame() && it.quick) $('#sdUse').disabled = true;
+    $('#sdCoins').innerHTML = `<img src="/img/shop/coin.webp" alt="">持有 <b>${fmt(S.wallet.coins)}</b> 金幣`;
+  }
+  function buy(id, qty) {
+    const it = ITEMS[id];
+    if (!it.price) return;
+    const cost = it.price * qty;
+    if (S.wallet.coins < cost) { toast(`金幣不足（需要 ${fmt(cost)}，持有 ${fmt(S.wallet.coins)}）`); return; }
+    S.wallet.coins -= cost;
+    S.wallet.items[id] = owned(id) + qty;
+    saveWallet();
+    toast(`購買成功：${it.name} ×${qty}`);
+    renderShop();
+  }
+  $('#shopCats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) { S.shop.cat = b.dataset.cat; renderShop(); } });
+  document.querySelector('.shop-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { S.shop.tab = b.dataset.tab; renderShop(); } });
+  $('#shopList').addEventListener('click', (e) => {
+    const bb = e.target.closest('[data-buy]');
+    if (bb) { S.shop.sel = bb.dataset.buy; buy(bb.dataset.buy, 1); return; }
+    const r = e.target.closest('.srow');
+    if (r) { S.shop.sel = r.dataset.id; S.shop.qty = 1; renderShop(); }
+  });
+  $('#bagGrid').addEventListener('click', (e) => { const c = e.target.closest('.bcell[data-id]'); if (c) { S.shop.sel = c.dataset.id; S.shop.qty = 1; renderShop(); } });
+  $('#sdMinus').onclick = () => { S.shop.qty = Math.max(1, S.shop.qty - 1); renderShop(); };
+  $('#sdPlus').onclick = () => { S.shop.qty = Math.min(99, S.shop.qty + 1); renderShop(); };
+  $('#sdBuy').onclick = () => buy(S.shop.sel, S.shop.qty);
+  $('#sdUse').onclick = () => useItem(S.shop.sel);
+
+  // ---------- 道具效果 ----------
+  function useItem(id) {
+    const v = S.view;
+    if (!inGame() || owned(id) <= 0) return;
+    if (id === 'hint') {
+      if (!(v.options && v.options.kind === 'turn')) { toast('輪到你出牌時才能用提示卡'); return; }
+      const t = suggestDiscard(v);
+      if (t == null) return;
+      useUp('hint');
+      S.suggest = { key: S.selKey, tile: t };
+      closePanels(); render();
+      toast(`💡 建議打出：${tname(t)}`);
+      return;
+    }
+    if (id === 'time') {
+      if (S.mode !== 'online') { toast('休閒場沒有限時，不需要加時卡'); return; }
+      if (!v.deadline || !v.options) { toast('輪到你做決定時才能用加時卡'); return; }
+      sendWS({ t: 'item', item: 'time' });
+      return;
+    }
+    if (!ITEMS[id].quick) return;
+    useUp(id);
+    closePanels();
+    if (S.mode === 'online') sendWS({ t: 'fx', item: id });
+    else playFx(id, v.mySeat);
+    renderShop();
+  }
+  /** 建議出牌：打出後向聽數最少、進張最多的那張 */
+  function suggestDiscard(v) {
+    const p = v.players[v.mySeat];
+    const hand = (p.hand || []).filter((t) => t < 34);
+    const m = p.melds.length;
+    const seen = seenCounts(v);
+    let best = null;
+    for (const t of new Set(hand)) {
+      const rest = hand.slice(); rest.splice(rest.indexOf(t), 1);
+      const c = MJ.countsOf(rest);
+      const sh = MJ.shanten(c, m);
+      let uke = 0;
+      for (let y = 0; y < 34; y++) {
+        if (c[y] >= 4 || seen[y] >= 4) continue;
+        c[y]++;
+        if (MJ.shanten(c, m) < sh) uke += 4 - seen[y];
+        c[y]--;
+      }
+      const score = -sh * 1000 + uke;
+      if (!best || score > best.score) best = { t, score };
+    }
+    return best && best.t;
+  }
+  /** 互動特效動畫：從送出者的名牌飛到其他玩家的名牌 */
+  function plateOf(seat) {
+    const v = S.view;
+    if (!v) return null;
+    const rel = (seat - v.mySeat + 4) % 4;
+    const el = document.querySelector(`.seat[data-rel="${rel}"] .pplate`) || document.querySelector(`.seat[data-rel="${rel}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+  }
+  function flyer(src, cls, size) {
+    const img = document.createElement('img');
+    img.src = src; img.className = 'fx-fly ' + (cls || '');
+    img.style.width = img.style.height = `${size}px`;
+    document.body.appendChild(img);
+    return img;
+  }
+  function playFx(id, from) {
+    const v = S.view;
+    if (!v) return;
+    const size = Math.max(48, Math.min(110, innerWidth / 12));
+    const name = seatName(v, from);
+    if (id === 'firework') { fireworks(); addFeed(`🎆 ${esc(name)} 施放了慶祝煙火！`); return; }
+    const a = plateOf(from);
+    if (id === 'sticker') {
+      if (!a) return;
+      const img = flyer('/img/shop/sticker.webp', 'fx-pop', size * 1.3);
+      img.animate([{ transform: `translate(${a.x - size * .65}px, ${a.y - size * 1.6}px) scale(.2)`, opacity: 0 },
+        { transform: `translate(${a.x - size * .65}px, ${a.y - size * 1.9}px) scale(1.15)`, opacity: 1, offset: .25 },
+        { transform: `translate(${a.x - size * .65}px, ${a.y - size * 1.9}px) scale(1)`, opacity: 1, offset: .8 },
+        { transform: `translate(${a.x - size * .65}px, ${a.y - size * 2.2}px) scale(.9)`, opacity: 0 }], { duration: 2200, easing: 'ease-out' }).onfinish = () => img.remove();
+      return;
+    }
+    if (!a) return;
+    const targets = [0, 1, 2, 3].filter((s) => s !== from).map(plateOf).filter(Boolean);
+    targets.forEach((b, i) => {
+      const img = flyer(`/img/shop/${id}.webp`, '', size);
+      const h = -Math.max(80, Math.abs(b.x - a.x) * .35);
+      const half = size / 2;
+      const anim = img.animate([
+        { transform: `translate(${a.x - half}px, ${a.y - half}px) scale(.6) rotate(0deg)`, opacity: 0 },
+        { transform: `translate(${(a.x + b.x) / 2 - half}px, ${(a.y + b.y) / 2 - half + h}px) scale(1.2) rotate(180deg)`, opacity: 1, offset: .5 },
+        { transform: `translate(${b.x - half}px, ${b.y - half}px) scale(1) rotate(360deg)`, opacity: 1, offset: .82 },
+        { transform: `translate(${b.x - half}px, ${b.y - half}px) scale(1.7)`, opacity: 0 },
+      ], { duration: 1100, delay: i * 120, easing: 'ease-in-out', fill: 'backwards' });
+      anim.onfinish = () => img.remove();
+    });
+    const verb = { paw: '拍了大家一下貓掌', fish: '送大家小魚乾', yarn: '丟出毛線球', heart: '送大家愛心', can: '請大家吃貓罐頭' }[id] || '使用了道具';
+    addFeed(`🐾 ${esc(name)} ${verb}！`);
+  }
+  function fireworks() {
+    const W = innerWidth, H = innerHeight;
+    for (let i = 0; i < 9; i++) {
+      const size = Math.min(W, H) * (.22 + Math.random() * .16);
+      const x = W * (.12 + Math.random() * .76) - size / 2, y = H * (.1 + Math.random() * .5) - size / 2;
+      const img = flyer('/img/shop/firework.webp', '', size);
+      img.animate([
+        { transform: `translate(${x}px, ${y + 80}px) scale(.1) rotate(0deg)`, opacity: 0 },
+        { transform: `translate(${x}px, ${y}px) scale(1.1) rotate(40deg)`, opacity: 1, offset: .35 },
+        { transform: `translate(${x}px, ${y}px) scale(1.3) rotate(70deg)`, opacity: 0 },
+      ], { duration: 1500, delay: i * 220, easing: 'ease-out', fill: 'backwards' }).onfinish = () => img.remove();
+    }
+  }
+  // 每局結束：發金幣；自己胡牌且持有煙火時自動施放
+  function onHandEndRewards(v) {
+    if (S.coinHand === `${S.mode}-${v.handNo}-${v.seats.map((x) => x.name).join()}`) return;
+    S.coinHand = `${S.mode}-${v.handNo}-${v.seats.map((x) => x.name).join()}`;
+    const r = v.result;
+    const win = r && r.type === 'win' && r.winner === v.mySeat;
+    const gain = COIN_PER_HAND + (win ? COIN_PER_WIN : 0);
+    S.wallet.coins += gain;
+    saveWallet();
+    setTimeout(() => toast(`🪙 獲得 ${gain} 金幣${win ? '（胡牌獎勵）' : ''}`), 1200);
+    if (win && owned('firework') > 0) {
+      useUp('firework');
+      if (S.mode === 'online') sendWS({ t: 'fx', item: 'firework' }); else playFx('firework', v.mySeat);
+    }
+  }
 
   // ---------- 遊戲畫面 ----------
   function onView(v) {
@@ -735,6 +981,7 @@
         if (ws.length) S.tingMap[t] = ws;
       }
     }
+    S.suggestShown = false;
     const drawnTile = p.hasDrawn ? tiles[tiles.length - 1] : null;
     const base = p.hasDrawn ? tiles.slice(0, -1) : tiles.slice();
     let idx = 0;
@@ -742,6 +989,11 @@
       const i = idx++;
       const te = tileEl(t, (extraCls || '') + (i === S.selected ? ' sel' : ''));
       if (S.tingMap[t]) { const b = document.createElement('i'); b.className = 'ting-b'; b.textContent = '聽'; te.appendChild(b); }
+      if (S.suggest && S.suggest.key === S.selKey && S.suggest.tile === t && !S.suggestShown) {
+        S.suggestShown = true;
+        te.classList.add('suggest');
+        const b = document.createElement('i'); b.className = 'sug-b'; b.textContent = '建議'; te.appendChild(b);
+      }
       te.addEventListener('click', () => {
         if (!canPlay) return;
         if (S.selected === i) {
@@ -877,6 +1129,7 @@
 
   function renderResult(v) {
     const box = $('#result');
+    if (v.phase === 'end' && v.result) onHandEndRewards(v);
     if (v.phase !== 'end' || !v.result || S.hideResult) { box.classList.add('hidden'); return; }
     S.resultHand = v.handNo;
     const r = v.result;
