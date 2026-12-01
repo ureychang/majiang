@@ -885,3 +885,152 @@ body.wide .hgroup::after { bottom: -8px; height: 5px; }
   .hand.grouped .tile { --w: calc(var(--tw) * .93); }
   .hgroup .gtag { font-size: .55rem; padding: 0 4px; }
 }
+
+/* ================= 排行榜／戰績面板（設計稿 1536×1024，等比例縮放） ================= */
+.dp-modal { padding: 0; }
+.dpanel {
+  position: absolute; left: 50%; top: 50%; width: 1536px; height: 1024px;
+  transform: translate(-50%, -50%) scale(var(--pk, .5)); transform-origin: center;
+  background: 0 0 / 100% 100% no-repeat; color: #4a2614; animation: dp-in .22s ease-out;
+}
+@keyframes dp-in { from { opacity: 0; transform: translate(-50%, -48%) scale(var(--pk, .5)); } }
+.rank-dp { background-image: url("/img/panel/rank-panel.webp"); }
+.stats-dp { background-image: url("/img/panel/stats-panel.webp"); }
+
+/* 排行榜 */
+.rank-x { left: 1298px; top: 98px; width: 128px; height: 128px; border-radius: 50%; }
+.rank-tabs { position: absolute; left: 110px; top: 142px; display: flex; gap: 8px; z-index: 2; }
+.rank-tabs button {
+  border: 3px solid #fff; border-radius: 999px; padding: 6px 22px; font-size: 26px; font-weight: 900; cursor: pointer;
+  background: #f7e2c8; color: #8d5531; box-shadow: 0 4px 0 #e0b688;
+}
+.rank-tabs button.on { background: linear-gradient(180deg, #ffd56a, #f5a623); color: #4a2614; box-shadow: 0 4px 0 #c07a0c; }
+.pod { position: absolute; border-radius: 50%; overflow: hidden; background: #fff6ea; }
+.pod-name { text-shadow: 0 0 4px #4a2614, 0 2px 0 #4a2614; background: rgba(74,38,20,.55); border-radius: 999px; padding: 0 12px; width: auto !important; max-width: 140px; transform: translateX(calc(80px - 50%)); line-height: 30px; }
+.pod img { width: 118%; height: 118%; margin: -4% 0 0 -9%; object-fit: contain; }
+.pod-name {
+  position: absolute; width: 160px; display: flex; justify-content: center; pointer-events: none;
+  font-size: 22px; font-weight: 900; color: #fff; white-space: nowrap;
+}
+.pod-name { overflow: hidden; text-overflow: ellipsis; }
+.pod-name::before { content: none; }
+.rrow { position: absolute; left: 140px; width: 1255px; height: 80px; }
+.rrow.me::before { content: ''; position: absolute; inset: 2px 0; border-radius: 40px; box-shadow: 0 0 0 4px #ef6f97, 0 0 18px rgba(239,111,151,.6); pointer-events: none; }
+.rr-num { position: absolute; left: 50px; top: 13px; width: 68px; text-align: center; font-size: 42px; font-weight: 900; color: #4a2614; line-height: 54px; }
+.rr-cat { position: absolute; left: 185px; top: 9px; width: 62px; height: 62px; border-radius: 50%; overflow: hidden; background: #fff6ea; }
+.rr-cat img { width: 120%; height: 120%; margin: -4% 0 0 -10%; object-fit: contain; }
+.rr-name { position: absolute; left: 272px; top: 18px; width: 255px; font-size: 32px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 44px; }
+.rr-pts { position: absolute; left: 712px; top: 18px; width: 172px; text-align: center; font-size: 32px; font-weight: 900; color: #fff; line-height: 44px; }
+.rr-pts.neg { color: #ffb4b4; }
+.rr-win { position: absolute; left: 1032px; top: 20px; width: 164px; text-align: center; font-size: 26px; font-weight: 800; color: #fff; line-height: 40px; white-space: nowrap; }
+.rank-empty { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font-size: 36px; font-weight: 900; color: #8d5531; }
+.rank-me {
+  position: absolute; left: 628px; top: 940px; width: 280px; height: 58px; border: 4px solid #fff; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(180deg, #ff8fb3, #ec4c80); color: #fff; font-size: 28px; font-weight: 900; box-shadow: 0 5px 0 #b02a58;
+}
+
+/* 戰績 */
+.dp-x2 {
+  position: absolute; left: 1448px; top: 128px; width: 76px; height: 76px; border-radius: 50%; cursor: pointer; z-index: 3;
+  border: 5px solid #e9a63a; background: radial-gradient(circle at 50% 35%, #fffaf1, #f6dfc4); color: #5b3520; font-size: 40px; font-weight: 900;
+  box-shadow: 0 5px 0 #c07a0c;
+}
+.sp-cat { position: absolute; left: 72px; top: 172px; width: 184px; height: 184px; border-radius: 50%; object-fit: contain; background: #fbefe2; }
+.sp-name {
+  position: absolute; left: 66px; top: 342px; width: 200px; height: 48px; text-align: center; line-height: 48px;
+  font-size: 32px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 2px 0 #9e1f1f;
+}
+.sp-card { position: absolute; top: 312px; width: 167px; height: 45px; display: grid; place-items: center; }
+.sp-card b { font-size: 30px; color: #fff; font-weight: 900; white-space: nowrap; }
+.sp-card b.neg { color: #ffb4b4; }
+.sp-card.c1 { left: 375px; } .sp-card.c2 { left: 595px; } .sp-card.c3 { left: 815px; } .sp-card.c4 { left: 1035px; } .sp-card.c5 { left: 1255px; }
+.sp-tab { width: 214px; height: 86px; border-radius: 18px 0 0 18px; }
+.sp-tab i { position: absolute; left: 14px; bottom: 6px; font-style: normal; font-size: 20px; font-weight: 900; color: #8d5531; }
+.sp-tab.t1 { left: 48px; top: 445px; } .sp-tab.t2 { left: 48px; top: 535px; } .sp-tab.t3 { left: 48px; top: 625px; } .sp-tab.t4 { left: 48px; top: 715px; }
+.sp-tab.t1:not(.on) { background: rgba(255,246,232,.6); }
+.sp-tab.on:not(.t1) { background: linear-gradient(180deg, rgba(255,214,90,.75), rgba(245,166,35,.65)); box-shadow: inset 0 0 0 3px #f2b42a; }
+.sp-list {
+  position: absolute; left: 300px; top: 448px; width: 1082px; height: 430px; overflow-y: auto; scrollbar-width: none;
+  display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px;
+}
+.sp-list::-webkit-scrollbar { display: none; }
+.sp-row {
+  flex-shrink: 0; height: 80px; display: flex; align-items: center; gap: 22px; padding: 0 26px 0 30px;
+  background: linear-gradient(180deg, #fffaf3, #fbe7d0); border: 3px solid #f0cfa6; border-radius: 22px;
+  font-size: 28px; font-weight: 800; color: #5b3520;
+}
+.sp-ico { width: 112px; height: 60px; object-fit: contain; flex-shrink: 0; }
+.sp-when { color: #a1765a; font-variant-numeric: tabular-nums; min-width: 140px; }
+.sp-tag { font-size: 22px; color: #fff; background: #ef6f97; border-radius: 999px; padding: 2px 14px; }
+.sp-tag.online { background: #9465d6; }
+.sp-res { flex: 1; }
+.sp-mode { min-width: 130px; color: #4a2614; }
+.sp-delta { margin-left: auto; font-size: 32px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.sp-delta.pos { color: #2f9e5a; } .sp-delta.neg { color: #d9434f; }
+.sp-empty { margin: auto; font-size: 32px; font-weight: 900; color: #fbe8d2; text-align: center; }
+.sp-up { left: 1398px; top: 440px; width: 48px; height: 48px; border-radius: 50%; }
+.sp-down { left: 1398px; top: 828px; width: 48px; height: 48px; border-radius: 50%; }
+body.wide .rr-num.baked { display: none; }
+.dpanel .rr-num.baked { display: none; }
+
+/* ---- 直向手機：面板改成上下排列 ---- */
+body:not(.wide) .dpanel {
+  position: relative; left: auto; top: auto; transform: none; animation: fade .2s;
+  width: min(94vw, 460px); height: auto; max-height: 92dvh; overflow-y: auto;
+  background: linear-gradient(180deg, #fffaf2, #fbe8d0); border: 5px solid #f2b42a; border-radius: 26px;
+  box-shadow: 0 8px 0 #c07a0c, 0 20px 50px rgba(74,38,20,.4);
+  padding: 46px 14px 16px; display: flex; flex-direction: column; gap: 10px;
+}
+body:not(.wide) .dp-modal { display: flex; align-items: center; justify-content: center; padding: 12px; }
+body:not(.wide) .dp-modal.hidden { display: none; }
+body:not(.wide) .dpanel > *:not(.dp-x):not(.dp-x2) { position: static; }
+body:not(.wide) .rank-x, body:not(.wide) .dp-x2 {
+  position: absolute; left: auto; right: 8px; top: 8px; width: 38px; height: 38px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #fffaf1, #f6dfc4); border: 3px solid #e9a63a; color: #5b3520; font-size: 18px; font-weight: 900;
+}
+body:not(.wide) .rank-x::after { content: '✕'; font-size: 18px; font-weight: 900; color: #5b3520; }
+body:not(.wide) .rank-dp::before { content: '🏆 排行榜'; position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 1.15rem; font-weight: 900; color: #4a2614; }
+body:not(.wide) .stats-dp::before { content: '📊 我的戰績'; position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 1.15rem; font-weight: 900; color: #4a2614; }
+body:not(.wide) .rank-tabs { justify-content: center; }
+body:not(.wide) .rank-tabs button { font-size: .85rem; padding: 4px 14px; border-width: 2px; box-shadow: 0 3px 0 #e0b688; }
+body:not(.wide) #podium { display: flex; justify-content: center; align-items: flex-end; gap: 14px; }
+body:not(.wide) .pod { position: relative !important; left: auto !important; top: auto !important; width: 70px !important; height: 70px !important; border: 4px solid #f2b42a; }
+body:not(.wide) #podium .pod:nth-of-type(1) { order: 2; width: 86px !important; height: 86px !important; }
+body:not(.wide) #podium .pod:nth-of-type(2) { order: 1; border-color: #b9c2cc; }
+body:not(.wide) #podium .pod:nth-of-type(3) { order: 3; border-color: #d98a52; }
+body:not(.wide) .pod-name { display: none; }
+body:not(.wide) #rankRows { display: flex; flex-direction: column; gap: 6px; }
+body:not(.wide) .rrow { position: relative; left: auto; top: auto !important; width: auto; height: auto; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #fff; border: 2px solid #f0cfa6; border-radius: 16px; }
+body:not(.wide) .rrow > * { position: static; width: auto; line-height: 1.3; font-size: .9rem; color: #4a2614; }
+body:not(.wide) .rr-num, body:not(.wide) .rr-num.baked { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #f7e2c8; font-size: .85rem; flex-shrink: 0; }
+body:not(.wide) .rrow:nth-child(1) .rr-num { background: #ffd56a; } body:not(.wide) .rrow:nth-child(2) .rr-num { background: #dfe4ea; } body:not(.wide) .rrow:nth-child(3) .rr-num { background: #f6c29a; }
+body:not(.wide) .rr-cat { width: 36px; height: 36px; flex-shrink: 0; }
+body:not(.wide) .rr-name { flex: 1; min-width: 0; font-weight: 900; }
+body:not(.wide) .rr-pts { color: #2f9e5a; font-weight: 900; }
+body:not(.wide) .rr-pts.neg { color: #d9434f; }
+body:not(.wide) .rr-win { font-size: .75rem; color: #a1765a; }
+body:not(.wide) .rank-empty { font-size: 1rem; }
+body:not(.wide) .rank-me { width: auto; height: auto; align-self: center; font-size: .95rem; padding: 8px 22px; border-width: 3px; }
+/* 戰績 */
+body:not(.wide) .stats-dp { display: grid; grid-template-columns: repeat(3, 1fr); }
+body:not(.wide) .sp-cat { grid-column: 1; width: 84px; height: 84px; border: 4px solid #f2b42a; justify-self: center; }
+body:not(.wide) .sp-name { grid-column: 2 / 4; align-self: center; width: auto; height: auto; text-align: left; font-size: 1.3rem; color: #4a2614; text-shadow: none; }
+body:not(.wide) .sp-card { width: auto; height: auto; flex-direction: column; background: #fff; border: 2px solid #f0cfa6; border-radius: 14px; padding: 6px 4px; display: flex; align-items: center; }
+body:not(.wide) .sp-card::before { content: attr(data-label); font-size: .7rem; color: #a1765a; font-weight: 700; }
+body:not(.wide) .sp-card b { font-size: 1.05rem; color: #4a2614; }
+body:not(.wide) .sp-card b.neg { color: #d9434f; }
+body:not(.wide) .sp-tab { position: static; width: auto; height: auto; border-radius: 999px; background: #f7e2c8 !important; box-shadow: none !important; padding: 6px 0; }
+body:not(.wide) .sp-tab.on { background: linear-gradient(180deg, #ffd56a, #f5a623) !important; }
+body:not(.wide) .sp-tab i { position: static; font-size: .85rem; color: #4a2614; }
+body:not(.wide) .sp-tab.t4 { display: none; }
+body:not(.wide) .sp-list { grid-column: 1 / 4; width: auto; height: auto; max-height: 46dvh; background: #8e5636; border-radius: 16px; padding: 8px; gap: 6px; }
+body:not(.wide) .sp-row { height: auto; min-height: 46px; gap: 8px; padding: 6px 10px; font-size: .8rem; border-radius: 12px; border-width: 2px; flex-wrap: wrap; }
+body:not(.wide) .sp-ico { width: 46px; height: 26px; }
+body:not(.wide) .sp-when { min-width: 0; }
+body:not(.wide) .sp-tag { font-size: .65rem; padding: 1px 8px; }
+body:not(.wide) .sp-delta { font-size: .95rem; }
+body:not(.wide) .sp-mode { min-width: 0; }
+body:not(.wide) .sp-empty { font-size: .9rem; padding: 16px; }
+body:not(.wide) .sp-up, body:not(.wide) .sp-down { display: none; }
+body:not(.wide) .sp-card.c5 { grid-column: span 2; }

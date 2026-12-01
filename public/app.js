@@ -150,6 +150,7 @@
     const wide = innerWidth / innerHeight >= 1.2 && innerWidth >= 560;
     document.body.classList.toggle('wide', wide);
     document.documentElement.style.setProperty('--k', Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H));
+    document.documentElement.style.setProperty('--pk', Math.min(innerWidth * 0.97 / 1536, innerHeight * 0.97 / 1024));
     if (S.wide !== wide) { S.wide = wide; if (S.view) render(); }
   }
   addEventListener('resize', fitStage);
@@ -467,92 +468,97 @@
   const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 
   function openStats(tab) {
-    openPanel('#statsPanel');
-    setStatsTab(tab || 'rank');
-  }
-  function setStatsTab(tab) {
-    for (const b of document.querySelectorAll('#statsTabs button')) b.classList.toggle('on', b.dataset.tab === tab);
-    $('#statsRank').classList.toggle('hidden', tab !== 'rank');
-    $('#statsMe').classList.toggle('hidden', tab !== 'me');
-    $('#statsTitle').textContent = tab === 'rank' ? '排行榜' : '我的戰績';
-    if (tab === 'rank') loadRank(S.rankMode); else loadMe();
+    if (tab === 'rank') { openPanel('#rankPanel'); loadRank(S.rankMode); }
+    else { openPanel('#statsPanel'); loadMe(); }
   }
   async function getJSON(url) {
     const r = await fetch(url, { cache: 'no-store' });
     if (!r.ok) throw new Error(String(r.status));
     return r.json();
   }
+  // 排行榜：頒獎台前三名 + 前五列（自己不在前五時，第五列換成自己）
+  const PODIUM = [[765, 208, 66], [433, 262, 56], [1100, 262, 56]];
+  const ROW_Y = [513, 607, 703, 795, 882];
   async function loadRank(mode) {
     S.rankMode = mode;
     for (const b of document.querySelectorAll('#rankMode button')) b.classList.toggle('on', b.dataset.mode === mode);
-    const list = $('#rankList');
-    list.innerHTML = '<li class="empty">讀取中…</li>';
-    try {
-      const d = await getJSON(`/api/leaderboard?mode=${mode}`);
-      if (S.rankMode !== mode) return;
-      const me = myName();
-      if (!d.rows.length) { list.innerHTML = '<li class="empty">還沒有人上榜，快來打一局！</li>'; return; }
-      list.innerHTML = d.rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''}">
-        <span class="rk rk${i + 1}">${i + 1}</span>
-        <img class="rk-cat" src="${catSrc(catFor(r.name))}" alt="">
-        <span class="rk-name">${esc(r.name)}<small>${r.hands} 局・胡牌率 ${pct(r.wins, r.hands)}%</small></span>
-        <span class="rk-pts ${r.points < 0 ? 'minus' : ''}"><i class="coin"></i>${signed(r.points)}</span>
-      </li>`).join('');
-    } catch {
-      list.innerHTML = '<li class="empty">讀取失敗，請稍後再試</li>';
-    }
+    $('#podium').innerHTML = ''; $('#rankRows').innerHTML = '';
+    $('#rankEmpty').classList.add('hidden');
+    let d;
+    try { d = await getJSON(`/api/leaderboard?mode=${mode}`); } catch { $('#rankEmpty').textContent = '讀取失敗，請稍後再試'; $('#rankEmpty').classList.remove('hidden'); return; }
+    if (S.rankMode !== mode) return;
+    const me = myName();
+    const rows = d.rows.map((r, i) => ({ ...r, rank: i + 1 }));
+    if (!rows.length) { $('#rankEmpty').textContent = '還沒有人上榜，快來打一局！'; $('#rankEmpty').classList.remove('hidden'); return; }
+    $('#podium').innerHTML = rows.slice(0, 3).map((r, i) => {
+      const [x, y, rad] = PODIUM[i];
+      return `<div class="pod" style="left:${x - rad}px;top:${y - rad}px;width:${rad * 2}px;height:${rad * 2}px" title="${esc(r.name)}"><img src="${catSrc(catFor(r.name))}" alt=""></div>
+        <div class="pod-name" style="left:${x - 80}px;top:${y + rad - 40}px">${esc(r.name)}</div>`;
+    }).join('');
+    const show = rows.slice(0, 5);
+    const mine = rows.find((r) => r.name === me);
+    if (mine && mine.rank > 5) show[4] = mine;
+    $('#rankRows').innerHTML = show.map((r, i) => {
+      const y = ROW_Y[i];
+      return `<div class="rrow ${r.name === me ? 'me' : ''}" style="top:${y - 40}px">
+        <span class="rr-num ${i < 3 ? 'baked' : ''}">${r.rank}</span>
+        <span class="rr-cat"><img src="${catSrc(catFor(r.name))}" alt=""></span>
+        <span class="rr-name">${esc(r.name)}</span>
+        <span class="rr-pts ${r.points < 0 ? 'neg' : ''}">${signed(r.points)}</span>
+        <span class="rr-win">胡 ${r.wins}・${pct(r.wins, r.hands)}%</span>
+      </div>`;
+    }).join('');
   }
+  // 戰績
+  S.spTab = 'recent';
   async function loadMe() {
-    const box = $('#statsMe');
     const name = myName();
-    box.innerHTML = '<p class="hint">讀取中…</p>';
-    try {
-      const d = await getJSON(`/api/player?name=${encodeURIComponent(name)}`);
-      const sum = { hands: 0, wins: 0, tsumo: 0, dealin: 0, points: 0, best_tai: 0 };
-      for (const m of d.modes) {
-        for (const k of ['hands', 'wins', 'tsumo', 'dealin', 'points']) sum[k] += m[k];
-        sum.best_tai = Math.max(sum.best_tai, m.best_tai);
-      }
-      const byMode = (mode) => d.modes.find((m) => m.mode === mode);
-      const modeLine = (mode) => {
-        const m = byMode(mode);
-        return `<div class="mode-line"><b>${MODE_NAMES[mode]}</b>${m ? `${m.hands} 局・胡 ${m.wins}・<span class="${m.points < 0 ? 'minus' : 'plus'}">${signed(m.points)}</span>` : '<span class="muted">尚無紀錄</span>'}</div>`;
-      };
-      const recent = d.recent.map((r) => {
-        const t = new Date(r.ts);
-        const when = `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
-        const res = r.win ? (r.tsumo ? `自摸 ${r.tai} 台` : `胡牌 ${r.tai} 台`) : r.dealin ? '放槍' : (r.delta ? '被自摸' : '—');
-        return `<li><span class="when">${when}</span><span class="tag ${r.mode}">${MODE_NAMES[r.mode]}</span><span class="res">${res}</span><span class="${r.delta > 0 ? 'plus' : r.delta < 0 ? 'minus' : ''}">${signed(r.delta)}</span></li>`;
-      }).join('');
-      box.innerHTML = `
-        <div class="me-head"><img src="${catSrc(S.avatar)}" alt=""><div><b>${esc(name)}</b><small>暱稱可在「設定」修改</small></div></div>
-        <div class="stat-grid">
-          <div><small>累積分數</small><b class="${sum.points < 0 ? 'minus' : ''}">${signed(sum.points)}</b></div>
-          <div><small>總局數</small><b>${sum.hands}</b></div>
-          <div><small>胡牌率</small><b>${pct(sum.wins, sum.hands)}%</b></div>
-          <div><small>自摸</small><b>${sum.tsumo}</b></div>
-          <div><small>放槍</small><b>${sum.dealin}</b></div>
-          <div><small>最高台數</small><b>${sum.best_tai}</b></div>
-        </div>
-        ${modeLine('online')}${modeLine('solo')}
-        <h3>最近 20 局</h3>
-        ${recent ? `<ul class="recent">${recent}</ul>` : '<p class="hint">還沒有紀錄，打完一局就會出現在這裡。</p>'}`;
-    } catch {
-      box.innerHTML = '<p class="hint">讀取失敗，請稍後再試</p>';
+    $('#spCat').src = catSrc(S.avatar);
+    $('#spName').textContent = name;
+    for (const b of document.querySelectorAll('.sp-tab')) b.classList.toggle('on', b.dataset.tab === S.spTab);
+    $('#spList').innerHTML = '<p class="sp-empty">讀取中…</p>';
+    let d;
+    try { d = await getJSON(`/api/player?name=${encodeURIComponent(name)}`); } catch { $('#spList').innerHTML = '<p class="sp-empty">讀取失敗，請稍後再試</p>'; return; }
+    const sum = { hands: 0, wins: 0, tsumo: 0, dealin: 0, points: 0, best_tai: 0 };
+    for (const m of d.modes) {
+      for (const k of ['hands', 'wins', 'tsumo', 'dealin', 'points']) sum[k] += m[k];
+      sum.best_tai = Math.max(sum.best_tai, m.best_tai);
     }
+    $('#spHands').textContent = `${sum.hands} 局`;
+    $('#spWins').textContent = `胡 ${sum.wins}`;
+    $('#spRate').textContent = `${pct(sum.wins, sum.hands)}%`;
+    $('#spPoints').textContent = signed(sum.points);
+    $('#spPoints').classList.toggle('neg', sum.points < 0);
+    $('#spBest').textContent = `${sum.best_tai} 台`;
+    if (S.spTab === 'overview') {
+      const line = (label, m) => `<div class="sp-row"><img class="sp-ico" src="/img/panel/icon-win.webp" alt=""><b class="sp-mode">${label}</b>
+        <span>${m ? `${m.hands} 局`
+          : '尚無紀錄'}</span>${m ? `<span>胡 ${m.wins}（自摸 ${m.tsumo}）</span><span>放槍 ${m.dealin}</span><span class="sp-delta ${m.points < 0 ? 'neg' : 'pos'}">${signed(m.points)}</span>` : ''}</div>`;
+      const by = (mode) => d.modes.find((m) => m.mode === mode);
+      $('#spList').innerHTML = line('全部', sum.hands ? sum : null) + line('好友對戰', by('online')) + line('休閒場', by('solo'));
+      return;
+    }
+    if (!d.recent.length) { $('#spList').innerHTML = '<p class="sp-empty">還沒有紀錄，打完一局就會出現在這裡。</p>'; return; }
+    $('#spList').innerHTML = d.recent.map((r) => {
+      const t = new Date(r.ts);
+      const when = `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+      const res = r.win ? (r.tsumo ? `自摸 ${r.tai} 台` : `胡牌 ${r.tai} 台`) : r.dealin ? '放槍' : (r.delta ? '被自摸' : '流局／沒胡');
+      return `<div class="sp-row"><img class="sp-ico" src="/img/panel/icon-${r.win ? 'win' : 'lose'}.webp" alt="">
+        <span class="sp-when">${when}</span><span class="sp-tag ${r.mode}">${MODE_NAMES[r.mode]}</span>
+        <span class="sp-res">${res}</span><span class="sp-delta ${r.delta > 0 ? 'pos' : r.delta < 0 ? 'neg' : ''}">${signed(r.delta)}</span></div>`;
+    }).join('');
   }
-  $('#statsTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) setStatsTab(b.dataset.tab); });
   $('#rankMode').addEventListener('click', (e) => { const b = e.target.closest('button[data-mode]'); if (b) loadRank(b.dataset.mode); });
+  $('#rankToMe').onclick = () => openStats('me');
+  document.querySelectorAll('.sp-tab').forEach((b) => b.addEventListener('click', () => {
+    const t = b.dataset.tab;
+    if (t === 'rank') return openStats('rank');
+    if (t === 'badge') return toast('成就系統即將推出，敬請期待！');
+    S.spTab = t; loadMe();
+  }));
+  document.querySelector('.sp-up').onclick = () => $('#spList').scrollBy({ top: -260, behavior: 'smooth' });
+  document.querySelector('.sp-down').onclick = () => $('#spList').scrollBy({ top: 260, behavior: 'smooth' });
   $('#btnRank').onclick = () => openStats('rank');
-  $('#btnRankG').onclick = () => openStats('rank');
-  $('#btnRankS').onclick = () => openStats('rank');
-  $('#hintToggle').checked = S.hints;
-  $('#hintToggle').addEventListener('change', (e) => {
-    S.hints = e.target.checked;
-    store.set('mj_hints', S.hints ? '1' : '0');
-    if (S.view) render();
-  });
-  $('#btnBagG').onclick = () => toast('背包（遊戲技能）即將推出，敬請期待！');
   $('#btnStats').onclick = () => openStats('me');
 
   // ---------- 遊戲畫面 ----------

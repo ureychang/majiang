@@ -70,18 +70,36 @@
     </div>
   </div>
 
-  <!-- 排行榜／戰績 -->
-  <div id="statsPanel" class="modal panel hidden">
-    <div class="sheet gold stats-sheet">
-      <button class="sheet-close" data-close>✕</button>
-      <h2 id="statsTitle">排行榜</h2>
-      <div class="seg" id="statsTabs"><button data-tab="rank">排行榜</button><button data-tab="me">我的戰績</button></div>
-      <div id="statsRank">
-        <div class="seg mini" id="rankMode"><button data-mode="all">全部</button><button data-mode="online">好友對戰</button><button data-mode="solo">休閒場</button></div>
-        <ol class="rank-list" id="rankList"></ol>
-      </div>
-      <div id="statsMe" class="hidden"></div>
-      <p class="hint">依暱稱累計成績，每局結束自動記錄；依累積分數排名</p>
+  <!-- 排行榜（照設計圖） -->
+  <div id="rankPanel" class="modal panel dp-modal hidden">
+    <div class="dpanel rank-dp">
+      <button class="hot dp-x rank-x" data-close aria-label="關閉"></button>
+      <div class="rank-tabs" id="rankMode"><button data-mode="all">全部</button><button data-mode="online">好友</button><button data-mode="solo">休閒</button></div>
+      <div id="podium"></div>
+      <div id="rankRows"></div>
+      <p class="rank-empty hidden" id="rankEmpty">還沒有人上榜，快來打一局！</p>
+      <button class="rank-me" id="rankToMe">📊 我的戰績</button>
+    </div>
+  </div>
+
+  <!-- 戰績（照設計圖） -->
+  <div id="statsPanel" class="modal panel dp-modal hidden">
+    <div class="dpanel stats-dp">
+      <button class="dp-x2" data-close aria-label="關閉">✕</button>
+      <img class="sp-cat" id="spCat" src="" alt="">
+      <div class="sp-name" id="spName"></div>
+      <div class="sp-card c1" data-label="總局數"><b id="spHands">0</b></div>
+      <div class="sp-card c2" data-label="胡牌"><b id="spWins">0</b></div>
+      <div class="sp-card c3" data-label="胡牌率"><b id="spRate">0%</b></div>
+      <div class="sp-card c4" data-label="累積分數"><b id="spPoints">0</b></div>
+      <div class="sp-card c5" data-label="最高台數"><b id="spBest">0</b></div>
+      <button class="hot sp-tab t1" data-tab="overview" aria-label="總覽"><i>總覽</i></button>
+      <button class="hot sp-tab t2" data-tab="recent" aria-label="最近紀錄"><i>紀錄</i></button>
+      <button class="hot sp-tab t3" data-tab="rank" aria-label="排行榜"><i>排行</i></button>
+      <button class="hot sp-tab t4" data-tab="badge" aria-label="成就"><i>成就</i></button>
+      <div class="sp-list" id="spList"></div>
+      <button class="hot sp-up" aria-label="往上"></button>
+      <button class="hot sp-down" aria-label="往下"></button>
     </div>
   </div>
 
