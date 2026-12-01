@@ -129,41 +129,82 @@
       show('lobby');
     } else if (S.mode === 'online') {
       if (!confirm('確定要離開？離開後由電腦接手你的位置。')) return;
-      sendWS({ t: 'leave' });
-      S.mode = null; S.room = null;
-      show('lobby');
+      leaveOnline();
     }
   }
 
-  // ---------- 連線 ----------
+  // ---------- 連線（每個房間一條 WebSocket） ----------
+  const ss = {
+    get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } },
+    del(k) { try { sessionStorage.removeItem(k); } catch { /* ignore */ } },
+  };
   function setConn(text) { $('#connStatus').textContent = text; }
   let retry = 0;
+
+  function openRoom(code) {
+    if (location.protocol === 'file:') { toast('多人模式需要透過網址開啟（伺服器）'); return; }
+    stopSolo();
+    closeSocket();
+    S.roomCode = code;
+    ss.set('mj_room', code);
+    S.mode = 'online';
+    resetGameUI();
+    setConn('連線中…');
+    connect();
+  }
+
+  function closeSocket() {
+    const ws = S.ws;
+    S.ws = null;
+    S.queue = [];
+    if (ws) { try { ws.close(); } catch { /* ignore */ } }
+  }
+
+  function leaveOnline() {
+    if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ t: 'leave' }));
+    backToLobby();
+  }
+
+  function backToLobby() {
+    closeSocket();
+    S.roomCode = null;
+    ss.del('mj_room');
+    S.mode = null; S.room = null;
+    setConn('');
+    history.replaceState(null, '', location.pathname);
+    show('lobby');
+  }
+
   function connect() {
+    if (!S.roomCode) return;
     if (S.ws && (S.ws.readyState === 0 || S.ws.readyState === 1)) return;
-    if (location.protocol === 'file:') { setConn('單機模式可直接遊玩；多人模式需要啟動伺服器'); return; }
     let ws;
     try {
-      ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+      ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?room=${encodeURIComponent(S.roomCode)}`);
     } catch {
-      setConn('無法連線伺服器（單機仍可玩）');
+      toast('無法連線伺服器');
       return;
     }
     S.ws = ws;
-    setConn('連線中…');
     ws.onopen = () => {
       retry = 0;
-      setConn('已連線伺服器 ✓');
+      setConn('');
       ws.send(JSON.stringify({ t: 'hello', id: S.id, name: myName() }));
       const q = S.queue; S.queue = [];
       q.forEach((m) => ws.send(JSON.stringify(m)));
     };
     ws.onclose = () => {
-      setConn(retry > 2 ? '無法連線伺服器（單機仍可玩），重試中…' : '重新連線中…');
-      if (S.mode === 'online') toast('連線中斷，重新連線中…');
+      if (S.ws !== ws) return;
+      S.ws = null;
+      if (S.mode !== 'online' || !S.roomCode) return;
       retry++;
+      if (retry === 2) toast('連線中斷，重新連線中…');
+      if (retry > 12) { toast('無法連線伺服器，請稍後再試'); backToLobby(); return; }
       setTimeout(connect, Math.min(1000 * retry, 8000));
     };
     ws.onmessage = (e) => {
+      if (S.ws !== ws) return;
       let msg;
       try { msg = JSON.parse(e.data); } catch { return; }
       onMessage(msg);
@@ -173,15 +214,17 @@
     if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(msg));
     else { S.queue.push(msg); connect(); }
   }
+  // 心跳，避免閒置連線被中斷
+  setInterval(() => { if (S.ws && S.ws.readyState === 1) S.ws.send('{"t":"ping"}'); }, 25000);
 
   function onMessage(msg) {
     switch (msg.t) {
       case 'lobby':
-        if (S.mode === 'online') { S.mode = null; S.room = null; show('lobby'); }
+        if (S.mode === 'online') backToLobby();
         break;
       case 'room':
         if (S.mode === 'solo') return;
-        if (S.mode !== 'online') { S.mode = 'online'; resetGameUI(); }
+        if (S.mode !== 'online') return;
         S.room = msg;
         history.replaceState(null, '', `?room=${msg.code}`);
         if (!msg.started) { renderRoom(); show('room'); }
@@ -515,20 +558,30 @@
   if (params.get('room')) $('#codeInput').value = params.get('room').toUpperCase().slice(0, 4);
 
   $('#btnSolo').onclick = startSolo;
-  $('#btnCreate').onclick = () => { sendWS({ t: 'create', name: myName() }); };
+  $('#btnCreate').onclick = async () => {
+    myName();
+    const btn = $('#btnCreate');
+    btn.disabled = true;
+    try {
+      const r = await fetch('/api/create', { method: 'POST' });
+      if (!r.ok) throw new Error(String(r.status));
+      const { code } = await r.json();
+      openRoom(code);
+    } catch {
+      toast('無法建立房間，請稍後再試');
+    } finally {
+      btn.disabled = false;
+    }
+  };
   $('#btnJoin').onclick = () => {
     const code = $('#codeInput').value.trim().toUpperCase();
-    if (code.length !== 4) return toast('請輸入 4 碼房號');
-    sendWS({ t: 'join', code, name: myName() });
+    if (!/^[A-Z0-9]{4}$/.test(code)) return toast('請輸入 4 碼房號');
+    myName();
+    openRoom(code);
   };
   $('#codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnJoin').click(); });
   $('#btnStart').onclick = () => sendWS({ t: 'start' });
-  $('#btnLeaveRoom').onclick = () => {
-    sendWS({ t: 'leave' });
-    S.mode = null; S.room = null;
-    history.replaceState(null, '', location.pathname);
-    show('lobby');
-  };
+  $('#btnLeaveRoom').onclick = leaveOnline;
   $('#btnCopy').onclick = async () => {
     const link = `${location.origin}${location.pathname}?room=${S.room.code}`;
     try { await navigator.clipboard.writeText(link); toast('已複製邀請連結，傳給朋友吧！'); }
@@ -548,5 +601,7 @@
     $('#chatInput').value = '';
   });
 
-  connect();
+  // 重新整理後自動回到原本的房間
+  const savedRoom = ss.get('mj_room');
+  if (savedRoom) openRoom(savedRoom);
 })();

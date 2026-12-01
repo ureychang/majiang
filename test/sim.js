@@ -1,5 +1,5 @@
 // 讓四個電腦自動打很多局，檢查引擎不會壞掉、牌數守恆
-const MJ = require('../shared/mahjong');
+const MJ = require('../public/shared/mahjong');
 const assert = require('assert');
 
 // 基本判定測試

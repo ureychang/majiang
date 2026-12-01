@@ -5,6 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
     "test": "node test/sim.js"
   },
   "engines": {
@@ -13,5 +15,8 @@
   "license": "MIT",
   "dependencies": {
     "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.1"
   }
 }

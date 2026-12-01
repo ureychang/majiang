@@ -16,40 +16,34 @@ npm install
 npm start
 ```
 
-打開 <http://localhost:3000>。同一個 Wi-Fi 下的朋友可用 `http://你的電腦IP:3000` 連進來。
+打開 <http://localhost:3000>。也可以用 Cloudflare 的本機模擬環境（與線上相同）：
 
-測試規則引擎（讓電腦自動對打 300 局）：
+```bash
+npm run dev
+```
+
+測試規則引擎（讓電腦自動對打）：
 
 ```bash
 npm test
 ```
 
-## 部署到網路上（讓其他人可以玩）
+## 部署（Cloudflare Workers，免費、不休眠）
 
-這是一個 Node.js + WebSocket 伺服器，任何支援 Node.js 長駐服務的平台都可以。
+線上版跑在 Cloudflare Workers + Durable Objects：每個房間是一個 Durable Object，靜態網頁由 Workers Static Assets 提供。電腦關機也不影響，沒人玩時不佔資源，有人連進來時毫秒級啟動。
 
-### 方法一：Render（有免費方案）
+**自動部署**：Cloudflare 後台已連結 GitHub repo，推送到 `main` 分支就會自動重新部署。
 
-1. 把這個資料夾推到 GitHub
-2. 到 [render.com](https://render.com) → New → **Web Service** → 選你的 repo
-3. 設定：
-   - Build Command：`npm install`
-   - Start Command：`npm start`
-4. 部署完成後會得到一個 `https://xxx.onrender.com` 網址，分享給朋友即可
-
-> 免費方案閒置一段時間會休眠，第一次打開需要等幾十秒喚醒。
-
-### 方法二：Railway / Fly.io / 自己的 VPS
-
-- 啟動指令都是 `npm start`，伺服器會讀取環境變數 `PORT`
-- 專案內附 `Dockerfile`，支援 Docker 的平台可直接使用：
+手動部署：
 
 ```bash
-docker build -t mahjong .
-docker run -p 3000:3000 mahjong
+npx wrangler login
+npm run deploy
 ```
 
-> 注意：GitHub Pages、Netlify 這類「純靜態網站」只能跑單機模式，多人模式需要上面的 Node.js 伺服器。
+免費方案每天 10 萬次請求、13,000 GB-s 執行時間，超過不會扣款，只會暫停到隔天（UTC 0 點，台灣早上 8 點）重置。
+
+> `server.js` 是 Node.js 版伺服器，可部署到任何 Node 主機（附 `Dockerfile`）。兩個版本共用 `lib/room.js`。
 
 ## 規則摘要
 
@@ -65,14 +59,17 @@ docker run -p 3000:3000 mahjong
 
 **台數**：莊家 1、連 N 拉 N（2N）、門清 1、自摸 1、門清自摸 3、圈風 1、門風 1、三元牌 1、正花 1、春夏秋冬 2、梅蘭竹菊 2、平胡 2、獨聽 1、全求人 2、三暗刻 2、四暗刻 5、五暗刻 8、碰碰胡 4、混一色 4、清一色 8、字一色 16、小三元 4、大三元 8、小四喜 8、大四喜 16、海底撈月 1、河底撈魚 1、槓上開花 1、搶槓 1。
 
-底分與台分可在 `shared/mahjong.js` 開頭的 `BASE_POINTS`、`TAI_POINTS` 修改；限時在 `server.js` 的 `TURN_TIMEOUT`、`CLAIM_TIMEOUT` 修改。
+底分與台分可在 `public/shared/mahjong.js` 開頭的 `BASE_POINTS`、`TAI_POINTS` 修改；限時在 `lib/room.js` 的 `TURN_TIMEOUT`、`CLAIM_TIMEOUT` 修改。
 
 ## 專案結構
 
 ```
-server.js            伺服器：網頁、WebSocket 房間、斷線重連
-shared/mahjong.js    規則引擎、台數計算、電腦 AI（前後端共用）
-shared/table.js      牌桌控制：多局、分數、莊家輪替、電腦出牌、逾時
-public/              前端（index.html / style.css / app.js）
-test/sim.js          自動對局測試
+worker/index.js          Cloudflare 版伺服器（Worker + Durable Object）
+wrangler.jsonc           Cloudflare 設定
+server.js                Node.js 版伺服器
+lib/room.js              房間邏輯：成員、開局、斷線重連（兩種伺服器共用）
+public/shared/mahjong.js 規則引擎、台數計算、電腦 AI（前後端共用）
+public/shared/table.js   牌桌控制：多局、分數、莊家輪替、電腦出牌、逾時
+public/                  前端（index.html / style.css / app.js）
+test/sim.js              自動對局測試
 ```
