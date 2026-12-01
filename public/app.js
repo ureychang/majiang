@@ -146,12 +146,18 @@
 
   // ---------- 寬螢幕：照設計圖（1672×941）等比例縮放 ----------
   const STAGE_W = 1672, STAGE_H = 941;
+  // 直向畫面另一張設計畫布（750×1500）
+  const TALL_W = 750, TALL_H = 1500;
   function fitStage() {
-    const wide = innerWidth / innerHeight >= 1.2 && innerWidth >= 560;
-    document.body.classList.toggle('wide', wide);
-    document.documentElement.style.setProperty('--k', Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H));
+    // 牌桌一律用設計畫布；橫向用 1672×941，直向用 750×1500
+    const tall = !(innerWidth / innerHeight >= 1.2 && innerWidth >= 560);
+    document.body.classList.add('wide');
+    document.body.classList.toggle('tall', tall);
+    const k = tall ? Math.min(innerWidth / TALL_W, innerHeight / TALL_H) : Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
+    document.documentElement.style.setProperty('--k', k);
     document.documentElement.style.setProperty('--pk', Math.min(innerWidth * 0.97 / 1536, innerHeight * 0.97 / 1024));
-    if (S.wide !== wide) { S.wide = wide; if (S.view) render(); }
+    const mode = tall ? 'tall' : 'wide';
+    if (S.layout !== mode) { S.layout = mode; S.wide = true; S.tall = tall; if (S.view) render(); }
   }
   addEventListener('resize', fitStage);
   fitStage();
@@ -699,7 +705,10 @@
     el.classList.toggle('can-play', canPlay);
     const tiles = p.hand || [];
     const fb = document.querySelector('.felt-bottom');
-    if (S.wide) {
+    if (S.tall) {
+      const tw = Math.min(50, (716 - (S.hints ? 40 : 0)) / (tiles.length + 0.5));
+      fb.style.setProperty('--tw', `${tw.toFixed(1)}px`);
+    } else if (S.wide) {
       const extra = p.melds.reduce((n, m) => n + m.tiles.length, 0) + p.flowers.length;
       const tw = Math.min(78, (1080 - 12 * (p.melds.length + 1) - (S.hints ? 70 : 0)) / (tiles.length + 0.4 + 0.62 * extra));
       fb.style.setProperty('--tw', `${tw.toFixed(1)}px`);
