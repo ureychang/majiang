@@ -20,9 +20,12 @@
     hideResult: false, resultHand: -1,
     id: null,
     level: 'normal',
+    avatar: null,
   };
   const LEVEL_NAMES = { easy: '簡單', normal: '普通', hard: '困難' };
   if (LEVEL_NAMES[store.get('mj_level')]) S.level = store.get('mj_level');
+  S.avatar = store.get('mj_avatar');
+  if (!MJTable.validAvatar(S.avatar)) { S.avatar = MJTable.pickAvatars([], 1)[0]; store.set('mj_avatar', S.avatar); }
   // 玩家 ID 以分頁為單位（重新整理仍可接回原座位）
   try { S.id = sessionStorage.getItem('mj_id'); } catch { /* ignore */ }
   if (!S.id) S.id = Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -43,8 +46,15 @@
   function myName() {
     const n = $('#nameInput').value.trim().slice(0, 12) || '玩家';
     store.set('mj_name', n);
+    $('#meName').textContent = n;
     return n;
   }
+  // 貓咪角色
+  const AVATARS = MJTable.AVATARS;
+  const catSrc = (a) => `/img/cats/${AVATARS.includes(a) ? a : 'c01'}.webp`;
+  const catImg = (a, cls) => `<img class="${cls || 'avatar'}" src="${catSrc(a)}" alt="">`;
+  function openPanel(id) { document.querySelectorAll('.modal.panel').forEach((m) => m.classList.add('hidden')); $(id).classList.remove('hidden'); }
+  function closePanels() { document.querySelectorAll('.modal.panel').forEach((m) => m.classList.add('hidden')); }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
@@ -81,6 +91,17 @@
     return d;
   }
 
+  // ---------- 寬螢幕：照設計圖（1672×941）等比例縮放 ----------
+  const STAGE_W = 1672, STAGE_H = 941;
+  function fitStage() {
+    const wide = innerWidth / innerHeight >= 1.2 && innerWidth >= 560;
+    document.body.classList.toggle('wide', wide);
+    document.documentElement.style.setProperty('--k', Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H));
+    if (S.wide !== wide) { S.wide = wide; if (S.view) render(); }
+  }
+  addEventListener('resize', fitStage);
+  fitStage();
+
   // ---------- 控制器 ----------
   function act(a) {
     if (S.mode === 'solo') {
@@ -101,10 +122,21 @@
     S.mode = 'solo';
     resetGameUI();
     S.table = new MJTable({
-      players: [{ name }, { name: '阿福(電腦)', ai: true }, { name: '小美(電腦)', ai: true }, { name: '老王(電腦)', ai: true }],
+      players: (() => {
+        const cats = MJTable.pickAvatars([S.avatar], 3);
+        return [{ name, avatar: S.avatar }, ...['阿福', '小美', '老王'].map((n, i) => ({ name: `${n}(電腦)`, avatar: cats[i], ai: true }))];
+      })(),
       aiDelay: 650,
       aiLevel: S.level,
       dealer: 0,
+      onHandEnd: (records) => {
+        if (location.protocol === 'file:') return;
+        const rec = records[0];
+        fetch('/api/record', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...rec, level: S.level }),
+        }).catch(() => { /* 離線時不記錄 */ });
+      },
       onUpdate: () => {
         if (S.mode !== 'solo' || !S.table) return;
         onView(S.table.view(0));
@@ -153,6 +185,7 @@
     S.roomCode = code;
     ss.set('mj_room', code);
     S.mode = 'online';
+    closePanels();
     resetGameUI();
     setConn('連線中…');
     connect();
@@ -194,7 +227,7 @@
     ws.onopen = () => {
       retry = 0;
       setConn('');
-      ws.send(JSON.stringify({ t: 'hello', id: S.id, name: myName() }));
+      ws.send(JSON.stringify({ t: 'hello', id: S.id, name: myName(), avatar: S.avatar }));
       const q = S.queue; S.queue = [];
       q.forEach((m) => ws.send(JSON.stringify(m)));
     };
@@ -265,10 +298,10 @@
       const m = r.members[i];
       const li = document.createElement('li');
       if (m) {
-        li.innerHTML = `<span>${i + 1}.</span><span>${esc(m.name)}</span>${m.connected ? '' : '<span class="off">（離線）</span>'}<span class="tag ${m.host ? 'host' : ''}">${m.host ? '房主' : '玩家'}</span>`;
+        li.innerHTML = `${catImg(m.avatar, 'mini-cat')}<span class="mname">${esc(m.name)}</span>${m.connected ? '' : '<span class="off">（離線）</span>'}<span class="tag ${m.host ? 'host' : ''}">${m.host ? '房主' : '玩家'}</span>`;
       } else {
         li.className = 'empty';
-        li.innerHTML = `<span>${i + 1}.</span><span>空位（電腦補位）</span>`;
+        li.innerHTML = `${catImg(AVATARS[i], 'mini-cat ghost')}<span class="mname">空位（電腦補位）</span>`;
       }
       ul.appendChild(li);
     }
@@ -279,6 +312,20 @@
     $('#levelNote').textContent = r.isHost ? '' : '（由房主設定）';
   }
 
+  // ---------- 角色選擇 ----------
+  function renderAvatarPicker() {
+    $('#avatarGrid').innerHTML = AVATARS.map((a) => `<button data-av="${a}" class="${a === S.avatar ? 'on' : ''}"><img src="${catSrc(a)}" alt="" loading="lazy"></button>`).join('');
+    $('#meCat').src = catSrc(S.avatar);
+  }
+  $('#avatarGrid').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-av]');
+    if (!b) return;
+    S.avatar = b.dataset.av;
+    store.set('mj_avatar', S.avatar);
+    renderAvatarPicker();
+  });
+  renderAvatarPicker();
+
   // ---------- 難度選單 ----------
   function setSeg(sel, level) {
     for (const b of document.querySelectorAll(`${sel} button`)) b.classList.toggle('on', b.dataset.level === level);
@@ -288,6 +335,7 @@
     S.level = level;
     store.set('mj_level', level);
     setSeg('#levelLobby', level);
+    $('#meLevel').textContent = LEVEL_NAMES[level];
   }
   setLevel(S.level);
   $('#levelLobby').addEventListener('click', (e) => {
@@ -301,6 +349,96 @@
     setSeg('#levelRoom', b.dataset.level);
     sendWS({ t: 'level', level: b.dataset.level });
   });
+
+  // ---------- 排行榜／戰績 ----------
+  S.rankMode = 'all';
+  const MODE_NAMES = { all: '全部', online: '好友對戰', solo: '休閒場' };
+  const catFor = (name) => { if (name === myName()) return S.avatar; let h = 0; for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0; return AVATARS[h % AVATARS.length]; };
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
+
+  function openStats(tab) {
+    openPanel('#statsPanel');
+    setStatsTab(tab || 'rank');
+  }
+  function setStatsTab(tab) {
+    for (const b of document.querySelectorAll('#statsTabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+    $('#statsRank').classList.toggle('hidden', tab !== 'rank');
+    $('#statsMe').classList.toggle('hidden', tab !== 'me');
+    $('#statsTitle').textContent = tab === 'rank' ? '排行榜' : '我的戰績';
+    if (tab === 'rank') loadRank(S.rankMode); else loadMe();
+  }
+  async function getJSON(url) {
+    const r = await fetch(url, { cache: 'no-store' });
+    if (!r.ok) throw new Error(String(r.status));
+    return r.json();
+  }
+  async function loadRank(mode) {
+    S.rankMode = mode;
+    for (const b of document.querySelectorAll('#rankMode button')) b.classList.toggle('on', b.dataset.mode === mode);
+    const list = $('#rankList');
+    list.innerHTML = '<li class="empty">讀取中…</li>';
+    try {
+      const d = await getJSON(`/api/leaderboard?mode=${mode}`);
+      if (S.rankMode !== mode) return;
+      const me = myName();
+      if (!d.rows.length) { list.innerHTML = '<li class="empty">還沒有人上榜，快來打一局！</li>'; return; }
+      list.innerHTML = d.rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''}">
+        <span class="rk rk${i + 1}">${i + 1}</span>
+        <img class="rk-cat" src="${catSrc(catFor(r.name))}" alt="">
+        <span class="rk-name">${esc(r.name)}<small>${r.hands} 局・胡牌率 ${pct(r.wins, r.hands)}%</small></span>
+        <span class="rk-pts ${r.points < 0 ? 'minus' : ''}"><i class="coin"></i>${signed(r.points)}</span>
+      </li>`).join('');
+    } catch {
+      list.innerHTML = '<li class="empty">讀取失敗，請稍後再試</li>';
+    }
+  }
+  async function loadMe() {
+    const box = $('#statsMe');
+    const name = myName();
+    box.innerHTML = '<p class="hint">讀取中…</p>';
+    try {
+      const d = await getJSON(`/api/player?name=${encodeURIComponent(name)}`);
+      const sum = { hands: 0, wins: 0, tsumo: 0, dealin: 0, points: 0, best_tai: 0 };
+      for (const m of d.modes) {
+        for (const k of ['hands', 'wins', 'tsumo', 'dealin', 'points']) sum[k] += m[k];
+        sum.best_tai = Math.max(sum.best_tai, m.best_tai);
+      }
+      const byMode = (mode) => d.modes.find((m) => m.mode === mode);
+      const modeLine = (mode) => {
+        const m = byMode(mode);
+        return `<div class="mode-line"><b>${MODE_NAMES[mode]}</b>${m ? `${m.hands} 局・胡 ${m.wins}・<span class="${m.points < 0 ? 'minus' : 'plus'}">${signed(m.points)}</span>` : '<span class="muted">尚無紀錄</span>'}</div>`;
+      };
+      const recent = d.recent.map((r) => {
+        const t = new Date(r.ts);
+        const when = `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+        const res = r.win ? (r.tsumo ? `自摸 ${r.tai} 台` : `胡牌 ${r.tai} 台`) : r.dealin ? '放槍' : (r.delta ? '被自摸' : '—');
+        return `<li><span class="when">${when}</span><span class="tag ${r.mode}">${MODE_NAMES[r.mode]}</span><span class="res">${res}</span><span class="${r.delta > 0 ? 'plus' : r.delta < 0 ? 'minus' : ''}">${signed(r.delta)}</span></li>`;
+      }).join('');
+      box.innerHTML = `
+        <div class="me-head"><img src="${catSrc(S.avatar)}" alt=""><div><b>${esc(name)}</b><small>暱稱可在「設定」修改</small></div></div>
+        <div class="stat-grid">
+          <div><small>累積分數</small><b class="${sum.points < 0 ? 'minus' : ''}">${signed(sum.points)}</b></div>
+          <div><small>總局數</small><b>${sum.hands}</b></div>
+          <div><small>胡牌率</small><b>${pct(sum.wins, sum.hands)}%</b></div>
+          <div><small>自摸</small><b>${sum.tsumo}</b></div>
+          <div><small>放槍</small><b>${sum.dealin}</b></div>
+          <div><small>最高台數</small><b>${sum.best_tai}</b></div>
+        </div>
+        ${modeLine('online')}${modeLine('solo')}
+        <h3>最近 20 局</h3>
+        ${recent ? `<ul class="recent">${recent}</ul>` : '<p class="hint">還沒有紀錄，打完一局就會出現在這裡。</p>'}`;
+    } catch {
+      box.innerHTML = '<p class="hint">讀取失敗，請稍後再試</p>';
+    }
+  }
+  $('#statsTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) setStatsTab(b.dataset.tab); });
+  $('#rankMode').addEventListener('click', (e) => { const b = e.target.closest('button[data-mode]'); if (b) loadRank(b.dataset.mode); });
+  $('#btnRank').onclick = () => openStats('rank');
+  $('#btnRankG').onclick = () => openStats('rank');
+  $('#btnRankS').onclick = () => openStats('rank');
+  $('#btnBagG').onclick = () => toast('背包（遊戲技能）即將推出，敬請期待！');
+  $('#btnStats').onclick = () => openStats('me');
 
   // ---------- 遊戲畫面 ----------
   function onView(v) {
@@ -346,8 +484,16 @@
     const v = S.view;
     if (!v || !v.players || !v.players.length) return;
     const me = v.mySeat;
-    $('#roundInfo').innerHTML = `<b>${WINDS[v.roundWind]}風圈</b> · 第 ${v.handNo} 局 · 剩 <b>${v.wallLeft}</b> 張` +
-      (v.aiLevel && v.seats && v.seats.some((x) => x.ai) ? ` · 電腦${LEVEL_NAMES[v.aiLevel] || ''}` : '');
+    const myScore = v.scores[me];
+    const rank = 1 + v.scores.filter((x) => x > myScore).length;
+    const handIdx = (((v.dealer - (v.firstDealer || 0)) % 4) + 4) % 4;
+    const roundName = `${WINDS[v.roundWind]}${'一二三四'[handIdx]}局`;
+    $('#roundInfo').innerHTML = `<span>我的分數：<b>${myScore > 0 ? '+' : ''}${myScore}</b></span><span class="sep"></span>` +
+      `<span>排名：<b>${rank}</b> / 4</span><span class="sep ri-x"></span>` +
+      `<span class="ri-x">${roundName}・莊家 ${esc(seatName(v, v.dealer))}${v.lian ? `・連 ${v.lian}` : ''}</span>`;
+    $('#modeLabel').textContent = S.mode === 'online'
+      ? `好友對戰・房號 ${S.roomCode || ''}`
+      : `休閒場・電腦${LEVEL_NAMES[v.aiLevel] || ''}`;
 
     for (let rel = 0; rel < 4; rel++) {
       const seat = (me + rel) % 4;
@@ -361,11 +507,13 @@
       });
     }
 
-    // 中央資訊
-    const turnName = v.phase === 'play'
-      ? (v.pendingKind === 'claim' ? '等待吃碰胡…' : (v.turn === me ? '輪到你' : `${seatName(v, v.turn)} 出牌`))
-      : (v.phase === 'end' ? '本局結束' : '');
-    $('#centerInfo').innerHTML = `<div>剩餘</div><div class="big">${v.wallLeft}</div><div>${WINDS[v.roundWind]}風圈</div><div class="turn">${esc(turnName)}</div>`;
+    // 中央資訊：局數、剩餘張數，四周是各家的風位
+    const badges = [0, 1, 2, 3].map((rel) => {
+      const seat = (me + rel) % 4;
+      const on = v.phase === 'play' && v.turn === seat;
+      return `<span class="cw cw-r${rel} ${on ? 'on' : ''}">${WINDS[v.players[seat].wind]}</span>`;
+    }).join('');
+    $('#centerInfo').innerHTML = `<div class="ci-box"><div class="ci-round">${roundName}</div><div class="ci-left">剩 <b>${v.wallLeft}</b> 張</div></div>${badges}`;
 
     renderActions(v);
     renderHand(v);
@@ -377,35 +525,33 @@
     const info = v.seats[seat] || {};
     const active = v.phase === 'play' && v.turn === seat && v.pendingKind === 'turn';
     const score = v.scores[seat];
-    const pbox = `<div class="pbox ${active ? 'active' : ''}">
-      <span class="wind">${WINDS[p.wind]}</span>
-      ${v.dealer === seat ? `<span class="dealer">莊${v.lian ? v.lian : ''}</span>` : ''}
-      <span class="name">${esc(info.name || '')}${rel === 0 ? '（你）' : ''}</span>
-      <span class="score">${score >= 0 ? '+' : ''}${score}</span>
-      ${info.human && !info.connected ? '<span class="off">離線・電腦代打</span>' : ''}
+    document.querySelector(`.seat[data-rel="${rel}"]`).innerHTML = `<div class="pcard ${active ? 'active' : ''}">
+      ${catImg(info.avatar, 'pcat')}
+      <div class="pplate">
+        <div class="pname">${esc(info.name || '')}${rel === 0 ? '<span class="you">你</span>' : ''}</div>
+        <div class="pscore"><i class="coin"></i>${score > 0 ? '+' : ''}${score}</div>
+        ${info.human && !info.connected ? '<div class="off">離線・電腦代打</div>' : ''}
+        <span class="wind w${p.wind}">${WINDS[p.wind]}</span><img class="wimg" src="/img/ui/wind-${p.wind}.webp" alt="${WINDS[p.wind]}">
+        ${v.dealer === seat ? `<span class="dealer">莊${v.lian ? v.lian : ''}</span>` : ''}
+      </div>
     </div>`;
 
-    if (rel === 0) {
-      const bar = document.querySelector('.me-bar');
-      bar.innerHTML = pbox;
-      if (p.melds.length) {
-        const ms = document.createElement('div'); ms.className = 'melds';
-        p.melds.forEach((m) => ms.appendChild(meldEl(m, 'sm', true)));
-        bar.appendChild(ms);
+    const el = rel === 0 ? document.querySelector('.me-bar') : document.querySelector(`.opp[data-rel="${rel}"]`);
+    el.innerHTML = '';
+    if (rel !== 0) {
+      const hand = document.createElement('div');
+      if (p.hand) {
+        hand.className = 'row';
+        p.hand.forEach((t) => hand.appendChild(tileEl(t, 'sm')));
+      } else {
+        hand.className = 'backs' + (rel === 2 ? '' : ' vert');
+        for (let i = 0; i < p.handCount; i++) hand.appendChild(tileEl(-1));
       }
-      if (p.flowers.length) {
-        const fl = document.createElement('div'); fl.className = 'row flowers';
-        p.flowers.forEach((f) => fl.appendChild(tileEl(f, 'sm')));
-        bar.appendChild(fl);
-      }
-      return;
+      el.appendChild(hand);
     }
-
-    const el = document.querySelector(`.seat[data-rel="${rel}"]`);
-    el.innerHTML = pbox;
     if (p.melds.length) {
       const ms = document.createElement('div'); ms.className = 'melds';
-      p.melds.forEach((m) => ms.appendChild(meldEl(m, 'sm', false)));
+      p.melds.forEach((m) => ms.appendChild(meldEl(m, 'sm', rel === 0)));
       el.appendChild(ms);
     }
     if (p.flowers.length) {
@@ -413,15 +559,6 @@
       p.flowers.forEach((f) => fl.appendChild(tileEl(f, 'sm')));
       el.appendChild(fl);
     }
-    const hand = document.createElement('div');
-    if (p.hand) {
-      hand.className = 'row';
-      p.hand.forEach((t) => hand.appendChild(tileEl(t, 'sm')));
-    } else {
-      hand.className = 'backs';
-      for (let i = 0; i < p.handCount; i++) hand.appendChild(tileEl(-1));
-    }
-    el.appendChild(hand);
   }
 
   function renderHand(v) {
@@ -436,6 +573,12 @@
     S.selKey = key;
     el.classList.toggle('can-play', canPlay);
     const tiles = p.hand || [];
+    const fb = document.querySelector('.felt-bottom');
+    if (S.wide) {
+      const extra = p.melds.reduce((n, m) => n + m.tiles.length, 0) + p.flowers.length;
+      const tw = Math.min(78, (1080 - 12 * (p.melds.length + 1)) / (tiles.length + 0.4 + 0.62 * extra));
+      fb.style.setProperty('--tw', `${tw.toFixed(1)}px`);
+    } else fb.style.removeProperty('--tw');
     tiles.forEach((t, i) => {
       const isDrawn = p.hasDrawn && i === tiles.length - 1;
       const te = tileEl(t, (isDrawn ? 'drawn' : '') + (i === S.selected ? ' sel' : ''));
@@ -456,7 +599,8 @@
   function actBtn(cls, label, tiles, onClick) {
     const b = document.createElement('button');
     b.className = 'act ' + cls;
-    b.innerHTML = `<span>${label}</span>` + (tiles ? tilesHTML(tiles) : '');
+    const img = ['chi', 'pong', 'kong', 'hu', 'pass'].includes(cls) ? `<img class="act-img" src="/img/ui/act-${cls}.webp" alt="">` : '';
+    b.innerHTML = img + `<span class="pawi">🐾</span><span class="act-label">${label}</span>` + (tiles ? `<span class="act-tiles">${tilesHTML(tiles)}</span>` : '');
     b.addEventListener('click', onClick);
     return b;
   }
@@ -465,6 +609,7 @@
     const el = $('#actions');
     el.innerHTML = '';
     const opt = v.options;
+    el.classList.toggle('multi-chi', !!(opt && opt.actions && opt.actions.filter((a) => a.type === 'chi').length > 1));
     if (v.phase !== 'play') {
       if (v.phase === 'end' && S.hideResult) showPeekBar();
       return;
@@ -585,13 +730,31 @@
   function showPeekBar() {
     const el = $('#actions');
     el.innerHTML = '';
-    el.appendChild(actBtn('pong', '回到結算', null, () => { S.hideResult = false; render(); }));
+    el.appendChild(actBtn('text', '回到結算', null, () => { S.hideResult = false; render(); }));
   }
 
   // ---------- 事件 ----------
   $('#nameInput').value = store.get('mj_name') || '';
+  myName();
+  $('#nameInput').addEventListener('input', myName);
   const params = new URLSearchParams(location.search);
-  if (params.get('room')) $('#codeInput').value = params.get('room').toUpperCase().slice(0, 4);
+  if (params.get('room')) {
+    $('#codeInput').value = params.get('room').toUpperCase().slice(0, 4);
+    openPanel('#friendsPanel');
+  }
+  $('#btnFriends').onclick = () => openPanel('#friendsPanel');
+  document.querySelector('.lobby-stage').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]');
+    if (!b) return;
+    ({ solo: () => $('#btnSolo').click(), friends: () => openPanel('#friendsPanel'),
+      bag: () => $('#btnBag').click(), settings: () => openPanel('#settingsPanel') })[b.dataset.go]();
+  });
+  $('#btnSettings').onclick = () => openPanel('#settingsPanel');
+  $('#btnMe').onclick = () => openPanel('#settingsPanel');
+  $('#btnBag').onclick = () => toast('背包（遊戲技能）即將推出，敬請期待！');
+  document.querySelectorAll('.modal.panel').forEach((m) => {
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.add('hidden'); });
+  });
 
   $('#btnSolo').onclick = startSolo;
   $('#btnCreate').onclick = async () => {

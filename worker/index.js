@@ -1,10 +1,13 @@
 // Cloudflare Workers 版伺服器：每個房間是一個 Durable Object。
 // 靜態網頁（public/）由 Workers Static Assets 直接提供。
 import Room from '../lib/room.js';
+import { sanitizeBatch, normMode, cleanName, RECENT_KEEP } from '../lib/stats.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const roomStub = (env, code) => env.ROOMS.get(env.ROOMS.idFromName(code));
+const statsStub = (env) => env.STATS.get(env.STATS.idFromName('global'));
+const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export default {
   async fetch(request, env) {
@@ -20,6 +23,23 @@ export default {
         if (r.ok) return Response.json({ code });
       }
       return new Response('busy', { status: 503 });
+    }
+
+    // 戰績／排行榜
+    if (url.pathname === '/api/leaderboard' && request.method === 'GET') {
+      return statsStub(env).fetch(`https://stats/top?mode=${encodeURIComponent(url.searchParams.get('mode') || 'all')}`);
+    }
+    if (url.pathname === '/api/player' && request.method === 'GET') {
+      return statsStub(env).fetch(`https://stats/player?name=${encodeURIComponent(url.searchParams.get('name') || '')}`);
+    }
+    if (url.pathname === '/api/record') {
+      // 休閒場（單機）在瀏覽器裡跑，每局結束由前端回報
+      if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
+      let body;
+      try { body = await request.json(); } catch (e) { return json({ ok: false }, 400); }
+      const batch = sanitizeBatch('solo', body && body.level, [body]);
+      if (!batch) return json({ ok: false }, 400);
+      return statsStub(env).fetch('https://stats/record', { method: 'POST', body: JSON.stringify(batch) });
     }
 
     if (url.pathname === '/ws') {
@@ -45,7 +65,14 @@ export class RoomDO {
 
     if (url.pathname === '/init') {
       if (this.room && !this.room.closed) return new Response('taken', { status: 409 });
-      this.room = new Room(url.searchParams.get('code'), () => { this.room = null; });
+      const env = this.env;
+      this.room = new Room(url.searchParams.get('code'), () => { this.room = null; }, {
+        onRecord: (records, level) => {
+          const batch = sanitizeBatch('online', level, records);
+          if (!batch) return;
+          this.state.waitUntil(statsStub(env).fetch('https://stats/record', { method: 'POST', body: JSON.stringify(batch) }).catch(() => {}));
+        },
+      });
       return new Response('ok');
     }
 
@@ -70,5 +97,62 @@ export class RoomDO {
     server.addEventListener('close', onClose);
     server.addEventListener('error', onClose);
     return new Response(null, { status: 101, webSocket: client });
+  }
+}
+
+// 戰績資料庫：全站只有一個（idFromName('global')），存在 SQLite
+export class StatsDO {
+  constructor(state) {
+    this.sql = state.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS stats (
+      name TEXT NOT NULL, mode TEXT NOT NULL,
+      hands INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, tsumo INTEGER NOT NULL DEFAULT 0,
+      dealin INTEGER NOT NULL DEFAULT 0, points INTEGER NOT NULL DEFAULT 0, best_tai INTEGER NOT NULL DEFAULT 0,
+      updated INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (name, mode))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS recent (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, mode TEXT NOT NULL, level TEXT NOT NULL,
+      ts INTEGER NOT NULL, delta INTEGER NOT NULL, win INTEGER NOT NULL, tsumo INTEGER NOT NULL,
+      dealin INTEGER NOT NULL, tai INTEGER NOT NULL)`);
+    this.sql.exec('CREATE INDEX IF NOT EXISTS recent_name ON recent (name, id)');
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === '/record' && request.method === 'POST') {
+      const b = await request.json().catch(() => null);
+      // 再檢查一次（資料可能來自前端）
+      const batch = b && sanitizeBatch(b.mode, b.level, b.records);
+      if (!batch) return json({ ok: false }, 400);
+      const ts = Date.now();
+      for (const r of batch.records) {
+        this.sql.exec(`INSERT INTO stats (name, mode, hands, wins, tsumo, dealin, points, best_tai, updated)
+          VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT (name, mode) DO UPDATE SET hands = hands + 1, wins = wins + excluded.wins,
+            tsumo = tsumo + excluded.tsumo, dealin = dealin + excluded.dealin, points = points + excluded.points,
+            best_tai = MAX(best_tai, excluded.best_tai), updated = excluded.updated`,
+        r.name, batch.mode, +r.win, +r.tsumo, +r.dealin, r.delta, r.tai, ts);
+        this.sql.exec('INSERT INTO recent (name, mode, level, ts, delta, win, tsumo, dealin, tai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          r.name, batch.mode, batch.level, ts, r.delta, +r.win, +r.tsumo, +r.dealin, r.tai);
+        this.sql.exec(`DELETE FROM recent WHERE name = ? AND id <= (
+          SELECT id FROM recent WHERE name = ? ORDER BY id DESC LIMIT 1 OFFSET ?)`, r.name, r.name, RECENT_KEEP);
+      }
+      return json({ ok: true });
+    }
+    if (url.pathname === '/top') {
+      const mode = normMode(url.searchParams.get('mode'));
+      const where = mode === 'all' ? '' : 'WHERE mode = ?';
+      const binds = mode === 'all' ? [] : [mode];
+      const rows = this.sql.exec(`SELECT name, SUM(hands) AS hands, SUM(wins) AS wins, SUM(points) AS points, MAX(best_tai) AS best_tai
+        FROM stats ${where} GROUP BY name ORDER BY points DESC, wins DESC LIMIT 50`, ...binds).toArray();
+      return json({ mode, rows });
+    }
+    if (url.pathname === '/player') {
+      const name = cleanName(url.searchParams.get('name'));
+      const modes = this.sql.exec('SELECT name, mode, hands, wins, tsumo, dealin, points, best_tai FROM stats WHERE name = ?', name).toArray();
+      const recent = this.sql.exec('SELECT ts, mode, level, delta, win, tsumo, dealin, tai FROM recent WHERE name = ? ORDER BY id DESC LIMIT 20', name)
+        .toArray().map((r) => ({ ...r, win: !!r.win, tsumo: !!r.tsumo, dealin: !!r.dealin }));
+      return json({ name, modes, recent });
+    }
+    return new Response('Not Found', { status: 404 });
   }
 }

@@ -5,17 +5,20 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const Room = require('./lib/room');
+const { MemoryStats, sanitizeBatch } = require('./lib/stats');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
-  '.ico': 'image/x-icon', '.json': 'application/json',
+  '.ico': 'image/x-icon', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg',
 };
 const ROOM_IDLE_MS = 10 * 60 * 1000;
 
 const rooms = new Map(); // code -> Room
+const stats = new MemoryStats(); // Node 版戰績只存在記憶體
+const sendJSON = (res, data, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
 
 function newCode() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -30,9 +33,22 @@ const server = http.createServer((req, res) => {
   if (pathname === '/healthz') { res.writeHead(200); res.end('ok'); return; }
   if (pathname === '/api/create' && req.method === 'POST') {
     const code = newCode();
-    rooms.set(code, new Room(code, () => rooms.delete(code)));
+    rooms.set(code, new Room(code, () => rooms.delete(code), { onRecord: (records, level) => stats.record('online', level, records) }));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ code }));
+    return;
+  }
+  if (pathname === '/api/leaderboard') { sendJSON(res, { mode: url.searchParams.get('mode') || 'all', rows: stats.top(url.searchParams.get('mode')) }); return; }
+  if (pathname === '/api/player') { sendJSON(res, stats.player(url.searchParams.get('name'))); return; }
+  if (pathname === '/api/record' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (c) => { raw += c; if (raw.length > 4096) req.destroy(); });
+    req.on('end', () => {
+      let body = null;
+      try { body = JSON.parse(raw); } catch (e) { /* ignore */ }
+      const ok = !!sanitizeBatch('solo', body && body.level, [body]) && stats.record('solo', body.level, [body]);
+      sendJSON(res, { ok }, ok ? 200 : 400);
+    });
     return;
   }
   if (pathname === '/') pathname = '/index.html';

@@ -7,6 +7,8 @@
 - **單機模式**：跟 3 個電腦對打，完全在瀏覽器內執行
 - **線上多人**：建立房間 → 把邀請連結傳給朋友 → 2～4 人一起打，空位由電腦補上
 - 電腦分 **簡單／普通／困難** 三種難度（預設普通）；多人模式由房主選
+- 24 隻貓咪角色可選；**戰績與排行榜**依暱稱累計（存在 Cloudflare Durable Object 的 SQLite）
+- 寬螢幕照設計稿（1672×941）等比例縮放，直向手機另有版面
 - 斷線時電腦自動代打，重新整理或重新連線可接回座位
 - 手機、平板、電腦都能玩
 
@@ -71,6 +73,7 @@ worker/index.js          Cloudflare 版伺服器（Worker + Durable Object）
 wrangler.jsonc           Cloudflare 設定
 server.js                Node.js 版伺服器
 lib/room.js              房間邏輯：成員、開局、斷線重連（兩種伺服器共用）
+lib/stats.js             戰績資料檢查；Node 版的記憶體戰績
 public/shared/mahjong.js 規則引擎、台數計算、電腦 AI（前後端共用）
 public/shared/table.js   牌桌控制：多局、分數、莊家輪替、電腦出牌、逾時
 public/                  前端（index.html / style.css / app.js）

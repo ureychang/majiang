@@ -16,13 +16,15 @@
      * opts.onUpdate(): 狀態改變時呼叫
      * opts.aiDelay: 電腦思考時間 (ms)
      * opts.aiLevel: 電腦難度 'easy' | 'normal' | 'hard'
+     * opts.onHandEnd(records): 每局結束時呼叫，records 為真人玩家的成績（戰績／排行榜用）
      * opts.turnTimeout / claimTimeout: 真人逾時 (ms)，0 = 不限時
      */
     constructor(opts) {
-      this.seats = opts.players.map((p) => ({ name: p.name, ai: !!p.ai, human: !p.ai, connected: true, ready: false }));
+      this.seats = opts.players.map((p) => ({ name: p.name, avatar: p.avatar || null, ai: !!p.ai, human: !p.ai, connected: true, ready: false }));
       this.onUpdate = opts.onUpdate || (() => {});
       this.aiDelay = opts.aiDelay != null ? opts.aiDelay : 800;
       this.aiLevel = opts.aiLevel || 'normal';
+      this.onHandEnd = opts.onHandEnd || null;
       this.turnTimeout = opts.turnTimeout || 0;
       this.claimTimeout = opts.claimTimeout || 0;
       this.scores = [0, 0, 0, 0];
@@ -70,6 +72,18 @@
       this.settled = true;
       for (let i = 0; i < 4; i++) this.scores[i] += r.delta[i];
       this.history.push({ handNo: this.handNo, type: r.type, winner: r.winner, delta: r.delta.slice() });
+      if (this.onHandEnd) {
+        const records = [];
+        this.seats.forEach((st, i) => {
+          if (!st.human) return;
+          const win = r.type === 'win' && r.winner === i;
+          records.push({
+            name: st.name, delta: r.delta[i], win, tsumo: win && !!r.selfDraw,
+            dealin: r.type === 'win' && !r.selfDraw && r.from === i, tai: win ? r.tai : 0,
+          });
+        });
+        try { if (records.length) this.onHandEnd(records); } catch (e) { /* 戰績失敗不影響遊戲 */ }
+      }
       if (r.type === 'draw' || r.winner === this.dealer) {
         this.lian++;
       } else {
@@ -180,13 +194,14 @@
     view(s) {
       const v = this.game ? this.game.view(s) : { phase: 'waiting', players: [] };
       v.mySeat = s;
-      v.seats = this.seats.map((x) => ({ name: x.name, ai: x.ai, human: x.human, connected: x.connected, ready: x.ready }));
+      v.seats = this.seats.map((x) => ({ name: x.name, avatar: x.avatar, ai: x.ai, human: x.human, connected: x.connected, ready: x.ready }));
       v.scores = this.scores.slice();
       v.handNo = this.handNo;
       v.deadline = v.options ? this.deadline : null;
       v.now = Date.now();
       v.nextDealer = this.dealer;
       v.aiLevel = this.aiLevel;
+      v.firstDealer = this.firstDealer;
       return v;
     }
 
@@ -197,6 +212,17 @@
       clearTimeout(this.nextTimer);
     }
   }
+
+  // 貓咪角色：/img/cats/c01.webp ～ c24.webp
+  Table.AVATARS = Array.from({ length: 24 }, (_, i) => `c${String(i + 1).padStart(2, '0')}`);
+  Table.validAvatar = (a) => Table.AVATARS.includes(a);
+  /** 幫電腦挑 n 個不和 used 重複的角色 */
+  Table.pickAvatars = (used, n) => {
+    const pool = Table.AVATARS.filter((a) => !used.includes(a));
+    const out = [];
+    while (out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    return out;
+  };
 
   return Table;
 });

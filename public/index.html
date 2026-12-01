@@ -3,34 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0c3b2e">
-  <title>台灣麻將 Online</title>
+  <meta name="theme-color" content="#f6dcc0">
+  <title>喵喵麻將</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <!-- 大廳 -->
   <section id="lobby" class="screen active">
-    <div class="lobby-card">
-      <div class="logo"><span class="logo-tile">中</span><span class="logo-tile fa">發</span><span class="logo-tile bai"></span></div>
-      <h1>台灣麻將 Online</h1>
-      <p class="sub">十六張・單機對電腦・線上揪團</p>
+    <div class="lobby-stage stage-box">
+      <button class="hot ls-solo" data-go="solo" aria-label="休閒場：單機對電腦"></button>
+      <button class="hot ls-friends" data-go="friends" aria-label="好友對戰：開房間多人"></button>
+      <button class="hot ls-bag" data-go="bag" aria-label="背包"><span>背包</span></button>
+      <button class="hot ls-settings" data-go="settings" aria-label="設定"></button>
+    </div>
+    <div class="lobby-sky"></div>
+    <div class="lobby-desk"></div>
+    <img class="deco-sleep" src="/img/cat-sleep.webp" alt="">
+    <header class="lobby-top">
+      <img class="logo-img" src="/img/logo.webp" alt="喵喵麻將">
+      <div class="round-btns">
+        <button class="round-btn" id="btnRank"><img src="/img/icon-rank.webp" alt=""><span>排行榜</span></button>
+        <button class="round-btn" id="btnBag"><img src="/img/icon-bag.webp" alt=""><span>背包</span></button>
+        <button class="round-btn" id="btnSettings"><img src="/img/icon-setting.webp" alt=""><span>設定</span></button>
+      </div>
+    </header>
+    <main class="mode-cards">
+      <button class="mode-card" id="btnSolo" aria-label="休閒場：單機對電腦"><img src="/img/card-solo.webp" alt="休閒場 輕鬆對戰・自由玩"></button>
+      <button class="mode-card" id="btnFriends" aria-label="好友對戰：開房間多人"><img src="/img/card-friends.webp" alt="好友對戰 邀請好友・一起玩"></button>
+    </main>
+    <button class="me-chip" id="btnMe"><img id="meCat" class="me-cat" src="" alt=""><span id="meName">玩家</span><span class="dot">·</span><span>電腦<b id="meLevel">普通</b></span><span class="edit">✎</span></button>
+    <p id="connStatus" class="conn"></p>
+  </section>
+
+  <!-- 設定 -->
+  <div id="settingsPanel" class="modal panel hidden">
+    <div class="sheet">
+      <button class="sheet-close" data-close>✕</button>
+      <h2>設定</h2>
+      <div class="field">
+        <span>選擇你的貓咪</span>
+        <div class="avatar-grid" id="avatarGrid"></div>
+      </div>
       <label class="field">
         <span>你的暱稱</span>
         <input id="nameInput" maxlength="12" placeholder="輸入暱稱" autocomplete="nickname">
       </label>
       <div class="field">
-        <span>電腦難度</span>
+        <span>電腦難度（休閒場）</span>
         <div class="seg" id="levelLobby"><button data-level="easy">簡單</button><button data-level="normal">普通</button><button data-level="hard">困難</button></div>
       </div>
-      <button id="btnSolo" class="btn primary big">🤖 單機遊戲（對電腦）</button>
-      <div class="divider"><span>線上多人</span></div>
-      <button id="btnCreate" class="btn big">建立房間</button>
-      <div class="join-row">
-        <input id="codeInput" maxlength="4" placeholder="房號" autocapitalize="characters" autocomplete="off">
-        <button id="btnJoin" class="btn">加入房間</button>
-      </div>
-      <p id="connStatus" class="conn"></p>
       <details class="rules">
         <summary>規則說明</summary>
         <ul>
@@ -42,12 +64,47 @@
           <li>多人模式空位由電腦補上；斷線時電腦代打，重新連線可接回。</li>
         </ul>
       </details>
+      <button class="btn big" id="btnRankS">🏆 排行榜／我的戰績</button>
+      <button class="btn primary big" data-close>完成</button>
     </div>
-  </section>
+  </div>
+
+  <!-- 排行榜／戰績 -->
+  <div id="statsPanel" class="modal panel hidden">
+    <div class="sheet gold stats-sheet">
+      <button class="sheet-close" data-close>✕</button>
+      <h2 id="statsTitle">排行榜</h2>
+      <div class="seg" id="statsTabs"><button data-tab="rank">排行榜</button><button data-tab="me">我的戰績</button></div>
+      <div id="statsRank">
+        <div class="seg mini" id="rankMode"><button data-mode="all">全部</button><button data-mode="online">好友對戰</button><button data-mode="solo">休閒場</button></div>
+        <ol class="rank-list" id="rankList"></ol>
+      </div>
+      <div id="statsMe" class="hidden"></div>
+      <p class="hint">依暱稱累計成績，每局結束自動記錄；依累積分數排名</p>
+    </div>
+  </div>
+
+  <!-- 好友對戰 -->
+  <div id="friendsPanel" class="modal panel hidden">
+    <div class="sheet purple">
+      <button class="sheet-close" data-close>✕</button>
+      <h2>好友對戰</h2>
+      <p class="sub">開一個房間，把邀請連結傳給朋友，2～4 人一起打，空位由電腦補上。</p>
+      <button id="btnCreate" class="btn purple big">建立房間</button>
+      <div class="divider"><span>或輸入朋友的房號</span></div>
+      <div class="join-row">
+        <input id="codeInput" maxlength="4" placeholder="房號" autocapitalize="characters" autocomplete="off">
+        <button id="btnJoin" class="btn purple">加入</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 等待房間 -->
   <section id="room" class="screen">
-    <div class="lobby-card">
+    <div class="lobby-sky"></div>
+    <div class="lobby-desk"></div>
+    <div class="sheet room-sheet purple">
+      <h2>好友對戰</h2>
       <p class="sub">房號</p>
       <div id="roomCode" class="room-code">----</div>
       <button id="btnCopy" class="btn small">📋 複製邀請連結</button>
@@ -57,7 +114,7 @@
         <span>電腦難度<em id="levelNote" class="note"></em></span>
         <div class="seg" id="levelRoom"><button data-level="easy">簡單</button><button data-level="normal">普通</button><button data-level="hard">困難</button></div>
       </div>
-      <button id="btnStart" class="btn primary big">開始遊戲</button>
+      <button id="btnStart" class="btn purple big">開始遊戲</button>
       <p id="waitHost" class="hint">等待房主開始遊戲…</p>
       <button id="btnLeaveRoom" class="btn ghost">離開房間</button>
     </div>
@@ -65,27 +122,51 @@
 
   <!-- 牌桌 -->
   <section id="game" class="screen">
-    <header class="topbar">
-      <button id="btnExit" class="btn ghost small">← 離開</button>
-      <div id="roundInfo" class="round-info"></div>
-      <button id="btnLog" class="btn ghost small">紀錄</button>
-    </header>
-    <div class="table">
+    <div class="stage" id="gameStage">
+    <div class="room-bg"><div class="room-window"></div></div>
+    <img class="wall wall-top" src="/img/ui/wall-top.webp" alt="">
+    <img class="wall wall-left" src="/img/ui/wall-left.webp" alt="">
+    <img class="wall wall-right" src="/img/ui/wall-right.webp" alt="">
+    <img class="deco toy-mouse" src="/img/ui/toy-mouse.webp" alt="">
+    <img class="deco cushion-cat" src="/img/ui/cushion-cat.webp" alt="">
+    <header class="g-top">
+      <div class="g-brand">
+        <img class="g-logo" src="/img/ui/logo.webp" alt="喵喵麻將">
+        <button id="btnExit" class="mode-pill"><span id="modeLabel">休閒場</span><span class="exit">離開 ›</span><span class="chev">⌄</span></button>
+      </div>
       <div class="seat seat-top" data-rel="2"></div>
+      <div class="g-icons">
+        <button class="sq-btn" id="btnRankG"><img class="sq-img" src="/img/ui/btn-rank.webp" alt=""><img class="sq-ico" src="/img/icon-rank.webp" alt=""><span>排行榜</span></button>
+        <button class="sq-btn" id="btnBagG"><img class="sq-img" src="/img/ui/btn-bag.webp" alt=""><img class="sq-ico" src="/img/icon-bag.webp" alt=""><span>背包</span></button>
+      </div>
+    </header>
+    <div class="g-mid">
       <div class="seat seat-left" data-rel="3"></div>
-      <div class="center">
-        <div class="river river-top" data-rel="2"></div>
-        <div class="river river-left" data-rel="3"></div>
-        <div class="center-info" id="centerInfo"></div>
-        <div class="river river-right" data-rel="1"></div>
-        <div class="river river-bottom" data-rel="0"></div>
+      <div class="felt">
+        <div class="opp opp-top" data-rel="2"></div>
+        <div class="opp opp-left" data-rel="3"></div>
+        <div class="center">
+          <div class="river river-top" data-rel="2"></div>
+          <div class="river river-left" data-rel="3"></div>
+          <div class="center-info" id="centerInfo"></div>
+          <div class="river river-right" data-rel="1"></div>
+          <div class="river river-bottom" data-rel="0"></div>
+        </div>
+        <div class="opp opp-right" data-rel="1"></div>
+        <div class="felt-bottom">
+          <div class="actions" id="actions"></div>
+          <div class="me-bar"></div>
+          <div class="hand" id="hand"></div>
+        </div>
       </div>
       <div class="seat seat-right" data-rel="1"></div>
-      <div class="seat seat-bottom" data-rel="0">
-        <div class="me-bar"></div>
-        <div class="actions" id="actions"></div>
-        <div class="hand" id="hand"></div>
-      </div>
+      <div class="seat seat-bottom" data-rel="0"></div>
+    </div>
+    <footer class="g-foot">
+      <button id="btnLog" class="foot-btn"><img class="fb-img" src="/img/ui/btn-info.webp" alt=""><i class="ico-info">i</i><span>牌局資訊</span></button>
+      <div id="roundInfo" class="status-bar"></div>
+      <button id="btnStats" class="foot-btn"><img class="fb-img" src="/img/ui/btn-stats.webp" alt=""><i class="ico-bars"><b></b><b></b><b></b></i><span>戰績</span></button>
+    </footer>
     </div>
     <aside id="logPanel" class="log-panel hidden">
       <div class="log-list" id="logList"></div>
