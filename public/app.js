@@ -566,6 +566,15 @@
   document.querySelector('.sp-down').onclick = () => $('#spList').scrollBy({ top: 260, behavior: 'smooth' });
   $('#btnRank').onclick = () => openStats('rank');
   $('#btnStats').onclick = () => openStats('me');
+  $('#btnBagG').onclick = () => toast('背包（遊戲技能）即將推出，敬請期待！');
+  $('#btnRankG').onclick = () => openStats('rank');
+  $('#btnRankS').onclick = () => openStats('rank');
+  $('#hintToggle').checked = S.hints;
+  $('#hintToggle').addEventListener('change', (e) => {
+    S.hints = e.target.checked;
+    store.set('mj_hints', S.hints ? '1' : '0');
+    if (S.view) render();
+  });
 
   // ---------- 遊戲畫面 ----------
   function onView(v) {
@@ -925,11 +934,10 @@
     const b = e.target.closest('[data-go]');
     if (!b) return;
     ({ solo: () => $('#btnSolo').click(), friends: () => openPanel('#friendsPanel'),
-      bag: () => $('#btnBag').click(), settings: () => openPanel('#settingsPanel') })[b.dataset.go]();
+      settings: () => openPanel('#settingsPanel') })[b.dataset.go]();
   });
   $('#btnSettings').onclick = () => openPanel('#settingsPanel');
   $('#btnMe').onclick = () => openPanel('#settingsPanel');
-  $('#btnBag').onclick = () => toast('背包（遊戲技能）即將推出，敬請期待！');
   document.querySelectorAll('.modal.panel').forEach((m) => {
     m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.add('hidden'); });
   });
