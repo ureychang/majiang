@@ -508,7 +508,7 @@
     if (!rows.length) { $('#rankEmpty').textContent = '還沒有人上榜，快來打一局！'; $('#rankEmpty').classList.remove('hidden'); return; }
     $('#podium').innerHTML = rows.slice(0, 3).map((r, i) => {
       const [x, y, rad] = PODIUM[i];
-      return `<div class="pod" style="left:${x - rad}px;top:${y - rad}px;width:${rad * 2}px;height:${rad * 2}px" title="${esc(r.name)}"><img src="${catSrc(catFor(r.name))}" alt=""></div>
+      return `<div class="pod p${i + 1}" style="left:${x - rad}px;top:${y - rad}px;width:${rad * 2}px;height:${rad * 2}px" title="${esc(r.name)}"><img src="${catSrc(catFor(r.name))}" alt=""></div>
         <div class="pod-name" style="left:${x - 80}px;top:${y + rad - 40}px">${esc(r.name)}</div>`;
     }).join('');
     const show = rows.slice(0, 5);

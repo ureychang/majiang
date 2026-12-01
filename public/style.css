@@ -1407,3 +1407,179 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 @keyframes yarn-bounce { from { transform: translateY(0) rotate(0); } to { transform: translateY(-40%) rotate(160deg); } }
 /* 粒子畫布 */
 .fx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 70; }
+/* 直式用的包裝層：寬螢幕時不影響原本的絕對定位 */
+.rank-head, .sp-avatar, .shop-head { display: contents; }
+.rank-head-img, .sp-banner, .shop-banner { display: none; }
+
+/* =====================================================================
+   直式手機：照網頁設計重排（首頁、房間、排行榜、戰績、背包商城）
+   ===================================================================== */
+/* ---- 首頁、房間：網頁首頁的櫻花窗景 ---- */
+body.tall #lobby, body.tall #room { background: url("/img/m/lobby-tall.jpg") center / cover no-repeat, #f3d2b0; }
+body.tall #lobby .lobby-sky, body.tall #lobby .lobby-desk, body.tall #lobby .deco-sleep,
+body.tall #room .lobby-sky, body.tall #room .lobby-desk { display: none; }
+body.tall .lobby-top { padding: max(14px, env(safe-area-inset-top)) 14px 0; }
+body.tall .logo-img { width: min(52vw, 250px); filter: drop-shadow(0 4px 6px rgba(107,58,30,.3)); }
+body.tall .round-btn {
+  width: 60px; height: 60px; border: none; font-size: .72rem; color: #3a1f10;
+  background: radial-gradient(circle at 50% 35%, #fffaf3 0%, #fbe9e0 70%, #f1d2c4 100%);
+  box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 4px 10px rgba(107,58,30,.3);
+}
+body.tall .mode-cards { gap: 10px; justify-content: center; }
+body.tall .mode-card { width: min(84vw, 44dvh, 400px); filter: drop-shadow(0 12px 16px rgba(107,58,30,.35)); }
+body.tall .me-chip { background: rgba(255,250,243,.95); border-color: #fff; box-shadow: 0 4px 0 #e9c3a0, 0 6px 14px rgba(107,58,30,.25); }
+body.tall .room-sheet { border: 5px solid #f2b42a; box-shadow: 0 7px 0 #c07a0c, 0 18px 40px rgba(74,38,20,.35); }
+
+/* ---- 面板共用：金色外框 ---- */
+body.tall .dpanel { border: 6px solid #f2b42a; border-radius: 28px; box-shadow: 0 7px 0 #c07a0c, 0 18px 44px rgba(74,38,20,.45); background: linear-gradient(180deg, #fff9ef, #fbe6cc); }
+body.tall .rank-dp::before, body.tall .stats-dp::before, body.tall .shop-dp::before { content: none; }
+body.tall .rank-x, body.tall .dp-x2, body.tall .shop-x {
+  position: absolute; left: auto; right: -10px; top: -10px; width: 52px; height: 52px; z-index: 5;
+  background: url("/img/m/btn-x.webp") center / contain no-repeat !important; border: none; border-radius: 50%; box-shadow: none; font-size: 0; color: transparent;
+}
+body.tall .rank-x::after { content: none; }
+
+/* ---- 排行榜 ---- */
+body.tall .rank-dp { padding: 8px 10px 14px; gap: 8px; overflow: visible; }
+body.tall .rank-head { display: block; position: relative; margin: -2px -4px 0; }
+body.tall .rank-head-img { display: block; width: 100%; }
+body.tall #podium { position: absolute; inset: 0; display: block; }
+body.tall #podium .pod { position: absolute !important; border: none; transform: translate(-50%, -50%); background: #fff6ea; }
+body.tall #podium .pod.p1 { left: 49.8% !important; top: 45.7% !important; width: 9.6% !important; height: auto !important; aspect-ratio: 1; }
+body.tall #podium .pod.p2 { left: 26.3% !important; top: 57.6% !important; width: 8.2% !important; height: auto !important; aspect-ratio: 1; }
+body.tall #podium .pod.p3 { left: 73.4% !important; top: 57.6% !important; width: 8.2% !important; height: auto !important; aspect-ratio: 1; }
+body.tall .rank-tabs { order: -1; margin-top: 4px; }
+body.tall .rank-tabs button { border: 3px solid #fff; box-shadow: 0 3px 0 #e0b688; background: #f7e2c8; color: #8d5531; }
+body.tall .rank-tabs button.on { background: linear-gradient(180deg, #ffd56a, #f5a623); color: #4a2614; box-shadow: 0 3px 0 #c07a0c; }
+body.tall #rankRows { gap: 6px; }
+body.tall .rrow { height: 54px; padding: 0 10px 0 6px; gap: 6px; border: 3px solid #f3d6b6; border-radius: 999px; background: linear-gradient(180deg, #fffaf2, #fbe7d0); }
+body.tall .rrow:nth-child(1) { background: linear-gradient(180deg, #fff3b8, #ffd95c); border-color: #f7c548; }
+body.tall .rrow:nth-child(2) { background: linear-gradient(180deg, #f3f6fa, #d3dbe6); border-color: #c2ccd8; }
+body.tall .rrow:nth-child(3) { background: linear-gradient(180deg, #ffe6cf, #f7c49a); border-color: #eeb07c; }
+body.tall .rr-num, body.tall .rr-num.baked { width: 40px; height: 32px; background: center / contain no-repeat; font-size: .85rem; border-radius: 50%; }
+body.tall .rrow:nth-child(1) .rr-num { background: url("/img/m/medal-1.webp") center / contain no-repeat; font-size: 0; }
+body.tall .rrow:nth-child(2) .rr-num { background: url("/img/m/medal-2.webp") center / contain no-repeat; font-size: 0; }
+body.tall .rrow:nth-child(3) .rr-num { background: url("/img/m/medal-3.webp") center / contain no-repeat; font-size: 0; }
+body.tall .rrow:nth-child(n+4) .rr-num { width: 30px; height: 30px; margin: 0 5px; background: #fff7ec; box-shadow: inset 0 0 0 2px #e0b688; }
+body.tall .rr-cat { position: relative; width: 42px; height: 42px; overflow: visible; background: none; }
+body.tall .rr-cat img { position: absolute; left: 12%; top: 18%; width: 76%; height: 72%; margin: 0; border-radius: 50%; object-fit: cover; background: #fff6ea; }
+body.tall .rr-cat::after { content: ''; position: absolute; inset: 0; background: url("/img/m/ring-4.webp") center / contain no-repeat; }
+body.tall .rrow:nth-child(1) .rr-cat::after { background-image: url("/img/m/ring-1.webp"); }
+body.tall .rrow:nth-child(2) .rr-cat::after { background-image: url("/img/m/ring-2.webp"); }
+body.tall .rrow:nth-child(3) .rr-cat::after { background-image: url("/img/m/ring-3.webp"); }
+body.tall .rr-name { font-size: .88rem; }
+body.tall .rr-pts, body.tall .rr-win {
+  position: relative; display: inline-flex; align-items: center; height: 24px; padding: 0 8px 0 24px; margin-left: 12px;
+  background: #5b3520; color: #fff !important; border-radius: 999px; font-size: .74rem; font-weight: 900; white-space: nowrap;
+}
+body.tall .rr-pts::before, body.tall .rr-win::before { content: ''; position: absolute; left: -12px; top: 50%; width: 28px; height: 28px; transform: translateY(-50%); background: url("/img/m/ico-paw.webp") center / contain no-repeat; }
+body.tall .rr-win::before { background-image: url("/img/m/ico-trophy.webp"); }
+body.tall .rr-pts.neg { color: #ffb4b4 !important; }
+
+/* ---- 戰績 ---- */
+body.tall .stats-dp { padding: 0 10px 14px; overflow: visible; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 30px; }
+body.tall .sp-banner { display: block; grid-column: 1 / 4; width: 86%; justify-self: center; margin: -40px 0 -6px; }
+body.tall .sp-avatar { display: block; position: relative; grid-column: 1 / 4; justify-self: center; width: 150px; aspect-ratio: 270 / 320; background: url("/img/m/stats-avatar.webp") center / contain no-repeat; }
+body.tall .sp-avatar .sp-cat { position: absolute; left: 17%; top: 23%; width: 66%; height: auto; aspect-ratio: 1; border: none; border-radius: 50%; object-fit: cover; background: #fbefe2; }
+body.tall .sp-avatar .sp-name { position: absolute; left: 10%; right: 10%; top: 79%; width: auto; text-align: center; font-size: .95rem; color: #fff; text-shadow: 0 2px 0 #9e1f1f; }
+body.tall .sp-card { aspect-ratio: 202 / 161; height: auto; padding: 0; border: none; border-radius: 0; display: block; position: relative; background: center / contain no-repeat; }
+body.tall .sp-card::before { position: absolute; left: 0; right: 0; top: 3%; text-align: center; font-size: .58rem; content: attr(data-label); color: #a1765a; }
+body.tall .sp-card b { position: absolute; left: 12%; right: 12%; top: 57%; height: 26%; display: grid; place-items: center; color: #fff; font-size: .9rem; }
+body.tall .sp-card b.neg { color: #ffb4b4; }
+body.tall .sp-card.c1 { background-image: url("/img/m/stat-card-1.webp"); }
+body.tall .sp-card.c2 { background-image: url("/img/m/stat-card-2.webp"); }
+body.tall .sp-card.c3 { background-image: url("/img/m/stat-card-3.webp"); }
+body.tall .sp-card.c4 { background-image: url("/img/m/stat-card-4.webp"); }
+body.tall .sp-card.c5 { background-image: url("/img/m/stat-card-5.webp"); grid-column: auto; }
+body.tall .sp-tab { aspect-ratio: 215 / 87; padding: 0; border-radius: 14px; background: center / contain no-repeat !important; }
+body.tall .sp-tab.t1 { background-image: url("/img/m/stat-tab-1.webp") !important; }
+body.tall .sp-tab.t2 { background-image: url("/img/m/stat-tab-2.webp") !important; }
+body.tall .sp-tab.t3 { background-image: url("/img/m/stat-tab-3.webp") !important; }
+body.tall .sp-tab.t4 { display: block; background-image: url("/img/m/stat-tab-4.webp") !important; }
+body.tall .sp-tab i { position: absolute; left: 6%; bottom: 4%; font-size: .55rem; color: #8d5531; }
+body.tall .sp-tab.t1 i { color: #6b3a1e; }
+body.tall .sp-tab.on { box-shadow: 0 0 0 3px #f2b42a, 0 0 12px rgba(245,166,35,.7) !important; }
+body.tall .sp-tab.t1:not(.on) { filter: saturate(.5) brightness(1.05); }
+body.tall .sp-card.c4, body.tall .sp-card.c5 { grid-column: auto; }
+body.tall .sp-list { grid-column: 1 / 4; background: #7e4a2c; border: 4px solid #e9b25f; border-radius: 18px; }
+body.tall .stats-dp { grid-template-columns: repeat(4, 1fr); }
+body.tall .sp-banner, body.tall .sp-avatar, body.tall .sp-list { grid-column: 1 / 5; }
+body.tall .sp-card.c1 { grid-column: 1 / 3; } body.tall .sp-card.c2 { grid-column: 3 / 5; }
+body.tall .sp-card.c3, body.tall .sp-card.c4 { grid-column: span 2; }
+body.tall .sp-card.c5 { grid-column: 2 / 4; }
+
+/* ---- 背包商城 ---- */
+body.tall .shop-dp { padding: 0 10px 14px; margin-top: 34px; overflow: visible; }
+body.tall .shop-head { display: block; position: relative; margin: -44px auto -4px; width: 92%; }
+body.tall .shop-banner { display: block; width: 100%; }
+body.tall .shop-head .shop-title { display: block; position: absolute; left: 0; right: 0; top: 52%; width: auto; font-size: clamp(18px, 6vw, 28px); -webkit-text-stroke: 5px #5b1a0e; text-shadow: 0 2px 0 #5b1a0e; }
+body.tall .shop-cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+body.tall .shop-cat { aspect-ratio: 237 / 81; padding: 0; border-radius: 999px; background: center / contain no-repeat !important; }
+body.tall .shop-cat i { display: none; }
+body.tall .shop-cat.c-rec { background-image: url("/img/m/cat-rec.webp") !important; }
+body.tall .shop-cat.c-fx { background-image: url("/img/m/cat-fx.webp") !important; }
+body.tall .shop-cat.c-assist { background-image: url("/img/m/cat-assist.webp") !important; }
+body.tall .shop-cat.c-sticker { background-image: url("/img/m/cat-sticker.webp") !important; }
+body.tall .shop-cat.c-boost { background-image: url("/img/m/cat-boost.webp") !important; }
+body.tall .shop-cat.on { filter: drop-shadow(0 0 6px rgba(245,166,35,.9)); transform: scale(1.04); }
+body.tall .shop-cat.c-rec:not(.on) { filter: saturate(.4) brightness(1.05); }
+body.tall .srow { border: 3px solid #f3d6b6; background: linear-gradient(180deg, #fffaf2, #fbe8d0); border-radius: 18px; }
+body.tall .srow.sel { border-color: #f5a623; box-shadow: 0 0 10px rgba(245,166,35,.5); }
+body.tall .shop-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+body.tall .shop-tab { aspect-ratio: 214 / 67; padding: 0; background: center / contain no-repeat !important; border-radius: 16px; }
+body.tall .shop-tab i { display: none; }
+body.tall .shop-tab.t-bag { background-image: url("/img/m/tab-bag.webp") !important; }
+body.tall .shop-tab.t-quick { background-image: url("/img/m/tab-quick.webp") !important; }
+body.tall .shop-tab.on { filter: drop-shadow(0 0 6px rgba(245,166,35,.9)); }
+body.tall .shop-tab.t-bag:not(.on) { filter: saturate(.4) brightness(1.05); }
+body.tall .bag-grid { background: #e8c9a6; border: 3px solid #f3d6b6; }
+body.tall .bcell { background: url("/img/m/bag-cell.webp") center / 100% 100% no-repeat; border-radius: 14px; }
+body.tall .bcell[data-id] { background: linear-gradient(180deg, #fffaf2, #fbe8d0); box-shadow: inset 0 0 0 2px #f3d6b6; }
+body.tall .bcell.sel { background: radial-gradient(circle, #fff3c4, #ffd56a); box-shadow: inset 0 0 0 3px #f2b42a; }
+body.tall .shop-detail { background: linear-gradient(180deg, #fffaf2, #fbe8d0); border: 3px solid #f3d6b6; border-radius: 20px; grid-template-columns: 76px 1fr; }
+body.tall .sd-title { background: url("/img/m/detail-ribbon.webp") center / 100% 100% no-repeat; text-align: center; padding: 6px 0 10px; font-size: 1rem; }
+body.tall .sd-minus, body.tall .sd-plus { width: 44px; height: 40px; background: center / contain no-repeat; font-size: 0; }
+body.tall .sd-minus { background-image: url("/img/m/btn-minus.webp"); }
+body.tall .sd-plus { background-image: url("/img/m/btn-plus.webp"); }
+body.tall .sd-buy { height: 56px; background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; box-shadow: none; border-radius: 999px; color: #4a2614; }
+
+body.tall .rrow > * { left: auto !important; top: auto !important; }
+body.tall .rrow:nth-child(-n+3) .rr-num { border-radius: 0; box-shadow: none; }
+#podium .pod.p1 img { animation-delay: 0s; } #podium .pod.p2 img { animation-delay: .8s; } #podium .pod.p3 img { animation-delay: 1.6s; }
+
+body.tall .rank-dp > .rank-head, body.tall .stats-dp > .sp-avatar, body.tall .shop-dp > .shop-head { position: relative !important; }
+body.tall .rr-cat img { z-index: 1; }
+body.tall .rr-cat::after { z-index: 0; }
+
+/* 直式排行榜：用頒獎台圖上自帶的 ✕ 當關閉鈕 */
+body.tall .rank-head .rank-x { left: 91.9%; top: 35.6%; right: auto; width: 10%; height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); background: none !important; }
+body.tall .stats-dp { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body.tall .sp-banner { max-width: 86%; min-width: 0; }
+/* 直式戰績：修正 */
+body.tall .stats-dp { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+body.tall .sp-banner, body.tall .sp-avatar, body.tall .sp-list { grid-column: 1 / -1; }
+body.tall .stats-dp > .sp-card { position: relative !important; }
+body.tall .sp-card.c1 { grid-column: 1 / 5; } body.tall .sp-card.c2 { grid-column: 5 / 9; } body.tall .sp-card.c3 { grid-column: 9 / 13; }
+body.tall .sp-card.c4 { grid-column: 3 / 7; } body.tall .sp-card.c5 { grid-column: 7 / 11; }
+body.tall .sp-tab { grid-column: span 3; }
+body.tall .stats-dp .sp-tab.t1 { background: url("/img/m/stat-tab-1.webp") center / contain no-repeat !important; }
+body.tall .stats-dp .sp-tab.t2 { background: url("/img/m/stat-tab-2.webp") center / contain no-repeat !important; }
+body.tall .stats-dp .sp-tab.t3 { background: url("/img/m/stat-tab-3.webp") center / contain no-repeat !important; }
+body.tall .stats-dp .sp-tab.t4 { display: block; background: url("/img/m/stat-tab-4.webp") center / contain no-repeat !important; }
+body.tall .stats-dp > .sp-tab { position: relative !important; }
+body.tall .sp-card b { font-size: .8rem; }
+body.tall .sp-avatar { width: 130px; }
+body.tall .stats-dp > .sp-card, body.tall .stats-dp > .sp-tab,
+body.tall .shop-cats > *, body.tall .shop-tabs > *, body.tall .shop-detail > *, body.tall .bcell { left: auto !important; top: auto !important; }
+body.tall .sp-card::before { content: none; }
+
+body.tall .shop-cats .shop-cat.c-rec { background: url("/img/m/cat-rec.webp") center / contain no-repeat !important; }
+body.tall .shop-cats .shop-cat.c-fx { background: url("/img/m/cat-fx.webp") center / contain no-repeat !important; }
+body.tall .shop-cats .shop-cat.c-assist { background: url("/img/m/cat-assist.webp") center / contain no-repeat !important; }
+body.tall .shop-cats .shop-cat.c-sticker { background: url("/img/m/cat-sticker.webp") center / contain no-repeat !important; }
+body.tall .shop-cats .shop-cat.c-boost { background: url("/img/m/cat-boost.webp") center / contain no-repeat !important; }
+body.tall .shop-tabs .shop-tab.t-bag { background: url("/img/m/tab-bag.webp") center / contain no-repeat !important; }
+body.tall .shop-tabs .shop-tab.t-quick { background: url("/img/m/tab-quick.webp") center / contain no-repeat !important; }
+/* 直式面板：整個視窗捲動（讓招牌、✕ 可以凸出面板外） */
+body.tall .dp-modal { overflow-y: auto; align-items: flex-start; padding: 46px 12px 24px; -webkit-overflow-scrolling: touch; }
+body.tall .dpanel { max-height: none; overflow: visible; margin: 0 auto; }

@@ -75,9 +75,8 @@
   <!-- 排行榜（照設計圖） -->
   <div id="rankPanel" class="modal panel dp-modal hidden">
     <div class="dpanel rank-dp">
-      <button class="hot dp-x rank-x" data-close aria-label="關閉"></button>
       <div class="rank-tabs" id="rankMode"><button data-mode="all">全部</button><button data-mode="online">好友</button><button data-mode="solo">休閒</button></div>
-      <div id="podium"></div>
+      <div class="rank-head"><button class="hot dp-x rank-x" data-close aria-label="關閉"></button><img class="rank-head-img" src="/img/m/rank-head.webp" alt=""><div id="podium"></div></div>
       <div id="rankRows"></div>
       <p class="rank-empty hidden" id="rankEmpty">還沒有人上榜，快來打一局！</p>
       <button class="rank-me" id="rankToMe">📊 我的戰績</button>
@@ -88,8 +87,8 @@
   <div id="statsPanel" class="modal panel dp-modal hidden">
     <div class="dpanel stats-dp">
       <button class="dp-x2" data-close aria-label="關閉">✕</button>
-      <img class="sp-cat" id="spCat" src="" alt="">
-      <div class="sp-name" id="spName"></div>
+      <img class="sp-banner" src="/img/m/stats-banner.webp" alt="">
+      <div class="sp-avatar"><img class="sp-cat" id="spCat" src="" alt=""><div class="sp-name" id="spName"></div></div>
       <div class="sp-card c1" data-label="總局數"><b id="spHands">0</b></div>
       <div class="sp-card c2" data-label="胡牌"><b id="spWins">0</b></div>
       <div class="sp-card c3" data-label="胡牌率"><b id="spRate">0%</b></div>
@@ -109,7 +108,7 @@
   <div id="shopPanel" class="modal panel dp-modal hidden">
     <div class="dpanel shop-dp">
       <button class="hot dp-x shop-x" data-close aria-label="關閉"></button>
-      <div class="shop-title">背包商城</div>
+      <div class="shop-head"><img class="shop-banner" src="/img/m/shop-banner.webp" alt=""><div class="shop-title">背包商城</div></div>
       <div class="shop-cats" id="shopCats">
         <button class="hot shop-cat c-rec" data-cat="rec"><i>推薦</i></button>
         <button class="hot shop-cat c-fx" data-cat="fx"><i>互動特效</i></button>
