@@ -19,6 +19,10 @@
         <span>你的暱稱</span>
         <input id="nameInput" maxlength="12" placeholder="輸入暱稱" autocomplete="nickname">
       </label>
+      <div class="field">
+        <span>電腦難度</span>
+        <div class="seg" id="levelLobby"><button data-level="easy">簡單</button><button data-level="normal">普通</button><button data-level="hard">困難</button></div>
+      </div>
       <button id="btnSolo" class="btn primary big">🤖 單機遊戲（對電腦）</button>
       <div class="divider"><span>線上多人</span></div>
       <button id="btnCreate" class="btn big">建立房間</button>
@@ -49,6 +53,10 @@
       <button id="btnCopy" class="btn small">📋 複製邀請連結</button>
       <ul id="memberList" class="members"></ul>
       <p class="hint">未滿 4 人時，空位由電腦補上</p>
+      <div class="field">
+        <span>電腦難度<em id="levelNote" class="note"></em></span>
+        <div class="seg" id="levelRoom"><button data-level="easy">簡單</button><button data-level="normal">普通</button><button data-level="hard">困難</button></div>
+      </div>
       <button id="btnStart" class="btn primary big">開始遊戲</button>
       <p id="waitHost" class="hint">等待房主開始遊戲…</p>
       <button id="btnLeaveRoom" class="btn ghost">離開房間</button>

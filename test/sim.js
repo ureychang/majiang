@@ -31,7 +31,7 @@ for (let g = 0; g < N; g++) {
     for (let s = 0; s < 4; s++) {
       if (game.phase !== 'play') break;
       if (game.optionsFor(s)) {
-        const a = MJ.aiDecide(game, s);
+        const a = MJ.aiDecide(game, s, ['easy', 'normal', 'hard', undefined][(s + g) % 4]);
         const r = game.act(s, a);
         assert(r.ok, `動作失敗: ${JSON.stringify(a)} ${r.error}`);
         acted = true; totalActs++;

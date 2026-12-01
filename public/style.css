@@ -76,6 +76,15 @@ input, button { font: inherit; }
 h1 { margin: 6px 0 0; text-align: center; font-size: 1.6rem; letter-spacing: 2px; }
 .sub { margin: 0; text-align: center; color: var(--muted); font-size: .9rem; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: .85rem; color: var(--muted); }
+.field .note { font-style: normal; margin-left: 6px; }
+.seg { display: flex; background: rgba(0,0,0,.25); border-radius: 10px; padding: 3px; gap: 3px; }
+.seg button {
+  flex: 1; border: none; border-radius: 8px; padding: 9px 0; font-size: .95rem; cursor: pointer;
+  background: transparent; color: var(--muted); font-family: inherit;
+}
+.seg button.on { background: rgba(255,255,255,.9); color: #123; font-weight: 700; }
+.seg.locked button { cursor: default; }
+.seg.locked button:not(.on) { opacity: .45; }
 .field input, .join-row input, .chat-form input {
   background: rgba(255,255,255,.92); color: #123; border: none; border-radius: 10px; padding: 12px; font-size: 1rem;
   user-select: text;

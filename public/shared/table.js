@@ -15,12 +15,14 @@
      * opts.players: [{name, ai}] ×4
      * opts.onUpdate(): 狀態改變時呼叫
      * opts.aiDelay: 電腦思考時間 (ms)
+     * opts.aiLevel: 電腦難度 'easy' | 'normal' | 'hard'
      * opts.turnTimeout / claimTimeout: 真人逾時 (ms)，0 = 不限時
      */
     constructor(opts) {
       this.seats = opts.players.map((p) => ({ name: p.name, ai: !!p.ai, human: !p.ai, connected: true, ready: false }));
       this.onUpdate = opts.onUpdate || (() => {});
       this.aiDelay = opts.aiDelay != null ? opts.aiDelay : 800;
+      this.aiLevel = opts.aiLevel || 'normal';
       this.turnTimeout = opts.turnTimeout || 0;
       this.claimTimeout = opts.claimTimeout || 0;
       this.scores = [0, 0, 0, 0];
@@ -97,7 +99,7 @@
           this.aiTimer = null;
           if (this.game !== g || this.destroyed) return;
           for (const s of ai) {
-            if (g.phase === 'play' && this.seats[s].ai && g.optionsFor(s)) g.act(s, MJ.aiDecide(g, s));
+            if (g.phase === 'play' && this.seats[s].ai && g.optionsFor(s)) g.act(s, MJ.aiDecide(g, s, this.aiLevel));
           }
           this.changed();
         }, delay);
@@ -184,6 +186,7 @@
       v.deadline = v.options ? this.deadline : null;
       v.now = Date.now();
       v.nextDealer = this.dealer;
+      v.aiLevel = this.aiLevel;
       return v;
     }
 

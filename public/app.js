@@ -19,7 +19,10 @@
     clockOffset: 0,
     hideResult: false, resultHand: -1,
     id: null,
+    level: 'normal',
   };
+  const LEVEL_NAMES = { easy: '簡單', normal: '普通', hard: '困難' };
+  if (LEVEL_NAMES[store.get('mj_level')]) S.level = store.get('mj_level');
   // 玩家 ID 以分頁為單位（重新整理仍可接回原座位）
   try { S.id = sessionStorage.getItem('mj_id'); } catch { /* ignore */ }
   if (!S.id) S.id = Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -100,6 +103,7 @@
     S.table = new MJTable({
       players: [{ name }, { name: '阿福(電腦)', ai: true }, { name: '小美(電腦)', ai: true }, { name: '老王(電腦)', ai: true }],
       aiDelay: 650,
+      aiLevel: S.level,
       dealer: 0,
       onUpdate: () => {
         if (S.mode !== 'solo' || !S.table) return;
@@ -226,6 +230,11 @@
         if (S.mode === 'solo') return;
         if (S.mode !== 'online') return;
         S.room = msg;
+        // 房主剛進房時，把大廳選的難度帶進房間
+        if (msg.isHost && !msg.started && S.levelSynced !== msg.code) {
+          S.levelSynced = msg.code;
+          if (msg.level !== S.level) { msg.level = S.level; sendWS({ t: 'level', level: S.level }); }
+        }
         history.replaceState(null, '', `?room=${msg.code}`);
         if (!msg.started) { renderRoom(); show('room'); }
         else { show('game'); $('#chatForm').classList.remove('hidden'); }
@@ -265,7 +274,33 @@
     }
     $('#btnStart').classList.toggle('hidden', !r.isHost);
     $('#waitHost').classList.toggle('hidden', !!r.isHost);
+    setSeg('#levelRoom', r.level || 'normal');
+    $('#levelRoom').classList.toggle('locked', !r.isHost);
+    $('#levelNote').textContent = r.isHost ? '' : '（由房主設定）';
   }
+
+  // ---------- 難度選單 ----------
+  function setSeg(sel, level) {
+    for (const b of document.querySelectorAll(`${sel} button`)) b.classList.toggle('on', b.dataset.level === level);
+  }
+  function setLevel(level) {
+    if (!LEVEL_NAMES[level]) return;
+    S.level = level;
+    store.set('mj_level', level);
+    setSeg('#levelLobby', level);
+  }
+  setLevel(S.level);
+  $('#levelLobby').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-level]');
+    if (b) setLevel(b.dataset.level);
+  });
+  $('#levelRoom').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-level]');
+    if (!b || !S.room || !S.room.isHost) return;
+    setLevel(b.dataset.level);
+    setSeg('#levelRoom', b.dataset.level);
+    sendWS({ t: 'level', level: b.dataset.level });
+  });
 
   // ---------- 遊戲畫面 ----------
   function onView(v) {
@@ -311,7 +346,8 @@
     const v = S.view;
     if (!v || !v.players || !v.players.length) return;
     const me = v.mySeat;
-    $('#roundInfo').innerHTML = `<b>${WINDS[v.roundWind]}風圈</b> · 第 ${v.handNo} 局 · 剩 <b>${v.wallLeft}</b> 張`;
+    $('#roundInfo').innerHTML = `<b>${WINDS[v.roundWind]}風圈</b> · 第 ${v.handNo} 局 · 剩 <b>${v.wallLeft}</b> 張` +
+      (v.aiLevel && v.seats && v.seats.some((x) => x.ai) ? ` · 電腦${LEVEL_NAMES[v.aiLevel] || ''}` : '');
 
     for (let rel = 0; rel < 4; rel++) {
       const seat = (me + rel) % 4;

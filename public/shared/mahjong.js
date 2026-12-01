@@ -707,11 +707,20 @@
     return 3;
   }
 
-  function aiChooseDiscard(game, s) {
+  // 電腦難度：mistake = 亂打的機率，slack = 亂打時可接受多退幾向聽，
+  // ukeire = 是否計算進張數，claim = 可以吃碰時實際出手的機率
+  const AI_LEVELS = {
+    easy: { mistake: 0.15, slack: 1, ukeire: false, claim: 0.5 },
+    normal: { mistake: 0.1, slack: 0, ukeire: false, claim: 0.6 },
+    hard: { mistake: 0, slack: 0, ukeire: true, claim: 1 },
+  };
+  const levelOf = (level) => AI_LEVELS[level] || AI_LEVELS.hard;
+
+  function aiChooseDiscard(game, s, level) {
+    const L = levelOf(level);
     const p = game.players[s];
     const c = countsOf(p.hand);
     const m = p.melds.length;
-    const unseen = game.unseenFor(s);
     const cands = [...new Set(p.hand)].filter((t) => t < 34);
     let scored = cands.map((t) => {
       c[t]--;
@@ -720,17 +729,24 @@
       return { t, sh };
     });
     const minSh = Math.min(...scored.map((x) => x.sh));
+    if (L.mistake && game.rng() < L.mistake) {
+      const loose = scored.filter((x) => x.sh <= minSh + L.slack);
+      return loose[Math.floor(game.rng() * loose.length)].t;
+    }
     scored = scored.filter((x) => x.sh === minSh);
+    const unseen = L.ukeire ? game.unseenFor(s) : null;
     for (const x of scored) {
-      c[x.t]--;
       let uke = 0;
-      for (let y = 0; y < 34; y++) {
-        if (!unseen[y] || c[y] >= 4) continue;
-        c[y]++;
-        if (shanten(c, m) < minSh) uke += unseen[y];
-        c[y]--;
+      if (unseen) {
+        c[x.t]--;
+        for (let y = 0; y < 34; y++) {
+          if (!unseen[y] || c[y] >= 4) continue;
+          c[y]++;
+          if (shanten(c, m) < minSh) uke += unseen[y];
+          c[y]--;
+        }
+        c[x.t]++;
       }
-      c[x.t]++;
       // 孤張字牌、么九優先打；危險度暫不考慮
       x.score = uke * 10 - tileValue(x.t) - (c[x.t] >= 2 ? 0.5 : 0) + game.rng() * 0.1;
     }
@@ -738,7 +754,8 @@
     return scored[0].t;
   }
 
-  function aiDecide(game, s) {
+  function aiDecide(game, s, level) {
+    const L = levelOf(level);
     const opt = game.optionsFor(s);
     if (!opt) return null;
     const p = game.players[s];
@@ -753,13 +770,14 @@
           c[a.tile] -= n;
           const after = shanten(c, m + (a.type === 'ankong' ? 1 : 0));
           c[a.tile] += n;
-          if (after <= now) return a;
+          if (after <= now && game.rng() < L.claim) return a;
         }
       }
-      return { type: 'discard', tile: aiChooseDiscard(game, s) };
+      return { type: 'discard', tile: aiChooseDiscard(game, s, level) };
     }
     // 吃碰槓胡
     if (opt.actions.some((a) => a.type === 'hu')) return { type: 'hu' };
+    if (game.rng() >= L.claim) return { type: 'pass' };
     const c = countsOf(p.hand);
     const m = p.melds.length;
     const base = shanten(c, m);
