@@ -1059,7 +1059,7 @@ body.wide.tall .seat-left .pcat, body.wide.tall .seat-right .pcat { left: 36px; 
 body.wide.tall .seat-left .pplate, body.wide.tall .seat-right .pplate { left: 4px; top: 128px; transform: scale(.82); transform-origin: left top; padding: 0; align-items: flex-start; }
 body.wide.tall .seat-left .pplate .wind, body.wide.tall .seat-right .pplate .wind { display: none; }
 body.wide.tall .seat-left .pname, body.wide.tall .seat-right .pname { max-width: none; font-size: 25px; }
-body.wide.tall .seat-bottom { display: block; left: 262px; top: 1306px; width: 240px; height: 90px; }
+body.wide.tall .seat-bottom { display: block; left: 200px; top: 1306px; width: 240px; height: 90px; }
 body.wide.tall .seat-bottom .pcat { display: none; }
 body.wide.tall .seat-bottom .pplate { left: 0; top: 0; transform: scale(.82); transform-origin: left top; }
 
@@ -1072,9 +1072,9 @@ body.wide.tall .opp-right { left: 506px; top: 516px; width: 236px; height: 32px;
 /* 河與中央框 */
 body.wide.tall .river { --rw: 42px; gap: 4px 3px; }
 body.wide.tall .river-top { left: 236px; top: 288px; width: 278px; height: 184px; }
-body.wide.tall .river-left { left: 8px; top: 560px; width: 236px; height: 330px; justify-content: flex-end; align-content: flex-start; }
-body.wide.tall .river-right { left: 506px; top: 560px; width: 236px; height: 330px; justify-content: flex-start; align-content: flex-start; }
-body.wide.tall .river-bottom { left: 236px; top: 664px; width: 278px; height: 232px; }
+body.wide.tall .river-left { left: 8px; top: 560px; width: 236px; height: 296px; justify-content: flex-end; align-content: flex-start; }
+body.wide.tall .river-right { left: 506px; top: 560px; width: 236px; height: 296px; justify-content: flex-start; align-content: flex-start; }
+body.wide.tall .river-bottom { left: 236px; top: 664px; width: 278px; height: 192px; }
 body.wide.tall .center-info { left: 244px; top: 478px; transform: scale(.85); transform-origin: left top; }
 
 /* 下方：按鈕、手牌 */
@@ -1082,19 +1082,21 @@ body.wide.tall .felt-bottom {
   left: 12px; top: 900px; width: 726px; height: 398px;
   flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px;
 }
-body.wide.tall .me-bar { position: absolute; left: 0; right: 0; top: 0; justify-content: center; --sw: 30px; padding: 0; }
-body.wide.tall .hand { padding-bottom: 34px; }
-body.wide.tall .hand.grouped { gap: 5px; }
-body.wide.tall .hgroup .gtag { bottom: -30px; font-size: 16px; padding: 0 8px; }
-body.wide.tall .act.chi { left: 18px; top: 186px; width: 134px; }
-body.wide.tall .act.pong { left: 160px; top: 184px; width: 126px; }
-body.wide.tall .act.kong { left: 294px; top: 184px; width: 122px; }
-body.wide.tall .act.hu { left: 424px; top: 176px; width: 128px; }
-body.wide.tall .act.pass { left: 562px; top: 187px; width: 128px; }
-body.wide.tall .act.text { left: 230px; top: 190px; }
-body.wide.tall .actions.multi-chi { top: 96px; padding-left: 10px; }
-body.wide.tall .act-hint { top: 112px; font-size: 24px; max-width: 700px; white-space: normal; text-align: center; justify-content: center; flex-wrap: wrap; }
-body.wide.tall .countdown { right: 6px; top: 56px; }
+body.wide.tall .me-bar { position: absolute; left: 448px; top: 406px; width: 286px; height: 88px; flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: 4px 6px; --sw: 24px; padding: 0; }
+body.wide.tall .me-bar .melds { flex-wrap: wrap; gap: 4px; justify-content: flex-start; }
+body.wide.tall .hand { padding-bottom: 32px; flex-wrap: wrap; max-width: 726px; justify-content: center; align-content: flex-end; row-gap: 50px; }
+body.wide.tall .hand.grouped { gap: 50px 5px; }
+body.wide.tall .hgroup .gtag { bottom: -34px; font-size: 17px; padding: 0 8px; z-index: 3; }
+body.wide.tall .hgroup::after { bottom: -9px; }
+body.wide.tall .act.chi { left: 18px; top: 46px; width: 134px; }
+body.wide.tall .act.pong { left: 160px; top: 44px; width: 126px; }
+body.wide.tall .act.kong { left: 294px; top: 44px; width: 122px; }
+body.wide.tall .act.hu { left: 424px; top: 36px; width: 128px; }
+body.wide.tall .act.pass { left: 562px; top: 47px; width: 128px; }
+body.wide.tall .act.text { left: 230px; top: 50px; }
+body.wide.tall .actions.multi-chi { top: -40px; padding-left: 10px; }
+body.wide.tall .act-hint { top: 0px; font-size: 24px; max-width: 700px; white-space: normal; text-align: center; justify-content: center; flex-wrap: wrap; }
+body.wide.tall .countdown { right: 6px; top: -40px; }
 
 /* 底部列 */
 body.wide.tall #btnLog { left: 8px; top: 1404px; width: 178px; }

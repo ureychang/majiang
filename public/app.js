@@ -706,7 +706,9 @@
     const tiles = p.hand || [];
     const fb = document.querySelector('.felt-bottom');
     if (S.tall) {
-      const tw = Math.min(50, (716 - (S.hints ? 40 : 0)) / (tiles.length + 0.5));
+      // 直向：手牌排兩排，牌放大
+      const perRow = Math.ceil(tiles.length / 2) + (S.hints ? 1.2 : 0.6);
+      const tw = Math.min(78, 700 / perRow);
       fb.style.setProperty('--tw', `${tw.toFixed(1)}px`);
     } else if (S.wide) {
       const extra = p.melds.reduce((n, m) => n + m.tiles.length, 0) + p.flowers.length;
