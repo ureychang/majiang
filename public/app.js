@@ -773,20 +773,41 @@
     el.classList.toggle('grouped', S.hints);
   }
 
-  function actBtn(cls, label, tiles, onClick) {
+  /** 動作按鈕；tiles 是按下去會組成的牌，claim 是要拿的那張（加金框） */
+  function actBtn(cls, label, tiles, onClick, claim) {
     const b = document.createElement('button');
     b.className = 'act ' + cls;
     const img = ['chi', 'pong', 'kong', 'hu', 'pass'].includes(cls) ? `<img class="act-img" src="/img/ui/act-${cls}.webp" alt="">` : '';
-    b.innerHTML = img + `<span class="pawi">🐾</span><span class="act-label">${label}</span>` + (tiles ? `<span class="act-tiles">${tilesHTML(tiles)}</span>` : '');
+    b.innerHTML = img + `<span class="pawi">🐾</span><span class="act-label">${label}</span>`;
+    if (tiles && tiles.length) {
+      const tray = document.createElement('span');
+      tray.className = 'act-tiles';
+      let marked = claim == null;
+      tiles.forEach((t) => {
+        const isClaim = !marked && t === claim;
+        if (isClaim) marked = true;
+        tray.appendChild(tileEl(t, 'sm' + (isClaim ? ' claim' : '')));
+      });
+      b.appendChild(tray);
+    }
     b.addEventListener('click', onClick);
     return b;
+  }
+  /** 同一種動作有好幾個選項時（多種吃法、多種槓法），排成一排讓玩家選 */
+  function spreadChoices(el, cls) {
+    const list = [...el.querySelectorAll(`.act.${cls}`)];
+    list.forEach((b, i) => {
+      b.style.setProperty('--i', i);
+      b.style.setProperty('--n', list.length);
+      if (list.length > 1) b.classList.add('multi', i ? 'alt' : 'first');
+    });
+    return list.length;
   }
 
   function renderActions(v) {
     const el = $('#actions');
     el.innerHTML = '';
     const opt = v.options;
-    el.classList.toggle('multi-chi', !!(opt && opt.actions && opt.actions.filter((a) => a.type === 'chi').length > 1));
     if (v.phase !== 'play') {
       if (v.phase === 'end' && S.hideResult) showPeekBar();
       return;
@@ -802,11 +823,14 @@
       return;
     }
     if (opt.kind === 'turn') {
+      const myHand = v.players[v.mySeat].hand || [];
+      const drawn = v.players[v.mySeat].hasDrawn ? myHand[myHand.length - 1] : null;
       for (const a of opt.actions) {
-        if (a.type === 'tsumo') el.appendChild(actBtn('hu', '自摸', null, () => act(a)));
-        if (a.type === 'ankong') el.appendChild(actBtn('kong', '暗槓', [a.tile], () => act(a)));
-        if (a.type === 'addkong') el.appendChild(actBtn('kong', '加槓', [a.tile], () => act(a)));
+        if (a.type === 'tsumo') el.appendChild(actBtn('hu', '自摸', drawn != null ? [drawn] : null, () => act(a)));
+        if (a.type === 'ankong') el.appendChild(actBtn('kong', '暗槓', [a.tile, a.tile, a.tile, a.tile], () => act(a)));
+        if (a.type === 'addkong') el.appendChild(actBtn('kong', '加槓', [a.tile, a.tile, a.tile, a.tile], () => act(a)));
       }
+      spreadChoices(el, 'kong');
       const hint = document.createElement('span');
       hint.className = 'act-hint';
       if (S.selected >= 0 && S.hints) {
@@ -826,12 +850,13 @@
       hint.appendChild(tileEl(t, 'sm'));
       el.appendChild(hint);
       for (const a of opt.actions) {
-        if (a.type === 'hu') el.appendChild(actBtn('hu', '胡', null, () => act(a)));
-        if (a.type === 'pong') el.appendChild(actBtn('pong', '碰', null, () => act(a)));
-        if (a.type === 'kong') el.appendChild(actBtn('kong', '槓', null, () => act(a)));
-        if (a.type === 'chi') el.appendChild(actBtn('chi', '吃', [a.tiles[0], t, a.tiles[1]].sort((x, y) => x - y), () => act(a)));
+        if (a.type === 'hu') el.appendChild(actBtn('hu', '胡', [t], () => act(a), t));
+        if (a.type === 'pong') el.appendChild(actBtn('pong', '碰', [t, t, t], () => act(a), t));
+        if (a.type === 'kong') el.appendChild(actBtn('kong', '槓', [t, t, t, t], () => act(a), t));
+        if (a.type === 'chi') el.appendChild(actBtn('chi', '吃', [a.tiles[0], t, a.tiles[1]].sort((x, y) => x - y), () => act(a), t));
       }
-      el.appendChild(actBtn('pass', '過', null, () => act({ type: 'pass' })));
+      el.appendChild(actBtn('pass', '過', [t], () => act({ type: 'pass' })));
+      if (spreadChoices(el, 'chi') > 1) hint.innerHTML += '・<b>點橘色牌組選擇吃法</b>';
     }
     if (v.deadline) {
       const cd = document.createElement('span');

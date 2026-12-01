@@ -465,7 +465,7 @@ input, button { font: inherit; }
   animation: pop .18s ease-out; font-family: inherit; min-width: 110px; justify-content: center;
 }
 .act .pawi { width: 22px; height: 22px; background: var(--paw) center / contain no-repeat; font-size: 0; opacity: .95; }
-@keyframes pop { from { transform: scale(.7); opacity: 0; } }
+@keyframes pop { from { transform: scale(.8); } }
 .act:active { transform: translateY(3px); }
 .act.chi { background: linear-gradient(180deg, #ffb35c, #f08a1e); box-shadow: 0 5px 0 #b9600a; }
 .act.pong { background: linear-gradient(180deg, #5bb0ff, #2a7de0); box-shadow: 0 5px 0 #1b54a2; }
@@ -816,11 +816,6 @@ body.wide .act.text > * { display: inline; }
 body.wide .act.text .act-label { font-size: 28px; color: #fff; background: linear-gradient(180deg, #5bb0ff, #2a7de0); border: 4px solid #fff; border-radius: 999px; padding: 8px 30px; box-shadow: 0 5px 0 #1b54a2; }
 body.wide .act.text .pawi { display: none; }
 /* 有多種吃法：改成一排可選的牌組 */
-body.wide .actions.multi-chi .act.chi { position: static; display: inline-flex; width: auto; }
-body.wide .actions.multi-chi .act.chi > .act-img { display: none; }
-body.wide .actions.multi-chi .act.chi > .act-tiles { display: inline-flex; background: #fff7ec; border: 4px solid #f08a1e; border-radius: 16px; padding: 6px 8px; gap: 2px; --sw: 40px; }
-body.wide .actions.multi-chi { display: flex; position: absolute; left: 0; right: 0; top: -100px; justify-content: flex-start; gap: 10px; padding-left: 60px; }
-body.wide .actions.multi-chi .act:not(.chi) { position: absolute; }
 body.wide .act-hint { position: absolute; left: 50%; top: -76px; transform: translateX(-50%); font-size: 24px; padding: 8px 26px; border: 3px solid #fff; white-space: nowrap; }
 body.wide .act-hint .tile { --sw: 34px; }
 body.wide .countdown { position: absolute; right: -6px; top: -64px; font-size: 26px; padding: 6px 16px; border-width: 3px; }
@@ -1094,7 +1089,6 @@ body.wide.tall .act.kong { left: 294px; top: 44px; width: 122px; }
 body.wide.tall .act.hu { left: 424px; top: 36px; width: 128px; }
 body.wide.tall .act.pass { left: 562px; top: 47px; width: 128px; }
 body.wide.tall .act.text { left: 230px; top: 50px; }
-body.wide.tall .actions.multi-chi { top: -40px; padding-left: 10px; }
 body.wide.tall .act-hint { top: 0px; font-size: 24px; max-width: 700px; white-space: normal; text-align: center; justify-content: center; flex-wrap: wrap; }
 body.wide.tall .countdown { right: 6px; top: -40px; }
 
@@ -1105,3 +1099,37 @@ body.wide.tall .status-bar b { font-size: 24px; }
 body.wide.tall .status-bar .sep { height: 22px; }
 body.wide.tall .status-bar .ri-x { display: none; }
 body.wide.tall #btnStats { left: 564px; top: 1402px; width: 180px; }
+
+
+/* ================= 動作按鈕上方的牌框（要組成的牌） ================= */
+.act .act-tiles { display: inline-flex; gap: 2px; }
+.tile.claim { box-shadow: 0 0 0 3px #ffcf3a, 0 0 10px rgba(255,200,40,.85); border-radius: calc(var(--w) * .16); z-index: 1; }
+body.wide .act > .act-tiles {
+  display: flex; position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+  background: #fff7ec; border: 5px solid #f08a1e; border-radius: 16px; padding: 6px 8px 8px; gap: 3px;
+  --sw: 46px; box-shadow: 0 5px 0 rgba(0,0,0,.18), 0 8px 18px rgba(0,0,0,.25); pointer-events: auto; cursor: pointer;
+  white-space: nowrap; transition: transform .12s;
+}
+body.wide .act > .act-tiles .tile { --w: var(--sw); }
+body.wide .act.chi > .act-tiles { border-color: #f08a1e; --gapx: 192px; }
+body.wide .act.pong > .act-tiles { border-color: #2a7de0; }
+body.wide .act.kong > .act-tiles { border-color: #8754d2; --gapx: 236px; }
+body.wide .act.hu > .act-tiles { border-color: #ec4c80; }
+body.wide .act.pass > .act-tiles { border-color: #4fb03a; opacity: .9; }
+body.wide .act:hover > .act-tiles { filter: brightness(1.04); }
+/* 多種吃法／槓法：每個選項一組，從按鈕左邊開始往右排 */
+body.wide .act.multi > .act-tiles { left: 0; transform: translateX(calc(var(--i, 0) * var(--gapx, 200px))); }
+body.wide .act.multi > .act-tiles:hover { transform: translateX(calc(var(--i, 0) * var(--gapx, 200px))) translateY(-6px); }
+body.wide .act.multi { pointer-events: none; }
+body.wide .act.multi > .act-tiles { pointer-events: auto; }
+body.wide .act.multi.alt .act-img { visibility: hidden; }
+body.wide .actions:has(.act.multi) .act-hint { display: inline-flex; top: -200px; }
+body.wide.tall .act > .act-tiles { --sw: 40px; border-width: 4px; padding: 5px 6px 6px; }
+body.wide.tall .act.chi > .act-tiles { --gapx: 168px; }
+body.wide.tall .act.kong > .act-tiles { --gapx: 204px; }
+body.wide.tall .actions:has(.act.multi) .act-hint { top: -110px; }
+/* 多種吃法放上排，避免擋到碰／槓／胡／過的牌框 */
+body.wide .act.chi.multi > .act-tiles { bottom: calc(100% + 108px); }
+body.wide .actions:has(.act.chi.multi) .act-hint { top: -392px; }
+body.wide.tall .act.chi.multi > .act-tiles { bottom: calc(100% + 92px); }
+body.wide.tall .actions:has(.act.chi.multi) .act-hint { top: -262px; }
