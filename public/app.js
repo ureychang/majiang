@@ -796,19 +796,101 @@
     const verb = { paw: '拍了大家一下貓掌', fish: '送大家小魚乾', yarn: '丟出毛線球', heart: '送大家愛心', can: '請大家吃貓罐頭' }[id] || '使用了道具';
     addFeed(`🐾 ${esc(name)} ${verb}！`);
   }
+  // ---------- 粒子特效（Canvas）：紙花、煙火 ----------
+  const PFX = { cv: null, ctx: null, parts: [], running: false, dpr: 1 };
+  const PCOLORS = ['#ff6f97', '#ffd24a', '#5bb0ff', '#8ddc6c', '#b48cf0', '#ffa95c', '#ffffff'];
+  function pfxCanvas() {
+    if (!PFX.cv) {
+      PFX.cv = document.createElement('canvas');
+      PFX.cv.className = 'fx-canvas';
+      document.body.appendChild(PFX.cv);
+      PFX.ctx = PFX.cv.getContext('2d');
+    }
+    PFX.dpr = Math.min(2, devicePixelRatio || 1);
+    const w = innerWidth * PFX.dpr, h = innerHeight * PFX.dpr;
+    if (PFX.cv.width !== w || PFX.cv.height !== h) { PFX.cv.width = w; PFX.cv.height = h; }
+    return PFX.ctx;
+  }
+  function pfxAdd(list) {
+    pfxCanvas();
+    PFX.parts.push(...list);
+    if (!PFX.running) { PFX.running = true; requestAnimationFrame(pfxLoop); }
+  }
+  function pfxLoop() {
+    const ctx = PFX.ctx, d = PFX.dpr;
+    ctx.clearRect(0, 0, PFX.cv.width, PFX.cv.height);
+    const born = [];
+    PFX.parts = PFX.parts.filter((p) => {
+      p.life--;
+      if (p.type === 'rocket') {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.12;
+        ctx.fillStyle = '#fff3c4';
+        ctx.beginPath(); ctx.arc(p.x * d, p.y * d, 3 * d, 0, 7); ctx.fill();
+        born.push({ type: 'spark', x: p.x, y: p.y, vx: (Math.random() - .5) * .6, vy: 1, g: .02, life: 18, max: 18, size: 2, color: '#ffd9a0' });
+        if (p.vy >= -0.5 || p.life <= 0) { born.push(...burst(p.x, p.y, p.color)); return false; }
+        return true;
+      }
+      p.vx *= p.drag || 1; p.vy = p.vy * (p.drag || 1) + p.g;
+      p.x += p.vx; p.y += p.vy;
+      const a = Math.max(0, Math.min(1, p.life / (p.max * .35)));
+      ctx.globalAlpha = a;
+      if (p.type === 'confetti') {
+        p.rot += p.vr;
+        ctx.save(); ctx.translate(p.x * d, p.y * d); ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w * d / 2, -p.h * d / 2 * Math.abs(Math.cos(p.rot * 1.7)), p.w * d, p.h * d * Math.abs(Math.cos(p.rot * 1.7)) + d);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x * d, p.y * d, p.size * d, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      return p.life > 0 && p.y < innerHeight + 40;
+    });
+    PFX.parts.push(...born);
+    if (PFX.parts.length) requestAnimationFrame(pfxLoop);
+    else { PFX.running = false; ctx.clearRect(0, 0, PFX.cv.width, PFX.cv.height); }
+  }
+  function burst(x, y, color) {
+    const n = 70, out = [];
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2, sp = 2.2 + Math.random() * 3.2;
+      out.push({ type: 'spark', x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: .045, drag: .975, life: 70 + Math.random() * 30, max: 100, size: 2.6, color: Math.random() < .25 ? '#fff' : color });
+    }
+    return out;
+  }
+  function confetti(x, y, n) {
+    const list = [];
+    for (let i = 0; i < (n || 110); i++) {
+      const ang = -Math.PI / 2 + (Math.random() - .5) * 2.2, sp = 5 + Math.random() * 9;
+      list.push({ type: 'confetti', x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: .22, drag: .985, rot: Math.random() * 6, vr: (Math.random() - .5) * .4,
+        w: 6 + Math.random() * 6, h: 9 + Math.random() * 8, life: 150 + Math.random() * 60, max: 210, color: PCOLORS[(Math.random() * 6) | 0] });
+    }
+    pfxAdd(list);
+  }
   function fireworks() {
     const W = innerWidth, H = innerHeight;
-    for (let i = 0; i < 9; i++) {
-      const size = Math.min(W, H) * (.22 + Math.random() * .16);
-      const x = W * (.12 + Math.random() * .76) - size / 2, y = H * (.1 + Math.random() * .5) - size / 2;
-      const img = flyer('/img/shop/firework.webp', '', size);
-      img.animate([
-        { transform: `translate(${x}px, ${y + 80}px) scale(.1) rotate(0deg)`, opacity: 0 },
-        { transform: `translate(${x}px, ${y}px) scale(1.1) rotate(40deg)`, opacity: 1, offset: .35 },
-        { transform: `translate(${x}px, ${y}px) scale(1.3) rotate(70deg)`, opacity: 0 },
-      ], { duration: 1500, delay: i * 220, easing: 'ease-out', fill: 'backwards' }).onfinish = () => img.remove();
+    for (let i = 0; i < 7; i++) {
+      setTimeout(() => {
+        const tx = W * (.15 + Math.random() * .7), ty = H * (.12 + Math.random() * .35);
+        const sx = tx + (Math.random() - .5) * 120;
+        const vy = -Math.sqrt(2 * .12 * (H - ty));
+        pfxAdd([{ type: 'rocket', x: sx, y: H + 10, vx: (tx - sx) / (-vy / .12), vy, life: 200, color: PCOLORS[(Math.random() * 6) | 0] }]);
+      }, i * 380);
     }
   }
+  /** 胡牌時從贏家的名牌噴出紙花（每局一次） */
+  function winConfetti(v) {
+    const key = `${S.mode}-${v.handNo}-${v.result.winner}`;
+    if (S.confettiKey === key) return;
+    S.confettiKey = key;
+    setTimeout(() => {
+      const a = plateOf(v.result.winner);
+      if (a) confetti(a.x, a.y, 120);
+      confetti(innerWidth / 2, innerHeight * .25, 80);
+    }, 250);
+  }
+
   // 每局結束：發金幣；自己胡牌且持有煙火時自動施放
   function onHandEndRewards(v) {
     if (S.coinHand === `${S.mode}-${v.handNo}-${v.seats.map((x) => x.name).join()}`) return;
@@ -924,10 +1006,37 @@
   // ---------- 角色反應動畫 ----------
   // 暫時性的反應（吃碰槓、收到道具…）記在 S.react；重繪時用負的 animation-delay 接續，動畫不會重來
   S.react = {};
-  const RX_SYMBOL = { // 頭頂符號：之後換成正式素材圖
-    chi: '', pong: '', kong: '', flinch: '💥', yum: '✨', love: '💕', play: '🧶',
-    win: '👑', shock: '💦', slump: '💧', sleep: '💤', tenpai: '<b class="tenpai-bubble">聽</b>', hurry: '⏰', off: '🔌',
+  // 自繪向量特效（粗咖啡色描邊的可愛風格）
+  const OUT = '#5b3520';
+  const SVG = {
+    drop: `<svg viewBox="0 0 40 48"><path d="M20 3C27 15 34 22 34 30a14 14 0 0 1-28 0C6 22 13 15 20 3Z" fill="#8fd6ff" stroke="#2a6fae" stroke-width="3"/><ellipse cx="14" cy="29" rx="3" ry="5" fill="#fff" opacity=".8"/></svg>`,
+    z: `<svg viewBox="0 0 40 40"><path d="M8 8h24L12 32h22" fill="none" stroke="#2a6fae" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 8h24L12 32h22" fill="none" stroke="#9fdcff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+    crown: `<svg viewBox="0 0 64 48"><path d="M6 40 9 12l14 13L32 5l9 20 14-13 3 28Z" fill="#ffd24a" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/><rect x="6" y="36" width="52" height="8" rx="3" fill="#f2a91f" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="27" r="4.5" fill="#ff5a7a" stroke="${OUT}" stroke-width="2.5"/><circle cx="17" cy="30" r="3" fill="#5bb0ff" stroke="${OUT}" stroke-width="2"/><circle cx="47" cy="30" r="3" fill="#5bb0ff" stroke="${OUT}" stroke-width="2"/><path d="M15 22l4 4M44 18l3 3" stroke="#fff6c8" stroke-width="3" stroke-linecap="round"/></svg>`,
+    heart: `<svg viewBox="0 0 40 38"><path d="M20 34C5 23 3 13 9 8c5-4 9-1 11 3 2-4 6-7 11-3 6 5 4 15-11 26Z" fill="#ff7aa8" stroke="#a8204f" stroke-width="3" stroke-linejoin="round"/><ellipse cx="12" cy="14" rx="3" ry="4" fill="#fff" opacity=".75"/></svg>`,
+    star: `<svg viewBox="0 0 40 40"><path d="M20 2c2 12 6 16 18 18-12 2-16 6-18 18-2-12-6-16-18-18C14 18 18 14 20 2Z" fill="#ffe36a" stroke="#c98a12" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+    impact: `<svg viewBox="0 0 60 60"><path d="M30 2l6 16 16-8-6 16 14 6-15 6 8 15-16-5-2 17-7-15-12 11 2-17-17 2 12-12L2 26l17-3-6-16 15 9Z" fill="#ffd24a" stroke="#d2412f" stroke-width="3.5" stroke-linejoin="round"/><path d="M30 18v16" stroke="#d2412f" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="42" r="3.5" fill="#d2412f"/></svg>`,
+    bang: `<svg viewBox="0 0 30 56"><rect x="7" y="3" width="16" height="34" rx="8" fill="#ff5a5a" stroke="${OUT}" stroke-width="3.5"/><circle cx="15" cy="47" r="7" fill="#ff5a5a" stroke="${OUT}" stroke-width="3.5"/></svg>`,
+    gloom: `<svg viewBox="0 0 60 40"><path d="M10 4v26M24 2v32M38 4v26M52 2v22" stroke="#6f8fb8" stroke-width="4" stroke-linecap="round" opacity=".85"/></svg>`,
+    alarm: `<svg viewBox="0 0 64 64"><path d="M10 18a9 9 0 0 1 14-10M54 18a9 9 0 0 0-14-10" fill="#ffd24a" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="36" r="22" fill="#ff6b6b" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="36" r="15" fill="#fff8ee" stroke="${OUT}" stroke-width="3"/><path d="M32 36V25M32 36l8 5" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/><path d="M18 58l5-6M46 58l-5-6" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/></svg>`,
+    cloud: `<svg viewBox="0 0 70 50"><path d="M18 42a12 12 0 0 1-1-24 15 15 0 0 1 29-5 11 11 0 0 1 12 12 9 9 0 0 1-2 17Z" fill="#d7dde4" stroke="#6d7782" stroke-width="4" stroke-linejoin="round"/><path d="M29 24l10 10M39 24 29 34" stroke="#6d7782" stroke-width="4" stroke-linecap="round"/></svg>`,
+    yarn: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#ff8fbf" stroke="#a8204f" stroke-width="3"/><path d="M8 14c8 2 16 8 20 18M12 8c6 6 10 14 10 24M24 6c-2 8 2 16 10 20" fill="none" stroke="#a8204f" stroke-width="2"/><path d="M33 30c4 2 5 6 3 8" fill="none" stroke="#a8204f" stroke-width="2.5" stroke-linecap="round"/></svg>`,
   };
+  const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
+  const FX_HTML = {
+    chi: '<i class="fx-rays"></i>' + fxi('fx-spark s1', SVG.star) + fxi('fx-spark s2', SVG.star, .2) + fxi('fx-spark s3', SVG.star, .4),
+    win: fxi('fx-crown', SVG.crown) + fxi('fx-spark s1', SVG.star, .1) + fxi('fx-spark s3', SVG.star, .5),
+    shock: fxi('fx-bang', SVG.bang) + fxi('fx-drop d1', SVG.drop) + fxi('fx-drop d2', SVG.drop, .5),
+    slump: fxi('fx-gloom', SVG.gloom) + fxi('fx-drop d1', SVG.drop, .2),
+    sleep: fxi('fx-z z1', SVG.z) + fxi('fx-z z2', SVG.z, .8) + fxi('fx-z z3', SVG.z, 1.6),
+    tenpai: '<b class="tenpai-bubble">聽</b><i class="fx-ring"></i>',
+    hurry: fxi('fx-alarm', SVG.alarm),
+    off: fxi('fx-cloud', SVG.cloud),
+    flinch: fxi('fx-impact', SVG.impact),
+    yum: fxi('fx-spark s1', SVG.star) + fxi('fx-spark s2', SVG.star, .25) + fxi('fx-spark s3', SVG.star, .5),
+    love: fxi('fx-heart h1', SVG.heart) + fxi('fx-heart h2', SVG.heart, .3) + fxi('fx-heart h3', SVG.heart, .6),
+    play: fxi('fx-yarn y1', SVG.yarn) + fxi('fx-yarn y2', SVG.yarn, .35),
+  };
+  FX_HTML.pong = FX_HTML.chi; FX_HTML.kong = FX_HTML.chi;
   function react(seat, kind, ms) {
     const start = performance.now();
     S.react[seat] = { kind, start, until: start + ms };
@@ -953,7 +1062,7 @@
       else if (seat === v.mySeat && S.hints && isTenpai(v)) kind = 'tenpai';
     }
     if (!kind) return { cls: '', style: '', fx: '' };
-    return { cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: RX_SYMBOL[kind] || '' };
+    return { cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '' };
   }
   function isTenpai(v) {
     const h = v.players[v.mySeat].hand || [];
@@ -1187,7 +1296,10 @@
 
   function renderResult(v) {
     const box = $('#result');
-    if (v.phase === 'end' && v.result) onHandEndRewards(v);
+    if (v.phase === 'end' && v.result) {
+      onHandEndRewards(v);
+      if (v.result.type === 'win') winConfetti(v);
+    }
     if (v.phase !== 'end' || !v.result || S.hideResult) { box.classList.add('hidden'); return; }
     S.resultHand = v.handNo;
     const r = v.result;
