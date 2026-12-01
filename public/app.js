@@ -780,7 +780,8 @@
     const targetSeats = [0, 1, 2, 3].filter((s) => s !== from && plateOf(s));
     const targets = targetSeats.map(plateOf);
     const rxKind = { paw: 'flinch', fish: 'yum', can: 'yum', heart: 'love', yarn: 'play' }[id] || 'flinch';
-    targetSeats.forEach((seat, i) => setTimeout(() => react(seat, rxKind, 1500), 900 + i * 120));
+    const rxMs = rxKind === 'play' ? 2100 : 1500;
+    targetSeats.forEach((seat, i) => setTimeout(() => react(seat, rxKind, rxMs), 900 + i * 120));
     targets.forEach((b, i) => {
       const img = flyer(`/img/shop/${id}.webp`, '', size);
       const h = -Math.max(80, Math.abs(b.x - a.x) * .35);
@@ -1034,9 +1035,12 @@
     flinch: fxi('fx-impact', SVG.impact),
     yum: fxi('fx-spark s1', SVG.star) + fxi('fx-spark s2', SVG.star, .25) + fxi('fx-spark s3', SVG.star, .5),
     love: fxi('fx-heart h1', SVG.heart) + fxi('fx-heart h2', SVG.heart, .3) + fxi('fx-heart h3', SVG.heart, .6),
-    play: fxi('fx-yarn y1', SVG.yarn) + fxi('fx-yarn y2', SVG.yarn, .35),
+    // 毛線球：從左邊滾進來（拖著毛線）→ 彈一下 → 被貓拍飛 → 落下淡出
+    play: '<svg class="fx-thread" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 50C28 22 52 60 84 40S140 12 200 34"/></svg>'
+      + '<i class="fxi fx-yarn-roll"><img src="/img/shop/yarn.webp" alt=""></i>' + fxi('fx-swat', SVG.star),
   };
   FX_HTML.pong = FX_HTML.chi; FX_HTML.kong = FX_HTML.chi;
+  const FRONT_FX = ['play']; // 這些特效要疊在名牌前面
   function react(seat, kind, ms) {
     const start = performance.now();
     S.react[seat] = { kind, start, until: start + ms };
@@ -1061,8 +1065,9 @@
       else if (seat === v.mySeat && v.options && v.deadline && (v.deadline - (Date.now() + S.clockOffset)) < 5500) kind = 'hurry';
       else if (seat === v.mySeat && S.hints && isTenpai(v)) kind = 'tenpai';
     }
-    if (!kind) return { cls: '', style: '', fx: '' };
-    return { cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '' };
+    if (!kind) return { cls: '', style: '', fx: '', front: '' };
+    const front = FRONT_FX.includes(kind);
+    return { cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: front ? '' : (FX_HTML[kind] || ''), front: front ? FX_HTML[kind] : '' };
   }
   function isTenpai(v) {
     const h = v.players[v.mySeat].hand || [];
@@ -1078,6 +1083,7 @@
     const rx = reactionOf(v, seat, info);
     document.querySelector(`.seat[data-rel="${rel}"]`).innerHTML = `<div class="pcard ${active ? 'active' : ''} ${rx.cls}" style="${rx.style}">
       <div class="pcat">${catImg(info.avatar, 'pcat-img')}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
+      ${rx.front ? `<div class="pcat pcat-front"><span class="pfx">${rx.front}</span></div>` : ''}
       <div class="pplate">
         <div class="pname">${esc(info.name || '')}${rel === 0 ? '<span class="you">你</span>' : ''}</div>
         <div class="pscore"><i class="coin"></i>${score > 0 ? '+' : ''}${score}</div>
