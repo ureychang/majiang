@@ -1,0 +1,17 @@
+{
+  "name": "mahjong-online",
+  "version": "1.0.0",
+  "description": "台灣十六張麻將：單機（對電腦）與線上多人對戰",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/sim.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.23.1"
+  }
+}

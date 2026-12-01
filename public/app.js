@@ -1,0 +1,552 @@
+/* 台灣麻將 Online — 前端 */
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const WINDS = MJ.WINDS;
+  const CALL_WORDS = [['自摸', '自摸'], ['胡了', '胡'], ['加槓', '槓'], ['暗槓', '槓'], [' 槓 ', '槓'], [' 碰 ', '碰'], [' 吃 ', '吃'], ['流局', '流局']];
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* 無痕模式 */ } },
+  };
+
+  const S = {
+    mode: null,          // 'solo' | 'online'
+    ws: null, queue: [],
+    view: null, room: null, table: null,
+    selected: -1, selKey: '',
+    feed: [], logHand: -1, logCount: 0,
+    clockOffset: 0,
+    hideResult: false, resultHand: -1,
+    id: null,
+  };
+  // 玩家 ID 以分頁為單位（重新整理仍可接回原座位）
+  try { S.id = sessionStorage.getItem('mj_id'); } catch { /* ignore */ }
+  if (!S.id) S.id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try { sessionStorage.setItem('mj_id', S.id); } catch { /* ignore */ }
+
+  // ---------- 共用 ----------
+  function show(id) {
+    document.querySelectorAll('.screen').forEach((el) => el.classList.toggle('active', el.id === id));
+  }
+  let toastTimer;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+  function myName() {
+    const n = $('#nameInput').value.trim().slice(0, 12) || '玩家';
+    store.set('mj_name', n);
+    return n;
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function tileEl(t, cls) {
+    const d = document.createElement('div');
+    d.className = 'tile' + (cls ? ' ' + cls : '');
+    if (t == null || t < 0) { d.classList.add('back'); return d; }
+    if (t < 27) {
+      const s = (t / 9) | 0;
+      d.classList.add(['man', 'pin', 'sou'][s]);
+      d.innerHTML = `<span class="n">${MJ.NUMS[t % 9]}</span><span class="s">${MJ.SUITS[s]}</span>`;
+    } else if (t < 34) {
+      d.classList.add('honor', t >= 31 ? ['zhong', 'fa', 'bai'][t - 31] : 'wind');
+      d.innerHTML = `<span class="h">${t === 33 ? '' : MJ.HONORS[t - 27]}</span>`;
+    } else {
+      d.classList.add('flower');
+      d.innerHTML = `<span class="h">${MJ.FLOWERS[t - 34]}</span>`;
+    }
+    d.title = MJ.tileName(t);
+    return d;
+  }
+  function tilesHTML(tiles, cls) {
+    const wrap = document.createElement('div');
+    tiles.forEach((t) => wrap.appendChild(tileEl(t, cls)));
+    return wrap.innerHTML;
+  }
+  function meldEl(m, cls, mine) {
+    const d = document.createElement('div');
+    d.className = 'meld';
+    let tiles = m.tiles;
+    if (m.type === 'ankong') tiles = mine || tiles[0] < 0 ? [-1, tiles[1], tiles[2], -1] : tiles;
+    tiles.forEach((t) => d.appendChild(tileEl(t, cls)));
+    return d;
+  }
+
+  // ---------- 控制器 ----------
+  function act(a) {
+    if (S.mode === 'solo') {
+      const r = S.table.handleAction(0, a);
+      if (!r.ok) toast(r.error);
+    } else {
+      sendWS({ t: 'action', action: a });
+    }
+  }
+  function ready() {
+    if (S.mode === 'solo') S.table.ready(0);
+    else sendWS({ t: 'ready' });
+  }
+
+  function startSolo() {
+    const name = myName();
+    stopSolo();
+    S.mode = 'solo';
+    resetGameUI();
+    S.table = new MJTable({
+      players: [{ name }, { name: '阿福(電腦)', ai: true }, { name: '小美(電腦)', ai: true }, { name: '老王(電腦)', ai: true }],
+      aiDelay: 650,
+      dealer: 0,
+      onUpdate: () => {
+        if (S.mode !== 'solo' || !S.table) return;
+        onView(S.table.view(0));
+      },
+    });
+    show('game');
+    $('#chatForm').classList.add('hidden');
+    S.table.startHand();
+  }
+  function stopSolo() {
+    if (S.table) { S.table.destroy(); S.table = null; }
+  }
+  function resetGameUI() {
+    S.view = null; S.feed = []; S.logHand = -1; S.logCount = 0; S.selected = -1;
+    S.hideResult = false; S.resultHand = -1;
+    $('#result').classList.add('hidden');
+    $('#logPanel').classList.add('hidden');
+    $('#logList').innerHTML = '';
+  }
+
+  function exitGame() {
+    if (S.mode === 'solo') {
+      if (!confirm('確定要離開這場遊戲嗎？')) return;
+      stopSolo();
+      S.mode = null;
+      show('lobby');
+    } else if (S.mode === 'online') {
+      if (!confirm('確定要離開？離開後由電腦接手你的位置。')) return;
+      sendWS({ t: 'leave' });
+      S.mode = null; S.room = null;
+      show('lobby');
+    }
+  }
+
+  // ---------- 連線 ----------
+  function setConn(text) { $('#connStatus').textContent = text; }
+  let retry = 0;
+  function connect() {
+    if (S.ws && (S.ws.readyState === 0 || S.ws.readyState === 1)) return;
+    if (location.protocol === 'file:') { setConn('單機模式可直接遊玩；多人模式需要啟動伺服器'); return; }
+    let ws;
+    try {
+      ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    } catch {
+      setConn('無法連線伺服器（單機仍可玩）');
+      return;
+    }
+    S.ws = ws;
+    setConn('連線中…');
+    ws.onopen = () => {
+      retry = 0;
+      setConn('已連線伺服器 ✓');
+      ws.send(JSON.stringify({ t: 'hello', id: S.id, name: myName() }));
+      const q = S.queue; S.queue = [];
+      q.forEach((m) => ws.send(JSON.stringify(m)));
+    };
+    ws.onclose = () => {
+      setConn(retry > 2 ? '無法連線伺服器（單機仍可玩），重試中…' : '重新連線中…');
+      if (S.mode === 'online') toast('連線中斷，重新連線中…');
+      retry++;
+      setTimeout(connect, Math.min(1000 * retry, 8000));
+    };
+    ws.onmessage = (e) => {
+      let msg;
+      try { msg = JSON.parse(e.data); } catch { return; }
+      onMessage(msg);
+    };
+  }
+  function sendWS(msg) {
+    if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(msg));
+    else { S.queue.push(msg); connect(); }
+  }
+
+  function onMessage(msg) {
+    switch (msg.t) {
+      case 'lobby':
+        if (S.mode === 'online') { S.mode = null; S.room = null; show('lobby'); }
+        break;
+      case 'room':
+        if (S.mode === 'solo') return;
+        if (S.mode !== 'online') { S.mode = 'online'; resetGameUI(); }
+        S.room = msg;
+        history.replaceState(null, '', `?room=${msg.code}`);
+        if (!msg.started) { renderRoom(); show('room'); }
+        else { show('game'); $('#chatForm').classList.remove('hidden'); }
+        break;
+      case 'state':
+        if (S.mode !== 'online') return;
+        show('game');
+        onView(msg.view);
+        break;
+      case 'chat':
+        addFeed(`<span class="chat"><b>${esc(msg.name)}：</b>${esc(msg.text)}</span>`);
+        if ($('#logPanel').classList.contains('hidden')) toast(`${msg.name}：${msg.text}`);
+        break;
+      case 'error':
+        toast(msg.msg);
+        break;
+      default: break;
+    }
+  }
+
+  // ---------- 房間畫面 ----------
+  function renderRoom() {
+    const r = S.room;
+    $('#roomCode').textContent = r.code;
+    const ul = $('#memberList');
+    ul.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const m = r.members[i];
+      const li = document.createElement('li');
+      if (m) {
+        li.innerHTML = `<span>${i + 1}.</span><span>${esc(m.name)}</span>${m.connected ? '' : '<span class="off">（離線）</span>'}<span class="tag ${m.host ? 'host' : ''}">${m.host ? '房主' : '玩家'}</span>`;
+      } else {
+        li.className = 'empty';
+        li.innerHTML = `<span>${i + 1}.</span><span>空位（電腦補位）</span>`;
+      }
+      ul.appendChild(li);
+    }
+    $('#btnStart').classList.toggle('hidden', !r.isHost);
+    $('#waitHost').classList.toggle('hidden', !!r.isHost);
+  }
+
+  // ---------- 遊戲畫面 ----------
+  function onView(v) {
+    S.clockOffset = v.now ? v.now - Date.now() : 0;
+    // 新的紀錄
+    if (v.handNo !== S.logHand) { S.logHand = v.handNo; S.logCount = 0; addFeed(`<i>— 第 ${v.handNo} 局 —</i>`); }
+    const n = (v.logCount || 0) - S.logCount;
+    if (n > 0) {
+      const fresh = v.log.slice(-Math.min(n, v.log.length));
+      fresh.forEach((line) => {
+        addFeed(esc(line));
+        for (const [k, word] of CALL_WORDS) if (line.includes(k)) { bigCall(word); break; }
+      });
+      S.logCount = v.logCount;
+    }
+    if (v.handNo !== S.resultHand && v.phase !== 'end') S.hideResult = false;
+    S.view = v;
+    render();
+  }
+
+  function addFeed(html) {
+    S.feed.push(html);
+    if (S.feed.length > 150) S.feed.shift();
+    const list = $('#logList');
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    list.appendChild(div);
+    while (list.children.length > 150) list.removeChild(list.firstChild);
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function bigCall(word) {
+    const el = document.createElement('div');
+    el.className = 'big-call';
+    el.textContent = word;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 950);
+  }
+
+  function seatName(v, s) { return v.seats[s] ? v.seats[s].name : `玩家${s + 1}`; }
+
+  function render() {
+    const v = S.view;
+    if (!v || !v.players || !v.players.length) return;
+    const me = v.mySeat;
+    $('#roundInfo').innerHTML = `<b>${WINDS[v.roundWind]}風圈</b> · 第 ${v.handNo} 局 · 剩 <b>${v.wallLeft}</b> 張`;
+
+    for (let rel = 0; rel < 4; rel++) {
+      const seat = (me + rel) % 4;
+      renderSeat(v, rel, seat);
+      const river = document.querySelector(`.river[data-rel="${rel}"]`);
+      river.innerHTML = '';
+      const ds = v.players[seat].discards;
+      ds.forEach((t, i) => {
+        const isLast = v.lastDiscard && v.lastDiscard.seat === seat && i === ds.length - 1;
+        river.appendChild(tileEl(t, 'rv' + (isLast ? ' last' : '')));
+      });
+    }
+
+    // 中央資訊
+    const turnName = v.phase === 'play'
+      ? (v.pendingKind === 'claim' ? '等待吃碰胡…' : (v.turn === me ? '輪到你' : `${seatName(v, v.turn)} 出牌`))
+      : (v.phase === 'end' ? '本局結束' : '');
+    $('#centerInfo').innerHTML = `<div>剩餘</div><div class="big">${v.wallLeft}</div><div>${WINDS[v.roundWind]}風圈</div><div class="turn">${esc(turnName)}</div>`;
+
+    renderActions(v);
+    renderHand(v);
+    renderResult(v);
+  }
+
+  function renderSeat(v, rel, seat) {
+    const p = v.players[seat];
+    const info = v.seats[seat] || {};
+    const active = v.phase === 'play' && v.turn === seat && v.pendingKind === 'turn';
+    const score = v.scores[seat];
+    const pbox = `<div class="pbox ${active ? 'active' : ''}">
+      <span class="wind">${WINDS[p.wind]}</span>
+      ${v.dealer === seat ? `<span class="dealer">莊${v.lian ? v.lian : ''}</span>` : ''}
+      <span class="name">${esc(info.name || '')}${rel === 0 ? '（你）' : ''}</span>
+      <span class="score">${score >= 0 ? '+' : ''}${score}</span>
+      ${info.human && !info.connected ? '<span class="off">離線・電腦代打</span>' : ''}
+    </div>`;
+
+    if (rel === 0) {
+      const bar = document.querySelector('.me-bar');
+      bar.innerHTML = pbox;
+      if (p.melds.length) {
+        const ms = document.createElement('div'); ms.className = 'melds';
+        p.melds.forEach((m) => ms.appendChild(meldEl(m, 'sm', true)));
+        bar.appendChild(ms);
+      }
+      if (p.flowers.length) {
+        const fl = document.createElement('div'); fl.className = 'row flowers';
+        p.flowers.forEach((f) => fl.appendChild(tileEl(f, 'sm')));
+        bar.appendChild(fl);
+      }
+      return;
+    }
+
+    const el = document.querySelector(`.seat[data-rel="${rel}"]`);
+    el.innerHTML = pbox;
+    if (p.melds.length) {
+      const ms = document.createElement('div'); ms.className = 'melds';
+      p.melds.forEach((m) => ms.appendChild(meldEl(m, 'sm', false)));
+      el.appendChild(ms);
+    }
+    if (p.flowers.length) {
+      const fl = document.createElement('div'); fl.className = 'row flowers';
+      p.flowers.forEach((f) => fl.appendChild(tileEl(f, 'sm')));
+      el.appendChild(fl);
+    }
+    const hand = document.createElement('div');
+    if (p.hand) {
+      hand.className = 'row';
+      p.hand.forEach((t) => hand.appendChild(tileEl(t, 'sm')));
+    } else {
+      hand.className = 'backs';
+      for (let i = 0; i < p.handCount; i++) hand.appendChild(tileEl(-1));
+    }
+    el.appendChild(hand);
+  }
+
+  function renderHand(v) {
+    const me = v.mySeat;
+    const p = v.players[me];
+    const el = $('#hand');
+    el.innerHTML = '';
+    const opt = v.options;
+    const canPlay = !!(opt && opt.kind === 'turn' && v.phase === 'play');
+    const key = `${v.handNo}-${v.turn}-${p.hand.length}-${v.pendingKind}-${p.melds.length}`;
+    if (!canPlay || key !== S.selKey) S.selected = -1;
+    S.selKey = key;
+    el.classList.toggle('can-play', canPlay);
+    const tiles = p.hand || [];
+    tiles.forEach((t, i) => {
+      const isDrawn = p.hasDrawn && i === tiles.length - 1;
+      const te = tileEl(t, (isDrawn ? 'drawn' : '') + (i === S.selected ? ' sel' : ''));
+      te.addEventListener('click', () => {
+        if (!canPlay) return;
+        if (S.selected === i) {
+          S.selected = -1;
+          act({ type: 'discard', tile: t });
+        } else {
+          S.selected = i;
+          render();
+        }
+      });
+      el.appendChild(te);
+    });
+  }
+
+  function actBtn(cls, label, tiles, onClick) {
+    const b = document.createElement('button');
+    b.className = 'act ' + cls;
+    b.innerHTML = `<span>${label}</span>` + (tiles ? tilesHTML(tiles) : '');
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function renderActions(v) {
+    const el = $('#actions');
+    el.innerHTML = '';
+    const opt = v.options;
+    if (v.phase !== 'play') {
+      if (v.phase === 'end' && S.hideResult) showPeekBar();
+      return;
+    }
+    if (!opt) {
+      const hint = document.createElement('span');
+      hint.className = 'act-hint';
+      hint.textContent = v.pendingKind === 'claim' ? '等待其他玩家…' : `等待 ${seatName(v, v.turn)} 出牌…`;
+      el.appendChild(hint);
+      return;
+    }
+    if (opt.kind === 'turn') {
+      for (const a of opt.actions) {
+        if (a.type === 'tsumo') el.appendChild(actBtn('hu', '自摸', null, () => act(a)));
+        if (a.type === 'ankong') el.appendChild(actBtn('kong', '暗槓', [a.tile], () => act(a)));
+        if (a.type === 'addkong') el.appendChild(actBtn('kong', '加槓', [a.tile], () => act(a)));
+      }
+      const hint = document.createElement('span');
+      hint.className = 'act-hint';
+      hint.textContent = S.selected >= 0 ? '再點一次打出' : '點選一張牌打出';
+      el.appendChild(hint);
+    } else {
+      const t = opt.tile;
+      const hint = document.createElement('span');
+      hint.className = 'act-hint';
+      hint.innerHTML = `${esc(seatName(v, opt.from))} ${opt.rob ? '加槓' : '打出'} `;
+      hint.appendChild(tileEl(t, 'sm'));
+      el.appendChild(hint);
+      for (const a of opt.actions) {
+        if (a.type === 'hu') el.appendChild(actBtn('hu', '胡', null, () => act(a)));
+        if (a.type === 'pong') el.appendChild(actBtn('pong', '碰', null, () => act(a)));
+        if (a.type === 'kong') el.appendChild(actBtn('kong', '槓', null, () => act(a)));
+        if (a.type === 'chi') el.appendChild(actBtn('chi', '吃', [a.tiles[0], t, a.tiles[1]].sort((x, y) => x - y), () => act(a)));
+      }
+      el.appendChild(actBtn('pass', '過', null, () => act({ type: 'pass' })));
+    }
+    if (v.deadline) {
+      const cd = document.createElement('span');
+      cd.className = 'countdown';
+      cd.id = 'countdown';
+      el.appendChild(cd);
+      tickCountdown();
+    }
+  }
+
+  function tickCountdown() {
+    const cd = $('#countdown');
+    if (!cd || !S.view || !S.view.deadline) return;
+    const left = Math.max(0, Math.ceil((S.view.deadline - (Date.now() + S.clockOffset)) / 1000));
+    cd.textContent = `⏱ ${left}`;
+  }
+  setInterval(tickCountdown, 250);
+
+  function renderResult(v) {
+    const box = $('#result');
+    if (v.phase !== 'end' || !v.result || S.hideResult) { box.classList.add('hidden'); return; }
+    S.resultHand = v.handNo;
+    const r = v.result;
+    let html = '<div class="modal-card">';
+    if (r.type === 'draw') {
+      html += '<h2>流局</h2><p class="sub">牌摸完了，沒有人胡牌。莊家連莊。</p>';
+    } else {
+      const w = v.players[r.winner];
+      html += `<h2>${esc(seatName(v, r.winner))} ${r.selfDraw ? '自摸！' : '胡牌！'}</h2>`;
+      html += `<p class="sub">${r.selfDraw ? '三家各付' : `${esc(seatName(v, r.from))} ${r.robKong ? '被搶槓' : '放槍'}`}</p>`;
+      // 胡牌手牌
+      const hand = document.createElement('div');
+      hand.className = 'win-hand';
+      w.melds.forEach((m) => hand.appendChild(meldEl(m, '', false)));
+      const row = document.createElement('div'); row.className = 'row';
+      let marked = false;
+      const tiles = w.hand.slice();
+      // 把胡的那張放到最後
+      const wi = tiles.lastIndexOf(r.winTile);
+      if (wi >= 0) { tiles.splice(wi, 1); tiles.push(r.winTile); }
+      tiles.forEach((t, i) => {
+        const isWin = !marked && i === tiles.length - 1 && t === r.winTile;
+        if (isWin) marked = true;
+        row.appendChild(tileEl(t, isWin ? 'win' : ''));
+      });
+      hand.appendChild(row);
+      if (w.flowers.length) {
+        const fl = document.createElement('div'); fl.className = 'row';
+        w.flowers.forEach((f) => fl.appendChild(tileEl(f, 'sm')));
+        hand.appendChild(fl);
+      }
+      html += hand.outerHTML;
+      html += '<div class="tai-list">';
+      r.items.forEach(([n, t]) => { html += `<span>${esc(n)} <b>${t}</b></span>`; });
+      if (!r.items.length) html += '<span>無台（屁胡）</span>';
+      html += `<span>共 <b>${r.tai}</b> 台</span></div>`;
+      html += '<p class="sub">';
+      html += r.payments.map((p) => {
+        const ex = p.extra.map((e) => `${e[0]}+${e[1]}`).join('、');
+        return `${esc(seatName(v, p.seat))} 付 ${p.amount}（${p.tai} 台${ex ? '，含' + ex : ''}）`;
+      }).join('<br>');
+      html += '</p>';
+    }
+    html += '<table class="score-table">';
+    for (let s = 0; s < 4; s++) {
+      const d = r.delta[s];
+      html += `<tr><td>${esc(seatName(v, s))}${s === v.mySeat ? '（你）' : ''}</td>
+        <td class="${d > 0 ? 'plus' : d < 0 ? 'minus' : ''}">${d > 0 ? '+' : ''}${d}</td>
+        <td>總分 ${v.scores[s]}</td></tr>`;
+    }
+    html += '</table><div class="modal-actions">';
+    const meReady = v.seats[v.mySeat].ready;
+    html += `<button class="btn primary big" id="btnNext" ${meReady ? 'disabled' : ''}>${meReady ? '已準備，等待其他玩家…' : '下一局'}</button>`;
+    const waiting = v.seats.filter((s) => !s.ai && !s.ready).map((s) => s.name);
+    if (meReady && waiting.length) html += `<p class="hint">等待：${waiting.map(esc).join('、')}</p>`;
+    html += '<button class="btn ghost small" id="btnPeek">查看牌桌</button></div></div>';
+    box.innerHTML = html;
+    box.classList.remove('hidden');
+    $('#btnNext').onclick = () => ready();
+    $('#btnPeek').onclick = () => { S.hideResult = true; render(); showPeekBar(); };
+  }
+
+  function showPeekBar() {
+    const el = $('#actions');
+    el.innerHTML = '';
+    el.appendChild(actBtn('pong', '回到結算', null, () => { S.hideResult = false; render(); }));
+  }
+
+  // ---------- 事件 ----------
+  $('#nameInput').value = store.get('mj_name') || '';
+  const params = new URLSearchParams(location.search);
+  if (params.get('room')) $('#codeInput').value = params.get('room').toUpperCase().slice(0, 4);
+
+  $('#btnSolo').onclick = startSolo;
+  $('#btnCreate').onclick = () => { sendWS({ t: 'create', name: myName() }); };
+  $('#btnJoin').onclick = () => {
+    const code = $('#codeInput').value.trim().toUpperCase();
+    if (code.length !== 4) return toast('請輸入 4 碼房號');
+    sendWS({ t: 'join', code, name: myName() });
+  };
+  $('#codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnJoin').click(); });
+  $('#btnStart').onclick = () => sendWS({ t: 'start' });
+  $('#btnLeaveRoom').onclick = () => {
+    sendWS({ t: 'leave' });
+    S.mode = null; S.room = null;
+    history.replaceState(null, '', location.pathname);
+    show('lobby');
+  };
+  $('#btnCopy').onclick = async () => {
+    const link = `${location.origin}${location.pathname}?room=${S.room.code}`;
+    try { await navigator.clipboard.writeText(link); toast('已複製邀請連結，傳給朋友吧！'); }
+    catch { prompt('複製這個連結傳給朋友：', link); }
+  };
+  $('#btnExit').onclick = exitGame;
+  $('#btnLog').onclick = () => {
+    const p = $('#logPanel');
+    p.classList.toggle('hidden');
+    $('#logList').scrollTop = 1e9;
+  };
+  $('#chatForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('#chatInput').value.trim();
+    if (!text) return;
+    sendWS({ t: 'chat', text });
+    $('#chatInput').value = '';
+  });
+
+  connect();
+})();

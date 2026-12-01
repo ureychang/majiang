@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c3b2e">
+  <title>台灣麻將 Online</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 大廳 -->
+  <section id="lobby" class="screen active">
+    <div class="lobby-card">
+      <div class="logo"><span class="logo-tile">中</span><span class="logo-tile fa">發</span><span class="logo-tile bai"></span></div>
+      <h1>台灣麻將 Online</h1>
+      <p class="sub">十六張・單機對電腦・線上揪團</p>
+      <label class="field">
+        <span>你的暱稱</span>
+        <input id="nameInput" maxlength="12" placeholder="輸入暱稱" autocomplete="nickname">
+      </label>
+      <button id="btnSolo" class="btn primary big">🤖 單機遊戲（對電腦）</button>
+      <div class="divider"><span>線上多人</span></div>
+      <button id="btnCreate" class="btn big">建立房間</button>
+      <div class="join-row">
+        <input id="codeInput" maxlength="4" placeholder="房號" autocapitalize="characters" autocomplete="off">
+        <button id="btnJoin" class="btn">加入房間</button>
+      </div>
+      <p id="connStatus" class="conn"></p>
+      <details class="rules">
+        <summary>規則說明</summary>
+        <ul>
+          <li>台灣十六張麻將，144 張（含 8 張花牌），胡牌為 5 組＋1 對。</li>
+          <li>可吃（上家）、碰、明槓、暗槓、加槓，花牌自動補花。</li>
+          <li>剩 16 張牌未胡即流局，流局或莊家胡牌則連莊。</li>
+          <li>計分：底 50、每台 20。自摸三家付，放槍一家付。</li>
+          <li>台數：莊家、連莊、門清、自摸、風牌、三元牌、花牌、平胡、碰碰胡、混一色、清一色、字一色、大小三元、大小四喜、暗刻、獨聽、全求人、海底、槓上開花、搶槓等。</li>
+          <li>多人模式空位由電腦補上；斷線時電腦代打，重新連線可接回。</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- 等待房間 -->
+  <section id="room" class="screen">
+    <div class="lobby-card">
+      <p class="sub">房號</p>
+      <div id="roomCode" class="room-code">----</div>
+      <button id="btnCopy" class="btn small">📋 複製邀請連結</button>
+      <ul id="memberList" class="members"></ul>
+      <p class="hint">未滿 4 人時，空位由電腦補上</p>
+      <button id="btnStart" class="btn primary big">開始遊戲</button>
+      <p id="waitHost" class="hint">等待房主開始遊戲…</p>
+      <button id="btnLeaveRoom" class="btn ghost">離開房間</button>
+    </div>
+  </section>
+
+  <!-- 牌桌 -->
+  <section id="game" class="screen">
+    <header class="topbar">
+      <button id="btnExit" class="btn ghost small">← 離開</button>
+      <div id="roundInfo" class="round-info"></div>
+      <button id="btnLog" class="btn ghost small">紀錄</button>
+    </header>
+    <div class="table">
+      <div class="seat seat-top" data-rel="2"></div>
+      <div class="seat seat-left" data-rel="3"></div>
+      <div class="center">
+        <div class="river river-top" data-rel="2"></div>
+        <div class="river river-left" data-rel="3"></div>
+        <div class="center-info" id="centerInfo"></div>
+        <div class="river river-right" data-rel="1"></div>
+        <div class="river river-bottom" data-rel="0"></div>
+      </div>
+      <div class="seat seat-right" data-rel="1"></div>
+      <div class="seat seat-bottom" data-rel="0">
+        <div class="me-bar"></div>
+        <div class="actions" id="actions"></div>
+        <div class="hand" id="hand"></div>
+      </div>
+    </div>
+    <aside id="logPanel" class="log-panel hidden">
+      <div class="log-list" id="logList"></div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" maxlength="80" placeholder="聊天…" autocomplete="off">
+        <button class="btn small">送出</button>
+      </form>
+    </aside>
+    <div id="result" class="modal hidden"></div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/shared/mahjong.js"></script>
+  <script src="/shared/table.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
