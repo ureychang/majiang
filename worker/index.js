@@ -7,8 +7,6 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const roomStub = (env, code) => env.ROOMS.get(env.ROOMS.idFromName(code));
 const statsStub = (env) => env.STATS.get(env.STATS.idFromName('global'));
-// 開房頻率限制：記在這個 Worker 實例的記憶體裡（每個實例各自計算，盡量擋住大量開房）
-const createLimit = new RateLimiter({ minGap: 2000, perHour: 60 });
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export default {
@@ -19,7 +17,9 @@ export default {
 
     if (url.pathname === '/api/create') {
       if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
-      if (!createLimit.allow(request.headers.get('CF-Connecting-IP') || '?')) return json({ error: '開房太頻繁，請稍後再試' }, 429);
+      // 開房頻率限制記在 StatsDO（全站只有一個實例，計數才準）
+      const lim = await statsStub(env).fetch('https://stats/create-allow', { method: 'POST', headers: { 'x-solo-ip': request.headers.get('CF-Connecting-IP') || '?' } });
+      if (!lim.ok) return json({ error: '開房太頻繁，請稍後再試' }, 429);
       for (let i = 0; i < 10; i++) {
         const code = newCode();
         const r = await roomStub(env, code).fetch(`https://room/init?code=${code}`, { method: 'POST' });
@@ -137,6 +137,10 @@ export class StatsDO {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === '/create-allow' && request.method === 'POST') {
+      if (!this.createLimit) this.createLimit = new RateLimiter({ minGap: 2000, perHour: 60 });
+      return this.createLimit.allow(request.headers.get('x-solo-ip') || '?') ? json({ ok: true }) : json({ ok: false }, 429);
+    }
     if (url.pathname === '/record' && request.method === 'POST') {
       const b = await request.json().catch(() => null);
       // 再檢查一次（資料可能來自前端）
