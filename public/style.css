@@ -1754,7 +1754,7 @@ body.tall .round-btn.btn-settings-img { width: 66px; height: 66px; margin: -3px 
   100% { border-color: #fff; box-shadow: 0 4px 0 #e2b98d, 0 6px 14px rgba(74,38,20,.22); }
 }
 .fx-callout {
-  position: absolute; width: 96px; height: auto; pointer-events: none; z-index: 2;
+  position: absolute; width: 130px; height: auto; pointer-events: none; z-index: 2;
   filter: drop-shadow(0 4px 6px rgba(0,0,0,.35));
   animation: callout-pop 1.4s cubic-bezier(.3,1.6,.5,1) both;
 }
@@ -1766,8 +1766,8 @@ body.tall .round-btn.btn-settings-img { width: 66px; height: 66px; margin: -3px 
   100% { opacity: 0; transform: translate(-50%, -75%); }
 }
 
-body.wide .fx-callout { width: 170px; }
-body.wide.tall .fx-callout { width: 150px; }
+body.wide .fx-callout { width: 230px; }
+body.wide.tall .fx-callout { width: 200px; }
 
 /* ── 槓：紫色閃電劈到貓咪身後 ── */
 .pfx .fx-bolt { position: absolute; left: 50%; top: -45%; width: 30%; height: 118%; transform: translateX(-50%); animation: bolt-strike 1.2s linear both; animation-delay: var(--rxd, 0ms); }
