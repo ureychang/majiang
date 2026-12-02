@@ -1903,13 +1903,30 @@
       <div class="pcat">${rx.back ? `<span class="pfx pfx-back">${rx.back}</span>` : ''}${seatCat(info.avatar, rx.kind)}${rx.orbit ? `<span class="porbit">${rx.orbit}</span>` : ''}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
       ${rx.front ? `<div class="pcat pcat-front"><span class="pfx">${rx.front}</span></div>` : ''}
       <div class="pplate">
-        <div class="pname">${esc(info.name || '')}${rel === 0 ? '<span class="you">你</span>' : ''}</div>
+        <div class="pname">${nameHtml(info.name)}${rel === 0 ? '<span class="you">你</span>' : ''}</div>
         <div class="pscore"><i class="coin"></i>${score > 0 ? '+' : ''}${score}</div>
         ${info.human && !info.connected ? '<div class="off">離線・電腦代打</div>' : ''}
         <span class="wind w${p.wind}">${WINDS[p.wind]}</span><img class="wimg" src="/img/ui/wind-${p.wind}.webp" alt="${WINDS[p.wind]}">
         ${v.dealer === seat ? `<span class="dealer">莊${v.lian ? v.lian : ''}</span>` : ''}
       </div>
     </div>`;
+    fitName(document.querySelector(`.seat[data-rel="${rel}"] .pname`));
+  }
+  // 名牌上的名字：結尾的「(電腦)」改成小標籤
+  function nameHtml(name) {
+    const n = String(name || '');
+    return n.endsWith('(電腦)') ? `${esc(n.slice(0, -4))}<span class="ai-tag">電腦</span>` : esc(n);
+  }
+  // 名字太長放不下時把字縮小（最小到原本的 6 成），還是放不下才出現「…」
+  function fitName(el) {
+    if (!el) return;
+    el.style.fontSize = ''; el.style.maxWidth = '';
+    const w = el.clientWidth;
+    if (!w || el.scrollWidth <= w + 1) return;
+    if (getComputedStyle(el).maxWidth !== 'none') el.style.maxWidth = `${w}px`;
+    const base = parseFloat(getComputedStyle(el).fontSize);
+    let fs = base;
+    while (el.scrollWidth > el.clientWidth + 1 && fs > base * 0.6) { fs -= 0.5; el.style.fontSize = `${fs}px`; }
   }
   function renderSeat(v, rel, seat) {
     const p = v.players[seat];

@@ -349,6 +349,7 @@ input, button { font: inherit; }
 }
 .pcard.active .pplate { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(247,197,72,.5), 0 0 22px rgba(247,197,72,.8); }
 .pname { font-weight: 900; color: var(--brown-dark); font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 9em; }
+.pname .ai-tag { margin-left: .2em; font-size: .6em; font-weight: 800; background: #9aa6b8; color: #fff; border-radius: 99px; padding: .08em .45em; vertical-align: .18em; }
 .pname .you { margin-left: 4px; font-size: .68rem; background: var(--pink); color: #fff; border-radius: 99px; padding: 1px 6px; vertical-align: 2px; }
 .pscore {
   display: inline-flex; align-items: center; gap: 5px;
