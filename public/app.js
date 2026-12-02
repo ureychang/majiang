@@ -56,8 +56,9 @@
   const catSrc = (a) => `/img/cats/${AVATARS.includes(a) ? a : 'c01'}.webp`;
   const catImg = (a, cls) => `<img class="${cls || 'avatar'}" src="${catSrc(a)}" alt="">`;
   // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
-  const EXPR = { happy: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'] };
-  const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'happy', love: 'happy' };
+  const EXPR = { happy: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], angry: ['c24'] };
+  // 放槍（shock）、自己打出的牌被吃碰槓（mad）時播生氣動畫
+  const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'happy', love: 'happy', shock: 'angry', mad: 'angry' };
   const seatCat = (a, kind) => {
     const ex = EXPR_OF[kind];
     if (ex && EXPR[ex].includes(a)) return `<i class="pcat-img pcat-spr spr-${kind}" style="background-image:url(/img/cats/${ex}/${a}.webp)"></i>`;
@@ -991,6 +992,8 @@
           const m = v.players[seat].melds[n - 1];
           const kind = m.type === 'chi' ? 'chi' : m.type === 'pong' ? 'pong' : 'kong';
           setTimeout(() => { react(seat, kind, 1300); spawnCallout(seat, kind); }, 0);
+          // 被吃碰槓的那一家（打出那張牌的人）氣噗噗
+          if (m.from != null && m.from !== seat) setTimeout(() => react(m.from, 'mad', 1500), 150);
         }
       });
     }
@@ -1094,6 +1097,7 @@
     star: `<svg viewBox="0 0 40 40"><path d="M20 2c2 12 6 16 18 18-12 2-16 6-18 18-2-12-6-16-18-18C14 18 18 14 20 2Z" fill="#ffe36a" stroke="#c98a12" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
     impact: `<svg viewBox="0 0 60 60"><path d="M30 2l6 16 16-8-6 16 14 6-15 6 8 15-16-5-2 17-7-15-12 11 2-17-17 2 12-12L2 26l17-3-6-16 15 9Z" fill="#ffd24a" stroke="#d2412f" stroke-width="3.5" stroke-linejoin="round"/><path d="M30 18v16" stroke="#d2412f" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="42" r="3.5" fill="#d2412f"/></svg>`,
     bang: `<svg viewBox="0 0 30 56"><rect x="7" y="3" width="16" height="34" rx="8" fill="#ff5a5a" stroke="${OUT}" stroke-width="3.5"/><circle cx="15" cy="47" r="7" fill="#ff5a5a" stroke="${OUT}" stroke-width="3.5"/></svg>`,
+    anger: `<svg viewBox="0 0 60 60"><g fill="none" stroke="#e0302a" stroke-width="7" stroke-linecap="round"><path d="M22 6c0 10 2 14-14 16"/><path d="M38 6c0 10-2 14 14 16"/><path d="M22 54c0-10 2-14-14-16"/><path d="M38 54c0-10-2-14 14-16"/></g></svg>`,
     gloom: `<svg viewBox="0 0 60 40"><path d="M10 4v26M24 2v32M38 4v26M52 2v22" stroke="#6f8fb8" stroke-width="4" stroke-linecap="round" opacity=".85"/></svg>`,
     alarm: `<svg viewBox="0 0 64 64"><path d="M10 18a9 9 0 0 1 14-10M54 18a9 9 0 0 0-14-10" fill="#ffd24a" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="36" r="22" fill="#ff6b6b" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="36" r="15" fill="#fff8ee" stroke="${OUT}" stroke-width="3"/><path d="M32 36V25M32 36l8 5" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/><path d="M18 58l5-6M46 58l-5-6" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/></svg>`,
     cloud: `<svg viewBox="0 0 70 50"><path d="M18 42a12 12 0 0 1-1-24 15 15 0 0 1 29-5 11 11 0 0 1 12 12 9 9 0 0 1-2 17Z" fill="#d7dde4" stroke="#6d7782" stroke-width="4" stroke-linejoin="round"/><path d="M29 24l10 10M39 24 29 34" stroke="#6d7782" stroke-width="4" stroke-linecap="round"/></svg>`,
@@ -1111,6 +1115,7 @@
     pong: spr('excl-yellow', 'fx-top', .15),
     kong: '',
     shock: spr('excl-red', 'fx-top') + spr('drops', 'fx-sweat', .3),
+    mad: fxi('fx-anger', SVG.anger),
     slump: fxi('fx-gloom', SVG.gloom) + spr('drops', 'fx-sweat', .2),
     sleep: fxi('fx-z z1', SVG.z) + fxi('fx-z z2', SVG.z, .8) + fxi('fx-z z3', SVG.z, 1.6),
     tenpai: '<b class="tenpai-bubble">聽</b><i class="fx-ring"></i>',
