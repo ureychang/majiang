@@ -381,9 +381,26 @@
   function stopSolo() {
     if (S.table) { S.table.destroy(); S.table = null; }
   }
+  // 牌局特效的延遲動作都經過 later()：離開牌局時一次取消，不會在大廳或下一場冒出上一場的特效
+  S.fxTimers = new Set();
+  function later(fn, ms) {
+    const id = setTimeout(() => { S.fxTimers.delete(id); fn(); }, ms);
+    S.fxTimers.add(id);
+    return id;
+  }
+  function clearFx() {
+    for (const id of S.fxTimers) clearTimeout(id);
+    S.fxTimers.clear();
+    PFX.parts = [];
+    S.react = {};
+    const layer = document.getElementById('fxLayer');
+    if (layer) layer.innerHTML = '';
+    document.querySelectorAll('.fx-time-ring, .fx-time-tag, .fx-bulb').forEach((e) => e.remove());
+  }
   function resetGameUI() {
+    clearFx();
     S.view = null; S.feed = []; S.logHand = -1; S.logCount = 0; S.selected = -1; S.recent = null;
-    S.hideResult = false; S.resultHand = -1;
+    S.hideResult = false; S.resultHand = -1; S.resultKey = null;
     // 每張新牌桌的 handNo 都從 1 重算：上一場留下的局號記錄要清掉，不然擲骰動畫、手牌排序、紙花會被當成已經做過
     S.diceHand = undefined; S.myOrder = null; S.myOrderHand = undefined; S.confettiKey = null; S.huKey = null;
     S.suggest = null; S.prevDealer = undefined; S.slamKey = undefined;
@@ -396,7 +413,8 @@
     if (S.mode === 'solo') {
       if (!confirm('確定要離開這場遊戲嗎？')) return;
       stopSolo();
-      S.mode = null;
+      S.mode = null; S.view = null;
+      clearFx();
       show('lobby');
     } else if (S.mode === 'online') {
       if (!confirm('確定要離開？離開後由電腦接手你的位置。')) return;
@@ -443,7 +461,8 @@
     closeSocket();
     S.roomCode = null;
     ss.del('mj_room');
-    S.mode = null; S.room = null;
+    S.mode = null; S.room = null; S.view = null;
+    clearFx();
     setConn('');
     history.replaceState(null, '', location.pathname);
     show('lobby');
@@ -564,7 +583,7 @@
 
   // ---------- 角色選擇 ----------
   function renderAvatarPicker() {
-    $('#avatarGrid').innerHTML = AVATARS.map((a) => `<button data-av="${a}" class="${a === S.avatar ? 'on' : ''}"><img src="${catSrc(a)}" alt="" loading="lazy"></button>`).join('');
+    $('#avatarGrid').innerHTML = AVATARS.map((a) => `<button data-av="${a}" class="${a === S.avatar ? 'on' : ''}" aria-label="貓咪 ${Number(a.slice(1))}" aria-pressed="${a === S.avatar}"><img src="${catSrc(a)}" alt="" loading="lazy"></button>`).join('');
     $('#meCat').src = catSrc(S.avatar);
   }
   $('#avatarGrid').addEventListener('click', (e) => {
@@ -657,8 +676,12 @@
     $('#spName').textContent = name;
     for (const b of document.querySelectorAll('.sp-tab')) b.classList.toggle('on', b.dataset.tab === S.spTab);
     $('#spList').innerHTML = '<p class="sp-empty">讀取中…</p>';
+    // 快速切換分頁時，較慢回來的舊請求不能蓋掉新分頁的內容
+    const req = S.meReq = (S.meReq || 0) + 1;
+    const tab = S.spTab;
     let d;
-    try { d = await getJSON(`/api/player?name=${encodeURIComponent(name)}`); } catch { $('#spList').innerHTML = '<p class="sp-empty">讀取失敗，請稍後再試</p>'; return; }
+    try { d = await getJSON(`/api/player?name=${encodeURIComponent(name)}`); } catch { if (req === S.meReq) $('#spList').innerHTML = '<p class="sp-empty">讀取失敗，請稍後再試</p>'; return; }
+    if (req !== S.meReq || tab !== S.spTab) return;
     const sum = { hands: 0, wins: 0, tsumo: 0, dealin: 0, points: 0, best_tai: 0 };
     for (const m of d.modes) {
       for (const k of ['hands', 'wins', 'tsumo', 'dealin', 'points']) sum[k] += m[k];
@@ -940,7 +963,7 @@
     const targets = targetSeats.map(plateOf);
     const rxKind = { paw: 'flinch', fish: 'yum', can: 'yum', heart: 'love', yarn: 'play' }[id] || 'flinch';
     const rxMs = rxKind === 'play' ? 2100 : 1500;
-    targetSeats.forEach((seat, i) => setTimeout(() => react(seat, rxKind, rxMs), 900 + i * 120));
+    targetSeats.forEach((seat, i) => later(() => react(seat, rxKind, rxMs), 900 + i * 120));
     targets.forEach((b, i) => {
       const img = flyer(`/img/shop/${id}.webp`, '', size);
       const h = -Math.max(80, Math.abs(b.x - a.x) * .35);
@@ -1031,7 +1054,7 @@
   function fireworks() {
     const W = innerWidth, H = innerHeight;
     for (let i = 0; i < 7; i++) {
-      setTimeout(() => {
+      later(() => {
         const tx = W * (.15 + Math.random() * .7), ty = H * (.12 + Math.random() * .35);
         const sx = tx + (Math.random() - .5) * 120;
         const vy = -Math.sqrt(2 * .12 * (H - ty));
@@ -1044,7 +1067,7 @@
     const key = `${S.mode}-${v.handNo}-${v.result.winner}`;
     if (S.confettiKey === key) return;
     S.confettiKey = key;
-    setTimeout(() => {
+    later(() => {
       const a = plateOf(v.result.winner);
       if (a) confetti(a.x, a.y, 120);
       confetti(innerWidth / 2, innerHeight * .25, 80);
@@ -1053,8 +1076,14 @@
 
   // 每局結束：發金幣；自己胡牌且持有煙火時自動施放
   function onHandEndRewards(v) {
-    if (S.coinHand === `${S.mode}-${v.handNo}-${v.seats.map((x) => x.name).join()}`) return;
-    S.coinHand = `${S.mode}-${v.handNo}-${v.seats.map((x) => x.name).join()}`;
+    // 好友對戰重新整理（F5）後 S 會清空：已領過的局號另存 sessionStorage，避免同一局再領一次金幣、再放一次煙火
+    const key = `${S.mode}-${S.mode === 'online' ? S.roomCode : ''}-${v.handNo}-${v.seats.map((x) => x.name).join()}`;
+    if (S.coinHand === key) return;
+    S.coinHand = key;
+    if (S.mode === 'online') {
+      if (ss.get('mj-coin-hand') === key) return;
+      ss.set('mj-coin-hand', key);
+    }
     const r = v.result;
     const win = r && r.type === 'win' && r.winner === v.mySeat;
     const gain = COIN_PER_HAND + (win ? COIN_PER_WIN : 0);
@@ -1089,9 +1118,9 @@
         if (n > S.prevMelds[seat]) {
           const m = v.players[seat].melds[n - 1];
           const kind = m.type === 'chi' ? 'chi' : m.type === 'pong' ? 'pong' : 'kong';
-          setTimeout(() => { react(seat, kind, 1300); spawnCallout(seat, kind); }, 0);
+          later(() => { react(seat, kind, 1300); spawnCallout(seat, kind); }, 0);
           // 被吃碰槓的那一家（打出那張牌的人）氣噗噗
-          if (m.from != null && m.from !== seat) setTimeout(() => react(m.from, 'mad', 1400), 150);
+          if (m.from != null && m.from !== seat) later(() => react(m.from, 'mad', 1400), 150);
         }
       });
     }
@@ -1100,17 +1129,17 @@
     // 胡牌：贏家那一側的桌面跳出「胡」字卡（每局一次）
     if (v.phase === 'end' && v.result && v.result.type !== 'draw') {
       const wk = `${v.handNo}-${v.scores.join()}`;
-      if (S.huKey !== wk) { S.huKey = wk; setTimeout(() => spawnCallout(v.result.winner, 'hu'), 0); }
+      if (S.huKey !== wk) { S.huKey = wk; later(() => spawnCallout(v.result.winner, 'hu'), 0); }
     }
     if (v.phase === 'play' && v.handNo !== S.diceHand) {
       const fresh = S.diceHand !== undefined || v.players.every((p) => !p.discards.length);
       S.diceHand = v.handNo;
-      if (fresh) setTimeout(() => handIntro(v), 60);
+      if (fresh) later(() => handIntro(v), 60);
       else S.prevDealer = v.dealer;
     }
     if (v.lastDiscard) {
       const dk = `${v.handNo}-${v.lastDiscard.seat}-${v.players[v.lastDiscard.seat].discards.length}`;
-      if (S.slamKey !== undefined && dk !== S.slamKey) setTimeout(() => pawSlam(v.lastDiscard.seat), 0);
+      if (S.slamKey !== undefined && dk !== S.slamKey) later(() => pawSlam(v.lastDiscard.seat), 0);
       S.slamKey = dk;
     } else if (S.slamKey === undefined) S.slamKey = '';
     // 記住最近一張打出的牌（摸牌後引擎會清掉，但畫面要繼續顯示到下一張打出）
@@ -1313,8 +1342,8 @@
     S.prevDealer = v.dealer;
     const nameOf = (seat) => (v.seats[seat] && v.seats[seat].name) || '';
     if (v.handNo === 1 || prev == null) pickDealer(v, nameOf);
-    else if (prev !== v.dealer) setTimeout(() => { seatFlash(v, v.dealer, 'pick-final', 1600); fxBanner(`換莊！${nameOf(v.dealer)} 坐莊`); }, 1100);
-    else if (v.lian) setTimeout(() => { seatFlash(v, v.dealer, 'pick-final', 1600); fxBanner(`${nameOf(v.dealer)} 連莊 ×${v.lian}`); }, 1100);
+    else if (prev !== v.dealer) later(() => { seatFlash(v, v.dealer, 'pick-final', 1600); fxBanner(`換莊！${nameOf(v.dealer)} 坐莊`); }, 1100);
+    else if (v.lian) later(() => { seatFlash(v, v.dealer, 'pick-final', 1600); fxBanner(`${nameOf(v.dealer)} 連莊 ×${v.lian}`); }, 1100);
   }
   function pickDealer(v, nameOf) {
     const roller = 0;
@@ -1327,16 +1356,16 @@
     const sum = sums[h % sums.length];
     const a = Math.max(1, sum - 6), b = Math.min(6, sum - 1);
     const x = a + ((h >> 4) % (b - a + 1)), y = sum - x;
-    setTimeout(() => fxLabel(`🎲 ${x} ＋ ${y} ＝ ${sum} 點`, 2600), 1000);
+    later(() => fxLabel(`🎲 ${x} ＋ ${y} ＝ ${sum} 點`, 2600), 1000);
     const step = 170, t0 = 1700;
     for (let k = 0; k < sum; k++) {
-      setTimeout(() => {
+      later(() => {
         const seat = (roller + k) % 4;
         seatFlash(v, seat, 'pick', step + 40);
         seatCount(v, seat, k + 1, step + 120);
       }, t0 + k * step);
     }
-    setTimeout(() => { seatFlash(v, v.dealer, 'pick-final', 1800); fxBanner(`${nameOf(v.dealer)} 坐莊！`); }, t0 + sum * step + 120);
+    later(() => { seatFlash(v, v.dealer, 'pick-final', 1800); fxBanner(`${nameOf(v.dealer)} 坐莊！`); }, t0 + sum * step + 120);
   }
   function seatEl(v, seat) { return document.querySelector(`.seat[data-rel="${(seat - v.mySeat + 4) % 4}"]`); }
   function seatFlash(v, seat, cls, ms) {
@@ -1426,8 +1455,8 @@
   function react(seat, kind, ms) {
     const start = performance.now();
     S.react[seat] = { kind, start, until: start + ms };
-    if (S.view) render();
-    setTimeout(() => { if (S.react[seat] && performance.now() >= S.react[seat].until) { delete S.react[seat]; if (S.view) render(); } }, ms + 30);
+    refreshSeatCard(seat);
+    later(() => { if (S.react[seat] && performance.now() >= S.react[seat].until) { delete S.react[seat]; refreshSeatCard(seat); } }, ms + 30);
   }
   function reactionOf(v, seat, info) {
     const now = performance.now();
@@ -1461,7 +1490,15 @@
     return MJ.waitsOf(MJ.countsOf(h.filter((t) => t < 34))).length > 0;
   }
 
-  function renderSeat(v, rel, seat) {
+  // 表情反應只換那一家的名牌卡，不必整個牌桌重畫
+  function refreshSeatCard(seat) {
+    const v = S.view;
+    if (!v || !v.players || !v.players[seat]) return;
+    const rel = (seat - v.mySeat + 4) % 4;
+    renderSeatCard(v, rel, seat);
+    if (S.mode === 'online') MJVideo.place(rel, seat);
+  }
+  function renderSeatCard(v, rel, seat) {
     const p = v.players[seat];
     const info = v.seats[seat] || {};
     const active = v.phase === 'play' && v.turn === seat && v.pendingKind === 'turn';
@@ -1478,6 +1515,10 @@
         ${v.dealer === seat ? `<span class="dealer">莊${v.lian ? v.lian : ''}</span>` : ''}
       </div>
     </div>`;
+  }
+  function renderSeat(v, rel, seat) {
+    const p = v.players[seat];
+    renderSeatCard(v, rel, seat);
 
     const el = rel === 0 ? document.querySelector('.me-bar') : document.querySelector(`.opp[data-rel="${rel}"]`);
     el.innerHTML = '';
@@ -1570,6 +1611,23 @@
         const b = document.createElement('i'); b.className = 'sug-b'; b.textContent = '建議'; te.appendChild(b);
       }
       te.dataset.t = t;
+      // 鍵盤與讀屏：輪到出牌時每張牌都能 Tab 到；Enter／空白鍵選牌，再按一次打出；左右方向鍵換牌
+      te.setAttribute('role', 'button');
+      te.setAttribute('aria-label', `${tname(t)}${i === S.selected ? '（已選，再按一次打出）' : ''}`);
+      if (canPlay) {
+        te.tabIndex = 0;
+        if (S.kbFocus === i) setTimeout(() => { if (te.isConnected) te.focus(); }, 0);
+      } else te.setAttribute('aria-disabled', 'true');
+      te.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); S.kbFocus = i; te.click(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const all = [...document.querySelectorAll('#hand .tile[tabindex="0"]')];
+          const n = all[all.indexOf(te) + (e.key === 'ArrowLeft' ? -1 : 1)];
+          if (n) n.focus();
+        }
+      });
+      te.addEventListener('blur', () => { if (te.isConnected && S.kbFocus === i) S.kbFocus = null; });
       te.addEventListener('click', () => {
         if (S.justDragged) return;
         if (!canPlay) return;
@@ -1825,7 +1883,11 @@
       onHandEndRewards(v);
       if (v.result.type === 'win') winConfetti(v);
     }
-    if (v.phase !== 'end' || !v.result || S.hideResult) { box.classList.add('hidden'); return; }
+    if (v.phase !== 'end' || !v.result || S.hideResult) { box.classList.add('hidden'); S.resultKey = null; return; }
+    // 結算內容沒變（同一局、同樣的分數和準備狀態）就不重建：避免每次重畫都重做整個結算框
+    const rkey = `${S.mode}-${v.handNo}-${v.mySeat}-${v.scores.join()}-${v.seats.map((x) => `${x.name}:${x.ready ? 1 : 0}:${x.ai ? 1 : 0}`).join()}-${v.endDeadline || ''}`;
+    if (S.resultKey === rkey && !box.classList.contains('hidden')) return;
+    S.resultKey = rkey;
     if (S.resultHand !== v.handNo) box.classList.toggle('delay', v.result.type === 'win');
     S.resultHand = v.handNo;
     const r = v.result;
@@ -1915,6 +1977,14 @@
   }
 
   // ---------- 事件 ----------
+  // Esc：關掉最上層的面板（設定、排行榜、商店…），其次是聊天視窗
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const open = [...document.querySelectorAll('.modal.panel')].filter((m) => !m.classList.contains('hidden'));
+    if (open.length) { open.forEach((m) => m.classList.add('hidden')); e.preventDefault(); return; }
+    const log = $('#logPanel');
+    if (log && !log.classList.contains('hidden')) { log.classList.add('hidden'); e.preventDefault(); }
+  });
   $('#nameInput').value = store.get('mj_name') || '';
   myName();
   $('#nameInput').addEventListener('input', myName);

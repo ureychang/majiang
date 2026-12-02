@@ -183,7 +183,8 @@
         if (k < 0) return false; // 吃碰後要打牌：還沒有「摸牌前」的手牌可看
         hand.splice(k, 1);
       }
-      return MJ.shanten(MJ.countsOf(hand), p.melds.length) === 0;
+      // 用「真的有牌可等」判斷：手上已握 4 張的牌不能再等，shanten 會把這種情況誤算成聽牌
+      return MJ.waitsOf(MJ.countsOf(hand)).length > 0;
     }
 
     onTimeout(g) {

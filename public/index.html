@@ -36,9 +36,9 @@
   </section>
 
   <!-- 設定 -->
-  <div id="settingsPanel" class="modal panel hidden">
+  <div id="settingsPanel" class="modal panel hidden" role="dialog" aria-modal="true" aria-label="設定">
     <div class="sheet">
-      <button class="sheet-close" data-close>✕</button>
+      <button class="sheet-close" data-close aria-label="關閉">✕</button>
       <h2>設定</h2>
       <div class="field">
         <span>選擇你的貓咪</span>
@@ -74,7 +74,7 @@
   </div>
 
   <!-- 排行榜（照設計圖） -->
-  <div id="rankPanel" class="modal panel dp-modal hidden">
+  <div id="rankPanel" class="modal panel dp-modal hidden" role="dialog" aria-modal="true" aria-label="排行榜">
     <div class="dpanel rank-dp">
       <div class="rank-tabs" id="rankMode"><button data-mode="all">全部</button><button data-mode="online">好友</button><button data-mode="solo">休閒</button></div>
       <div class="rank-head"><button class="hot dp-x rank-x" data-close aria-label="關閉"></button><img class="rank-head-img" src="/img/m/rank-head.webp" alt=""><div id="podium"></div></div>
@@ -85,7 +85,7 @@
   </div>
 
   <!-- 戰績（照設計圖） -->
-  <div id="statsPanel" class="modal panel dp-modal hidden">
+  <div id="statsPanel" class="modal panel dp-modal hidden" role="dialog" aria-modal="true" aria-label="我的戰績">
     <div class="dpanel stats-dp">
       <button class="dp-x2" data-close aria-label="關閉">✕</button>
       <img class="sp-banner" src="/img/m/stats-banner.webp" alt="">
@@ -106,7 +106,7 @@
   </div>
 
   <!-- 背包商城（照設計圖） -->
-  <div id="shopPanel" class="modal panel dp-modal hidden">
+  <div id="shopPanel" class="modal panel dp-modal hidden" role="dialog" aria-modal="true" aria-label="商店">
     <div class="dpanel shop-dp">
       <button class="hot dp-x shop-x" data-close aria-label="關閉"></button>
       <div class="shop-head"><img class="shop-banner" src="/img/m/shop-banner.webp" alt=""><div class="shop-title">背包商城</div></div>
@@ -136,9 +136,9 @@
   </div>
 
   <!-- 好友對戰 -->
-  <div id="friendsPanel" class="modal panel hidden">
+  <div id="friendsPanel" class="modal panel hidden" role="dialog" aria-modal="true" aria-label="好友對戰">
     <div class="sheet purple">
-      <button class="sheet-close" data-close>✕</button>
+      <button class="sheet-close" data-close aria-label="關閉">✕</button>
       <h2>好友對戰</h2>
       <p class="sub">開一個房間，把邀請連結傳給朋友，2～4 人一起打，空位由電腦補上。</p>
       <button id="btnCreate" class="btn purple big">建立房間</button>
@@ -213,8 +213,8 @@
       <div class="seat seat-bottom" data-rel="0"></div>
     </div>
     <div id="rtcBar" class="rtc-bar hidden" aria-label="視訊">
-      <button id="rtcCam" class="rtc-btn" aria-pressed="false" title="開啟鏡頭"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5 21 7.5v9l-5.5-3z"/><path class="slash" d="M3 3l18 18"/></svg></button>
-      <button id="rtcMic" class="rtc-btn" aria-pressed="false" title="開啟麥克風"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><path class="slash" d="M3 3l18 18"/></svg></button>
+      <button id="rtcCam" class="rtc-btn" aria-pressed="false" title="開啟鏡頭" aria-label="鏡頭"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5 21 7.5v9l-5.5-3z"/><path class="slash" d="M3 3l18 18"/></svg></button>
+      <button id="rtcMic" class="rtc-btn" aria-pressed="false" title="開啟麥克風" aria-label="麥克風"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><path class="slash" d="M3 3l18 18"/></svg></button>
     </div>
     <footer class="g-foot">
       <button id="btnLog" class="foot-btn"><img class="fb-img" src="/img/ui/btn-info.webp" alt=""><i class="ico-info">i</i><span>聊天視窗</span></button>
@@ -232,7 +232,7 @@
         <button class="chat-send" aria-label="送出" title="送出"><svg viewBox="0 0 24 24"><path d="M21 3L3 10.5l7 2.5 2.5 7z M21 3L10 13"/></svg></button>
       </form>
     </aside>
-    <div id="result" class="modal hidden"></div>
+    <div id="result" class="modal hidden" role="dialog" aria-modal="true" aria-label="本局結算"></div>
   </section>
 
   <div id="toast" class="toast"></div>

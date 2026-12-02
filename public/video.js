@@ -17,6 +17,9 @@
     selfEl: null,
     busy: { video: false, audio: false }, // 各自鎖住，連按鏡頭再按麥克風也不會被吃掉
     fails: new Map(), // seat -> { n, until }：連線失敗後等一段時間再重連（2、4、8…秒，最多 60 秒）
+    // 自己按過鏡頭或麥克風才開始連線：沒按過就不建連線、也不回應別人的 offer，避免 ICE 候選洩漏公網 IP
+    joined: false,
+    lastView: null,
   };
   const has = () => typeof RTCPeerConnection === 'function' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const sig = (to, d) => R.send({ t: 'rtc', to, d });
@@ -115,6 +118,7 @@
   }
   async function handleSignal(from, d) {
     if (!R.active || !d || typeof d !== 'object' || from === R.mySeat) return;
+    if (!R.joined) return; // 還沒開過鏡頭／麥克風：不回應任何握手
     let p = R.peers.get(from) || createPeer(from);
     try {
       if (d.desc) {
@@ -144,7 +148,9 @@
   function sync(v) {
     if (!has() || !v || v.mySeat == null) return;
     if (!R.active || R.mySeat !== v.mySeat) { stop(); R.active = true; R.mySeat = v.mySeat; }
+    R.lastView = v;
     showBar(true);
+    if (!R.joined) return;
     for (let s = 0; s < 4; s++) {
       if (s === R.mySeat) continue;
       const info = (v.seats && v.seats[s]) || {};
@@ -206,6 +212,7 @@
         R.local[kind] = track;
         R.stream.addTrack(track);
         for (const p of R.peers.values()) addSender(p, kind);
+        if (!R.joined) { R.joined = true; if (R.lastView) sync(R.lastView); }
       } catch (e) {
         R.toast(kind === 'video' ? '無法開啟攝影機：請確認瀏覽器已允許使用攝影機' : '無法開啟麥克風：請確認瀏覽器已允許使用麥克風');
       } finally { R.busy[kind] = false; }
@@ -232,7 +239,7 @@
     for (const s of [...R.peers.keys()]) dropPeer(s);
     for (const kind of ['video', 'audio']) if (R.local[kind]) { R.local[kind].stop(); R.stream.removeTrack(R.local[kind]); R.local[kind] = null; }
     if (R.selfEl) { R.selfEl.remove(); R.selfEl = null; }
-    R.active = false; R.mySeat = null; R.fails.clear();
+    R.active = false; R.mySeat = null; R.fails.clear(); R.joined = false; R.lastView = null;
     document.querySelectorAll('.pcat.has-cam').forEach((e) => e.classList.remove('has-cam'));
     showBar(false);
   }

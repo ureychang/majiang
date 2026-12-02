@@ -1,4 +1,17 @@
 // 讓四個電腦自動打很多局，檢查引擎不會壞掉、牌數守恆
+// 亂數固定種子：失敗時印出種子，用 SEED=<種子> npm test 可以重現同一組牌局
+const SEED = Number(process.env.SEED) >>> 0 || (Math.random() * 2 ** 32) >>> 0;
+{
+  let a = SEED;
+  Math.random = function mulberry32() {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  process.on('exit', (code) => { if (code !== 0) console.error(`\n測試失敗。重現方式：SEED=${SEED} npm test`); });
+}
 const MJ = require('../public/shared/mahjong');
 const assert = require('assert');
 
@@ -136,8 +149,53 @@ const names = (g) => g.result.items.map(([n, t]) => n + t).join(' ');
   assert(n(true).includes('半求人') && n(true).includes('自摸') && !n(true).includes('全求人'), '單吊自摸應算半求人');
   assert(n(false).includes('全求人') && !n(false).includes('半求人'), '單吊放槍應算全求人');
 }
+// 聽牌判斷：4 組副露、手上握 4 張同一種牌（沒有牌可等）不算聽牌
+{
+  const Table = require('../public/shared/table');
+  const t = new Table({ players: [{ name: 'A' }, { name: 'B', ai: true }, { name: 'C', ai: true }, { name: 'D', ai: true }], dealer: 0, aiDelay: 0 });
+  t.startHand();
+  const g = t.game;
+  const p = g.players[0];
+  p.melds = [{ type: 'pong', tiles: [27, 27, 27] }, { type: 'pong', tiles: [28, 28, 28] }, { type: 'pong', tiles: [29, 29, 29] }, { type: 'pong', tiles: [30, 30, 30] }];
+  p.hand = [8, 8, 8, 8]; p.drawn = null;
+  assert.strictEqual(MJ.shanten(MJ.countsOf(p.hand), 4), 0, 'shanten 會把這手算成聽牌（所以不能只靠它）');
+  assert.strictEqual(t.isTenpai(0), false, '握 4 張同牌、沒有牌可等，不該算聽牌');
+  p.hand = [8, 8, 8, 7];
+  assert.strictEqual(t.isTenpai(0), true);
+  t.destroy();
+}
+// 房間：開局前斷線超過 60 秒移出房間；開局時已斷線的人標成離線、電腦代打
+{
+  const Room = require('../lib/room');
+  const realST = global.setTimeout, realCT = global.clearTimeout;
+  const timers = [];
+  global.setTimeout = (fn, ms) => { if (ms === 60000) { const h = { fn }; timers.push(h); return h; } return realST(fn, ms); };
+  global.clearTimeout = (h) => { const i = timers.indexOf(h); if (i >= 0) timers.splice(i, 1); else realCT(h); };
+  try {
+    const ws = () => ({ readyState: 1, sent: [], send(m) { this.sent.push(JSON.parse(m)); }, close() {} });
+    const room = new Room('ABCD', () => {});
+    const a = ws(), b = ws(), c = ws();
+    room.onMessage(a, JSON.stringify({ t: 'hello', id: 'a', name: '甲' }));
+    room.onMessage(b, JSON.stringify({ t: 'hello', id: 'b', name: '乙' }));
+    room.onMessage(c, JSON.stringify({ t: 'hello', id: 'c', name: '丙' }));
+    room.onClose(b);
+    assert.strictEqual(timers.length, 1);
+    const b2 = ws();
+    room.onMessage(b2, JSON.stringify({ t: 'hello', id: 'b', name: '乙' })); // 很快重連：計時取消
+    assert.strictEqual(timers.length, 0);
+    room.onClose(b2);
+    timers[0].fn(); timers.length = 0; // 60 秒過去
+    assert.deepStrictEqual(room.members.map((m) => m.id), ['a', 'c'], '開局前斷線太久應移出房間');
+    room.onClose(c); // 開局前剛斷線，還在寬限期內
+    room.onMessage(a, JSON.stringify({ t: 'start' }));
+    assert.strictEqual(timers.length, 0, '開局後不再移人');
+    const seat = room.table.seats[room.members.find((m) => m.id === 'c').seat];
+    assert(seat.ai && !seat.connected && seat.human, '開局時已斷線：電腦代打並標示離線');
+    room.destroy();
+  } finally { global.setTimeout = realST; global.clearTimeout = realCT; }
+}
 const ms = Date.now() - t0;
 console.log(`對局 ${N}：胡 ${wins}（自摸 ${tsumo}）、流局 ${draws}、最大台數 ${maxTai}`);
 console.log(`平均每局 ${(ms / N).toFixed(1)} ms，每個動作 ${(ms / totalActs).toFixed(2)} ms`);
 console.log('台型出現次數：', taiCount);
-console.log('全部測試通過 ✅');
+console.log(`全部測試通過 ✅（SEED=${SEED}）`);
