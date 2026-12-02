@@ -381,6 +381,7 @@
   }
 
   function backToLobby() {
+    MJVideo.stop();
     closeSocket();
     S.roomCode = null;
     ss.del('mj_room');
@@ -424,6 +425,7 @@
       onMessage(msg);
     };
   }
+  MJVideo.init({ send: (m) => sendWS(m), toast: (t) => toast(t) });
   function sendWS(msg) {
     if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(msg));
     else { S.queue.push(msg); connect(); }
@@ -452,10 +454,14 @@
       case 'state':
         if (S.mode !== 'online') return;
         show('game');
+        MJVideo.sync(msg.view);
         onView(msg.view);
         break;
       case 'fx':
         if (S.view) playFx(msg.item, msg.from);
+        break;
+      case 'rtc':
+        if (S.mode === 'online') MJVideo.signal(msg.from, msg.d);
         break;
       case 'itemResult':
         if (msg.item === 'time') {
@@ -1058,6 +1064,7 @@
     for (let rel = 0; rel < 4; rel++) {
       const seat = (me + rel) % 4;
       renderSeat(v, rel, seat);
+      if (S.mode === 'online') MJVideo.place(rel, seat);
       const river = document.querySelector(`.river[data-rel="${rel}"]`);
       river.innerHTML = '';
       const ds = v.players[seat].discards;

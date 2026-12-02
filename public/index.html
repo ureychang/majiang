@@ -213,6 +213,10 @@
       <div class="seat seat-right" data-rel="1"></div>
       <div class="seat seat-bottom" data-rel="0"></div>
     </div>
+    <div id="rtcBar" class="rtc-bar hidden" aria-label="視訊">
+      <button id="rtcCam" class="rtc-btn" aria-pressed="false" title="開啟鏡頭"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5 21 7.5v9l-5.5-3z"/><path class="slash" d="M3 3l18 18"/></svg></button>
+      <button id="rtcMic" class="rtc-btn" aria-pressed="false" title="開啟麥克風"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><path class="slash" d="M3 3l18 18"/></svg></button>
+    </div>
     <footer class="g-foot">
       <button id="btnLog" class="foot-btn"><img class="fb-img" src="/img/ui/btn-info.webp" alt=""><i class="ico-info">i</i><span>牌局資訊</span></button>
       <div id="roundInfo" class="status-bar"></div>
@@ -233,6 +237,7 @@
 
   <script src="/shared/mahjong.js"></script>
   <script src="/shared/table.js"></script>
+  <script src="video.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

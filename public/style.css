@@ -20,7 +20,7 @@
   --tile-face: #fffbf2;
   --tile-edge: #e7dcc4;
   --tile-back: #f29a3c;
-  --tile-side: #3f9a62;
+  --tile-side: #e0802a; /* 牌的底層（原本綠色，改成和牌背一樣的橘色） */
   --man: #c8202e;
   --pin: #1b5fb4;
   --sou: #13804a;
@@ -1807,3 +1807,28 @@ body.tall .rr-name { overflow: hidden; text-overflow: ellipsis; white-space: now
 body.tall .rr-pts, body.tall .rr-win { grid-column: 4; height: 20px; font-size: .7rem; margin-left: 14px; justify-self: stretch; justify-content: flex-end; }
 body.tall .rr-pts { grid-row: 1; align-self: end; } body.tall .rr-win { grid-row: 2; align-self: start; }
 body.tall .rr-pts::before, body.tall .rr-win::before { width: 24px; height: 24px; }
+/* 好友對戰視訊：鏡頭／麥克風按鈕（只在好友對戰牌局中出現） */
+.rtc-bar { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); z-index: 40; display: flex; flex-direction: column; gap: 10px; }
+.rtc-bar.hidden { display: none; }
+.rtc-btn { width: 46px; height: 46px; border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer;
+  background: linear-gradient(180deg, #fffaf2, #f6dfc2); border: 3px solid #c98a52; box-shadow: 0 3px 0 #9a5f32, 0 5px 8px rgba(74,38,20,.3); }
+.rtc-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #9a5f32; }
+.rtc-btn svg { width: 24px; height: 24px; fill: none; stroke: #8b5a3c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rtc-btn .slash { stroke: #d9434f; stroke-width: 2.4; }
+.rtc-btn.on { background: linear-gradient(180deg, #ffd27a, #f29a3c); border-color: #fff3d6; }
+.rtc-btn.on svg { stroke: #fff; } .rtc-btn.on .slash { display: none; }
+body.tall .rtc-bar { position: absolute; left: 24px; top: 236px; bottom: auto; transform: none; flex-direction: row; gap: 12px; } /* 直式設計稿 750 寬會整體縮放 */
+body.tall .rtc-btn { width: 64px; height: 64px; border-width: 4px; } body.tall .rtc-btn svg { width: 32px; height: 32px; }
+/* 座位上的鏡頭畫面：蓋在貓頭像上，圓形 */
+.pcat .cam-video { position: absolute; left: 50%; top: 46%; width: 76%; aspect-ratio: 1; transform: translate(-50%, -50%); object-fit: cover; border-radius: 22%; /* 圓角正方形 */
+  border: 4px solid #fff6ea; box-shadow: 0 0 0 3px #f29a3c, 0 4px 8px rgba(74,38,20,.35); background: #3a2416; z-index: 3; }
+.pcat .cam-video.self { transform: translate(-50%, -50%) scaleX(-1); }
+.pcat.has-cam > .pcat-img { opacity: 0; }
+/* 寬螢幕（設計稿 1672×941 會整體縮放）：按鈕放在「離開」右邊，鏡頭圈縮到貓頭大小 */
+body.wide:not(.tall) .rtc-bar { position: absolute; left: 330px; top: 136px; transform: none; flex-direction: row; gap: 14px; }
+body.wide:not(.tall) .rtc-btn { width: 72px; height: 72px; border-width: 4px; }
+body.wide:not(.tall) .rtc-btn svg { width: 34px; height: 34px; }
+body.wide .pcat .cam-video { width: 52%; top: 40%; border-width: 6px; box-shadow: 0 0 0 5px #f29a3c, 0 6px 12px rgba(74,38,20,.35); }
+/* 計時器放大（使用者要求再大一點） */
+body.wide .countdown { font-size: 40px; padding: 8px 24px; border-width: 4px; top: -88px; right: -10px; box-shadow: 0 4px 10px rgba(74,38,20,.3); }
+body.wide.tall .countdown { font-size: 36px; padding: 6px 20px; right: 6px; top: -62px; }

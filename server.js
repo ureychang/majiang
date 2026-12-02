@@ -61,7 +61,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16384 }); // 視訊握手的 SDP 約 3～6 KB
 
 wss.on('connection', (ws, req) => {
   const code = (new URL(req.url, 'http://x').searchParams.get('room') || '').toUpperCase();
