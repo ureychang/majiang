@@ -1977,8 +1977,8 @@ body.tall .shop-login-card p { font-size: 17px; }
 /* ---------- 音效／特效設定 ---------- */
 .vol-row { display: flex; align-items: center; gap: 10px; }
 .vol-row input[type=range] { flex: 1; accent-color: var(--pink); }
-.sfx-toggle { flex: none; min-width: 4.6em; }
-.sfx-toggle.off { background: var(--cream-2); color: var(--muted); }
+.vol-row { margin-top: 8px; }
+.vol-label { flex: none; font-size: .85rem; color: var(--brown-2); }
 .vol-row input[type=range]:disabled { opacity: .4; }
 .vol-row b { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; color: var(--brown-2); }
 .field-note { display: block; margin-top: 6px; color: var(--muted); font-size: .78rem; line-height: 1.45; }

@@ -857,26 +857,25 @@
     const off = sfx.isMuted();
     $('#volRange').value = v;
     $('#volRange').disabled = off;
-    $('#volTest').disabled = off;
-    $('#volVal').textContent = off ? '關閉' : v ? v : '靜音';
-    const t = $('#sfxToggle');
-    t.textContent = off ? '🔇 關' : '🔊 開';
-    t.setAttribute('aria-pressed', String(!off));
-    t.setAttribute('aria-label', off ? '音效已關閉，點一下打開' : '音效已打開，點一下關閉');
-    t.classList.toggle('off', off);
+    $('#volVal').textContent = v;
+    for (const b of document.querySelectorAll('#sfxSeg button')) {
+      const on = b.dataset.sfx === (off ? 'off' : 'on');
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
   }
   showVol();
-  $('#sfxToggle').onclick = () => {
-    sfx.setMuted(!sfx.isMuted());
+  $('#sfxSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-sfx]');
+    if (!b) return;
+    sfx.setMuted(b.dataset.sfx === 'off');
     // 打開時音量是 0 就給個預設值，不然打開了還是沒聲音
     if (!sfx.isMuted() && sfx.getVolume() === 0) sfx.setVolume(0.7);
     showVol();
-    if (!sfx.isMuted()) sfx.play('discard');
-  };
+  });
+  // 調完音量放開時響一聲，聽得出大小
   $('#volRange').addEventListener('input', (e) => { sfx.setVolume(e.target.value / 100); showVol(); });
-  $('#volTest').onclick = () => {
-    ['draw', 'discard', 'pong', 'hu'].forEach((n, i) => setTimeout(() => sfx.play(n), i * 380));
-  };
+  $('#volRange').addEventListener('change', () => sfx.play('discard'));
 
   // ---------- 特效強度：full 完整／lite 精簡／off 關閉（系統要求減少動態效果時預設精簡） ----------
   const reduceMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
