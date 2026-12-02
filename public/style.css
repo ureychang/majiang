@@ -810,7 +810,12 @@ body.wide .me-bar { flex-wrap: nowrap; gap: 8px; --sw: calc(var(--tw) * .62); pa
 body.wide .hand { min-height: 0; padding-top: 0; gap: 3px; }
 body.wide .hand .tile.drawn { margin-left: calc(var(--tw) * .3); }
 body.wide .hand .tile.sel { transform: translateY(-20px) !important; box-shadow: none; filter: drop-shadow(0 0 6px rgba(255,200,60,.95)); }
-body.wide .hand .tile.drawn::before, body.wide .hand .tile.sel::before { top: -30px; border-width: 13px; border-top-width: 16px; }
+body.wide .hand .tile.drawn::before, body.wide .hand .tile.sel::before {
+  top: -46px; border-width: 20px; border-top-width: 26px; border-top-color: #ffa41b;
+  filter: drop-shadow(0 0 0 #6b3a1e) drop-shadow(1.5px 0 0 #6b3a1e) drop-shadow(-1.5px 0 0 #6b3a1e) drop-shadow(0 2px 0 #6b3a1e) drop-shadow(0 3px 4px rgba(0,0,0,.35));
+  animation: tri-bob 1s ease-in-out infinite;
+}
+@keyframes tri-bob { 50% { transform: translate(-50%, -6px); } }
 body.wide .act { position: absolute; background: none !important; border: none; box-shadow: none !important; padding: 0; min-width: 0; animation: pop .18s ease-out; }
 body.wide .act > :not(.act-img) { display: none; }
 body.wide .act .act-img { display: block; width: 100%; }
@@ -870,8 +875,9 @@ body.wide .ci-last .tile { --w: 46px; }
 .g-single::after { display: none; }
 body.wide .hand.grouped { gap: 10px; }
 body.wide .hgroup { padding-bottom: 0; }
-body.wide .hgroup .gtag { bottom: -30px; font-size: 17px; padding: 1px 10px; border: 2px solid #fff; }
-body.wide .hgroup::after { bottom: -8px; height: 5px; }
+body.wide .hgroup .gtag { bottom: -30px; font-size: 17px; padding: 1px 10px; border: 2px solid #fff; z-index: 1; }
+/* 色線穿過標籤正中間、標籤蓋在線上面，線不會壓到字 */
+body.wide .hgroup::after { bottom: -17px; height: 5px; }
 
 /* 能聽牌的打法 */
 .tile .ting-b {
@@ -1211,6 +1217,11 @@ body.wide:not(.tall) .shop-dp { transform: translate(-50%, -50%) scale(var(--sk,
 .sd-coins img { width: 24px; }
 .sd-coins b { color: #c07a0c; font-size: 24px; }
 
+/* 手牌拖曳換位置 */
+.hand .tile { touch-action: none; }
+.hand .tile.dragging { z-index: 20; transition: none !important; filter: drop-shadow(0 10px 12px rgba(0,0,0,.35)); pointer-events: none; }
+.hand .tile.drop-before { box-shadow: -6px 0 0 -1px #ffd24a; }
+.hand .tile.drop-after { box-shadow: 6px 0 0 -1px #ffd24a; }
 /* 牌桌右上角：背包商城按鈕用圖（public/img/ui/btn-bag.webp） */
 
 /* 提示卡建議的牌 */

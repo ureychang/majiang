@@ -1226,6 +1226,7 @@
   }
 
   function renderHand(v) {
+    if (S.handDragging) return; // 拖曳中先不重畫，放開後再畫
     const me = v.mySeat;
     const p = v.players[me];
     const el = $('#hand');
@@ -1260,8 +1261,25 @@
       }
     }
     S.suggestShown = false;
-    const drawnTile = p.hasDrawn ? tiles[tiles.length - 1] : null;
-    const base = p.hasDrawn ? tiles.slice(0, -1) : tiles.slice();
+    let drawnTile = p.hasDrawn ? tiles[tiles.length - 1] : null;
+    let base = p.hasDrawn ? tiles.slice(0, -1) : tiles.slice();
+    // 玩家自己拖曳排過的順序（同一局內有效）：照記下的順序擺，新摸進來的牌插到數字順序的位置
+    const manual = S.myOrder && S.myOrderHand === v.handNo;
+    if (manual) {
+      const pool = {};
+      tiles.forEach((t) => { pool[t] = (pool[t] || 0) + 1; });
+      const list = [];
+      for (const t of S.myOrder) if (pool[t] > 0) { list.push(t); pool[t]--; }
+      if (drawnTile != null && pool[drawnTile] > 0) pool[drawnTile]--; else drawnTile = null;
+      for (const t of Object.keys(pool).map(Number)) {
+        for (let n = 0; n < pool[t]; n++) {
+          const at = list.findIndex((x) => x > t);
+          list.splice(at < 0 ? list.length : at, 0, t);
+        }
+      }
+      base = list;
+      S.myOrder = list.slice();
+    }
     let idx = 0;
     const makeTile = (t, extraCls) => {
       const i = idx++;
@@ -1272,7 +1290,9 @@
         te.classList.add('suggest');
         const b = document.createElement('i'); b.className = 'sug-b'; b.textContent = '建議'; te.appendChild(b);
       }
+      te.dataset.t = t;
       te.addEventListener('click', () => {
+        if (S.justDragged) return;
         if (!canPlay) return;
         if (S.selected === i) {
           S.selected = -1;
@@ -1285,7 +1305,7 @@
       });
       return te;
     };
-    if (S.hints) {
+    if (S.hints && !manual) {
       for (const g of analyzeHand(base)) {
         const box = document.createElement('div');
         box.className = `hgroup g-${g.kind}`;
@@ -1300,10 +1320,71 @@
       base.forEach((t) => el.appendChild(makeTile(t)));
     }
     if (drawnTile != null) el.appendChild(makeTile(drawnTile, 'drawn'));
-    el.classList.toggle('grouped', S.hints);
+    el.classList.toggle('grouped', S.hints && !manual);
+    bindHandDrag(el, v);
     if (S.tall) fitTallHand(fb, el);
   }
   // 直向：手牌盡量大，但最多兩排（超過就一點點縮小）
+  // 手牌拖曳：按住一張牌拖到別的位置放開，就照玩家的意思重新排（點一下仍是選牌／出牌）
+  function bindHandDrag(el, v) {
+    if (el.dataset.dragBound) return;
+    el.dataset.dragBound = '1';
+    let d = null;
+    el.addEventListener('pointerdown', (e) => {
+      const tile = e.target.closest('.tile');
+      if (!tile || !el.contains(tile) || e.button > 0) return;
+      d = { tile, x: e.clientX, y: e.clientY, on: false, pid: e.pointerId };
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!d || e.pointerId !== d.pid) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.on) {
+        if (Math.hypot(dx, dy) < 10) return;
+        d.on = true;
+        d.k = d.tile.getBoundingClientRect().width / (d.tile.offsetWidth || 1) || 1;
+        d.tile.classList.add('dragging');
+        S.handDragging = true;
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      d.tile.style.transform = `translate(${dx / d.k}px, ${dy / d.k}px) scale(1.08)`;
+      const tgt = dropTarget(e.clientX, e.clientY);
+      el.querySelectorAll('.tile.drop-before, .tile.drop-after').forEach((t) => t.classList.remove('drop-before', 'drop-after'));
+      if (tgt) tgt.tile.classList.add(tgt.after ? 'drop-after' : 'drop-before');
+    });
+    const end = (e) => {
+      if (!d || (e && e.pointerId !== d.pid)) return;
+      const cur = d; d = null;
+      if (!cur.on) return;
+      S.handDragging = false;
+      if (!el.contains(cur.tile)) { render(); return; }
+      const tgt = e && e.type === 'pointerup' ? dropTarget(e.clientX, e.clientY) : null;
+      const all = [...el.querySelectorAll('.tile')];
+      const order = all.filter((t) => t !== cur.tile);
+      if (tgt) order.splice(order.indexOf(tgt.tile) + (tgt.after ? 1 : 0), 0, cur.tile);
+      else order.splice(all.indexOf(cur.tile), 0, cur.tile);
+      // 沒拖剛摸的牌時，它維持在最右邊（不寫進順序）；拖了它才算排進手牌
+      const keep = cur.tile.classList.contains('drawn') ? order : order.filter((t) => !t.classList.contains('drawn'));
+      S.myOrder = keep.map((t) => Number(t.dataset.t));
+      S.myOrderHand = S.view.handNo;
+      S.selected = -1;
+      S.justDragged = true;
+      setTimeout(() => { S.justDragged = false; }, 0);
+      render();
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    function dropTarget(x, y) {
+      let best = null, bd = 1e9;
+      for (const t of el.querySelectorAll('.tile')) {
+        if (t.classList.contains('dragging')) continue;
+        const r = t.getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const dist = Math.abs(x - cx) + Math.abs(y - cy) * 2;
+        if (dist < bd) { bd = dist; best = { tile: t, after: x > cx }; }
+      }
+      return best;
+    }
+  }
   function fitTallHand(fb, el) {
     const topOf = (t) => { let y = 0; while (t && t !== el && t !== fb) { y += t.offsetTop; t = t.offsetParent; } return Math.round(y / 10); };
     const rows = () => new Set([...el.querySelectorAll('.tile')].map(topOf)).size;
