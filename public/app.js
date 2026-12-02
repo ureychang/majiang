@@ -58,8 +58,8 @@
   // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
   // 九種表情 24 隻貓都畫好了；之後若新增只畫了部分貓的表情，在這裡改成列出有圖的貓
   const EXPR = Object.fromEntries(['happy', 'angry', 'sad', 'slam', 'think', 'nervous', 'scared', 'sleepy', 'play'].map((k) => [k, AVATARS]));
-  // 還在陸續補圖的表情：只有列出的貓有自己的圖，其他貓沿用 EXPR_OF 的表情（好吃 yum 目前 c01–c06）
-  EXPR.yum = ['c01', 'c02', 'c03', 'c04', 'c05', 'c06'];
+  // EXPR_ALT：有自己圖的貓用自己的表情，其他貓沿用 EXPR_OF（陸續補圖時用；好吃 yum 已經 24 隻都有）
+  EXPR.yum = AVATARS;
   const EXPR_ALT = { yum: 'yum' };
   // 放槍（shock）、自己打出的牌被吃碰槓（mad）時播生氣動畫；一局結束沒胡的人（slump）播難過動畫；聽牌（tenpai）播開心動畫
   const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'happy', love: 'happy', tenpai: 'happy', shock: 'angry', mad: 'angry', slump: 'sad', slam: 'slam', think: 'think', hurry: 'nervous', flinch: 'scared', sleep: 'sleepy', off: 'sleepy', play: 'play' };
@@ -349,6 +349,7 @@
     stopSolo();
     S.mode = 'solo';
     resetGameUI();
+    S.coinHand = null; // 新的一場休閒場：局號重算，金幣記錄也重來（好友對戰不清，避免重進同一房間又領一次）
     S.table = new MJTable({
       players: (() => {
         const cats = MJTable.pickAvatars([S.avatar], 3);
@@ -382,6 +383,9 @@
   function resetGameUI() {
     S.view = null; S.feed = []; S.logHand = -1; S.logCount = 0; S.selected = -1; S.recent = null;
     S.hideResult = false; S.resultHand = -1;
+    // 每張新牌桌的 handNo 都從 1 重算：上一場留下的局號記錄要清掉，不然擲骰動畫、手牌排序、紙花會被當成已經做過
+    S.diceHand = undefined; S.myOrder = null; S.myOrderHand = undefined; S.confettiKey = null; S.huKey = null;
+    S.suggest = null; S.prevDealer = undefined; S.slamKey = undefined;
     $('#result').classList.add('hidden');
     $('#logPanel').classList.add('hidden');
     $('#logList').innerHTML = '';
@@ -724,14 +728,24 @@
   function loadWallet() {
     let w = null;
     try { w = JSON.parse(store.get('mj_wallet') || 'null'); } catch { w = null; }
-    if (!w || typeof w.coins !== 'number' || !w.items) {
+    if (!w || typeof w !== 'object' || typeof w.coins !== 'number' || !w.items) {
       w = { coins: 2000, items: { hint: 3, time: 1, paw: 2, yarn: 3, fish: 5, heart: 1, firework: 1, can: 2 } };
     }
-    return w;
+    // 資料可能被改壞：金幣和每樣道具都整理成 0 以上的整數，items 一定是一般物件
+    const num = (v) => Math.max(0, Math.floor(Number(v)) || 0);
+    const items = {};
+    if (w.items && typeof w.items === 'object' && !Array.isArray(w.items)) for (const [k, v] of Object.entries(w.items)) items[k] = num(v);
+    return { coins: num(w.coins), items };
   }
   S.wallet = loadWallet();
   const saveWallet = () => store.set('mj_wallet', JSON.stringify(S.wallet));
   saveWallet();
+  // 開了兩個分頁：另一頁改了錢包就重讀，避免舊資料把對方剛買的東西蓋掉
+  addEventListener('storage', (e) => {
+    if (e.key !== 'mj_wallet') return;
+    S.wallet = loadWallet();
+    if (!$('#shopPanel').classList.contains('hidden')) renderShop();
+  });
   const owned = (id) => S.wallet.items[id] || 0;
   function useUp(id) { S.wallet.items[id] = Math.max(0, owned(id) - 1); saveWallet(); }
   const fmt = (n) => n.toLocaleString('en-US');
@@ -1197,18 +1211,14 @@
   // 自繪向量特效（粗咖啡色描邊的可愛風格）
   const OUT = '#5b3520';
   const SVG = {
-    drop: `<svg viewBox="0 0 40 48"><path d="M20 3C27 15 34 22 34 30a14 14 0 0 1-28 0C6 22 13 15 20 3Z" fill="#8fd6ff" stroke="#2a6fae" stroke-width="3"/><ellipse cx="14" cy="29" rx="3" ry="5" fill="#fff" opacity=".8"/></svg>`,
     z: `<svg viewBox="0 0 40 40"><path d="M8 8h24L12 32h22" fill="none" stroke="#2a6fae" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 8h24L12 32h22" fill="none" stroke="#9fdcff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
-    crown: `<svg viewBox="0 0 64 48"><path d="M6 40 9 12l14 13L32 5l9 20 14-13 3 28Z" fill="#ffd24a" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/><rect x="6" y="36" width="52" height="8" rx="3" fill="#f2a91f" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="27" r="4.5" fill="#ff5a7a" stroke="${OUT}" stroke-width="2.5"/><circle cx="17" cy="30" r="3" fill="#5bb0ff" stroke="${OUT}" stroke-width="2"/><circle cx="47" cy="30" r="3" fill="#5bb0ff" stroke="${OUT}" stroke-width="2"/><path d="M15 22l4 4M44 18l3 3" stroke="#fff6c8" stroke-width="3" stroke-linecap="round"/></svg>`,
     heart: `<svg viewBox="0 0 40 38"><path d="M20 34C5 23 3 13 9 8c5-4 9-1 11 3 2-4 6-7 11-3 6 5 4 15-11 26Z" fill="#ff7aa8" stroke="#a8204f" stroke-width="3" stroke-linejoin="round"/><ellipse cx="12" cy="14" rx="3" ry="4" fill="#fff" opacity=".75"/></svg>`,
     star: `<svg viewBox="0 0 40 40"><path d="M20 2c2 12 6 16 18 18-12 2-16 6-18 18-2-12-6-16-18-18C14 18 18 14 20 2Z" fill="#ffe36a" stroke="#c98a12" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
     impact: `<svg viewBox="0 0 60 60"><path d="M30 2l6 16 16-8-6 16 14 6-15 6 8 15-16-5-2 17-7-15-12 11 2-17-17 2 12-12L2 26l17-3-6-16 15 9Z" fill="#ffd24a" stroke="#d2412f" stroke-width="3.5" stroke-linejoin="round"/><path d="M30 18v16" stroke="#d2412f" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="42" r="3.5" fill="#d2412f"/></svg>`,
-    bang: `<svg viewBox="0 0 30 56"><rect x="7" y="3" width="16" height="34" rx="8" fill="#ff5a5a" stroke="${OUT}" stroke-width="3.5"/><circle cx="15" cy="47" r="7" fill="#ff5a5a" stroke="${OUT}" stroke-width="3.5"/></svg>`,
     anger: `<svg viewBox="0 0 60 60"><g fill="none" stroke="#e0302a" stroke-width="7" stroke-linecap="round"><path d="M22 6c0 10 2 14-14 16"/><path d="M38 6c0 10-2 14 14 16"/><path d="M22 54c0-10 2-14-14-16"/><path d="M38 54c0-10-2-14 14-16"/></g></svg>`,
     gloom: `<svg viewBox="0 0 60 40"><path d="M10 4v26M24 2v32M38 4v26M52 2v22" stroke="#6f8fb8" stroke-width="4" stroke-linecap="round" opacity=".85"/></svg>`,
     alarm: `<svg viewBox="0 0 64 64"><path d="M10 18a9 9 0 0 1 14-10M54 18a9 9 0 0 0-14-10" fill="#ffd24a" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="36" r="22" fill="#ff6b6b" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="36" r="15" fill="#fff8ee" stroke="${OUT}" stroke-width="3"/><path d="M32 36V25M32 36l8 5" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/><path d="M18 58l5-6M46 58l-5-6" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/></svg>`,
     cloud: `<svg viewBox="0 0 70 50"><path d="M18 42a12 12 0 0 1-1-24 15 15 0 0 1 29-5 11 11 0 0 1 12 12 9 9 0 0 1-2 17Z" fill="#d7dde4" stroke="#6d7782" stroke-width="4" stroke-linejoin="round"/><path d="M29 24l10 10M39 24 29 34" stroke="#6d7782" stroke-width="4" stroke-linecap="round"/></svg>`,
-    yarn: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#ff8fbf" stroke="#a8204f" stroke-width="3"/><path d="M8 14c8 2 16 8 20 18M12 8c6 6 10 14 10 24M24 6c-2 8 2 16 10 20" fill="none" stroke="#a8204f" stroke-width="2"/><path d="M33 30c4 2 5 6 3 8" fill="none" stroke="#a8204f" stroke-width="2.5" stroke-linecap="round"/></svg>`,
   };
   const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
   // 特效精靈圖（public/img/fx；骰子、貓掌由 tools/cut_sheets.py 切出）：[影格數, 寬, 高]

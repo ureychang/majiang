@@ -3,3 +3,6 @@ node_modules/
 .claude/
 .wrangler/
 .dev.vars
+
+# 表情動畫的工作檔（每組幾十 MB，只留在本機；正式圖在 public/img/cats/ 和 素材/expressions/）
+素材/*-v[0-9]*/

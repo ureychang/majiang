@@ -1,3 +1,9 @@
 node_modules
 .git
 .claude
+素材
+.wrangler
+tools
+test
+.dev.vars
+*.md
