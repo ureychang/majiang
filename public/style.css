@@ -1957,3 +1957,9 @@ body.wide.tall .hand.grouped > .suit-gap { margin-left: 14px; }
 body.tall .dpanel.shop-dp > .shop-login { position: absolute; left: 8px; right: 8px; top: 56px; bottom: 8px; border-radius: 18px; }
 body.tall .shop-login-card { padding: 20px 22px; gap: 14px; border-radius: 18px; border-width: 3px; }
 body.tall .shop-login-card p { font-size: 17px; }
+/* 管理員：帳號列表 */
+.admin-filter { font: inherit; width: 100%; padding: 8px 12px; border: 2px solid #ecd3b4; border-radius: 12px; background: #fffaf3; }
+.admin-list { width: 100%; max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.admin-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center; padding: 6px 10px; background: #fffaf3; border: 1px solid #f0dcc2; border-radius: 10px; font-size: .85rem; font-weight: 400; }
+.admin-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-tag { font-size: .75rem; color: #8a5a00; background: #ffe7a6; border-radius: 8px; padding: 2px 8px; }

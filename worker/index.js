@@ -137,6 +137,7 @@ export class StatsDO {
       delSession(hash) { sql.exec('DELETE FROM sessions WHERE hash = ?', hash); },
       delSessionsOf(sub) { sql.exec('DELETE FROM sessions WHERE sub = ?', sub); },
       delUser(sub) { sql.exec('DELETE FROM users WHERE sub = ?', sub); },
+      listUsers() { return sql.exec('SELECT data FROM users LIMIT 5000').toArray().map((r) => JSON.parse(r.data)); },
     }, {
       onDelete(sub) { // 刪除帳號時一併刪掉戰績（表在下面建立，刪除時一定已經存在）
         sql.exec('DELETE FROM acct_stats WHERE sub = ?', sub);

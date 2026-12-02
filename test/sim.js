@@ -318,6 +318,29 @@ const asyncTests = (async () => {
     assert.strictEqual(again.status, 200, '名稱可以重新註冊');
     assert.strictEqual(again.body.wallet.coins, Shop.START.coins, '重新註冊是全新的帳號');
   }
+  // 管理員（ureychang）：可以看帳號列表、刪除別人；管理員帳號不能被刪（自己也不行）
+  {
+    const removed = [];
+    const acc3 = new Accounts(new MemoryAccountStore(), { onDelete: (sub) => removed.push(sub) });
+    const c3 = (path, body, token, method = body ? 'POST' : 'GET') => handleAccountApi(acc3, { method, path, auth: token ? `Bearer ${token}` : '', body: body ? JSON.stringify(body) : '', ip: `10.2.0.${++ipN}` });
+    const adm = await c3('/api/register', { username: 'UreyChang', password: 'adminpw1' });
+    assert.strictEqual(adm.body.admin, true, '管理員帳號（不分大小寫）');
+    assert.strictEqual((await c3('/api/wallet', null, adm.body.token)).body.admin, true);
+    const usr = await c3('/api/register', { username: 'victim1', password: 'secret1' });
+    assert.strictEqual(usr.body.admin, false);
+    assert.strictEqual((await c3('/api/admin/users', null, usr.body.token)).status, 403, '一般玩家不能看列表');
+    assert.strictEqual((await c3('/api/admin/delete', { username: 'ureychang' }, usr.body.token)).status, 403, '一般玩家不能刪別人');
+    const list = await c3('/api/admin/users', null, adm.body.token);
+    assert.deepStrictEqual(list.body.users.map((u) => u.username).sort(), ['UreyChang', 'victim1']);
+    assert(!JSON.stringify(list.body).includes('salt') && !JSON.stringify(list.body).includes('"rc"'), '列表不外露密碼雜湊');
+    assert.strictEqual((await c3('/api/admin/delete', { username: 'ureychang' }, adm.body.token)).status, 403, '管理員帳號不能刪');
+    assert.strictEqual((await c3('/api/delete-account', { password: 'adminpw1' }, adm.body.token)).status, 403, '管理員自己也不能刪');
+    assert.strictEqual((await c3('/api/admin/delete', { username: 'nobody' }, adm.body.token)).status, 404);
+    assert.strictEqual((await c3('/api/admin/delete', { username: 'VICTIM1' }, adm.body.token)).status, 200);
+    assert(!acc3.store.getUser('victim1') && removed.includes('victim1'), '刪掉帳號和戰績');
+    assert.strictEqual((await c3('/api/wallet', null, usr.body.token)).status, 401, '被刪的人登出');
+    assert(acc3.store.getUser('ureychang'), '管理員還在');
+  }
   {
     const { MemoryStats } = require('../lib/stats');
     const st = new MemoryStats();

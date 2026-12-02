@@ -796,6 +796,7 @@
     if (r.status === 401 && S.acct.token && !['/api/login', '/api/register', '/api/reset'].includes(path)) signedOut();
     if (d && d.wallet) setWallet(d.wallet);
     if (d && d.username) S.acct.username = d.username;
+    if (d && 'admin' in d) S.acct.admin = !!d.admin;
     return { ok: r.ok, status: r.status, data: d };
   }
   function setWallet(w) {
@@ -803,7 +804,7 @@
     if (!$('#shopPanel').classList.contains('hidden')) renderShop();
   }
   function signedOut() {
-    S.acct.token = null; S.acct.username = ''; S.acct.mode = 'login'; S.acct.edit = null; store.del('mj_token');
+    S.acct.token = null; S.acct.username = ''; S.acct.mode = 'login'; S.acct.edit = null; S.acct.admin = false; store.del('mj_token');
     S.wallet = null;
     renderAcct();
     if (!$('#shopPanel').classList.contains('hidden')) renderShop();
@@ -817,6 +818,7 @@
         <p class="acct-note">請截圖或抄下來。忘記密碼時要用它重設密碼；遊戲沒有 Email，弄丟了就找不回帳號。</p>
         <div class="acct-row"><button class="btn small" id="btnRcCopy" type="button">複製</button><button class="btn small primary" id="btnRcDone" type="button">我已保存</button></div></div>`
       : '';
+    if (S.acct.token && S.acct.edit === 'admin') { renderAdmin(box); return; }
     if (S.acct.token) {
       const ed = S.acct.edit; // 'password' | 'recovery' | 'delete' | null：登入中修改密碼／產生新救援碼／刪除帳號
       const form = ed ? `<form class="acct-form" id="acctEdit" novalidate>
@@ -830,7 +832,7 @@
           <p class="acct-err" id="acctErr" aria-live="polite"></p></form>` : '';
       box.innerHTML = `${rc}<p class="acct-note">已登入：<b>${esc(S.acct.username || '')}</b>${S.wallet ? `・持有 ${fmt(S.wallet.coins)} 金幣` : ''}</p>
         ${form || `<div class="acct-row"><button class="btn small" id="btnPw" type="button">修改密碼</button><button class="btn small" id="btnNewRc" type="button">產生新救援碼</button><button class="btn small" id="btnLogout" type="button">登出</button></div>
-          <button class="acct-link" id="btnDelAcct" type="button">刪除帳號</button>`}`;
+          ${S.acct.admin ? '<button class="btn small" id="btnAdmin" type="button">🛠 管理帳號（管理員）</button>' : '<button class="acct-link" id="btnDelAcct" type="button">刪除帳號</button>'}`}`;
       if (form) {
         $('#btnEditCancel').onclick = () => { S.acct.edit = null; renderAcct(); };
         $('#acctEdit').addEventListener('submit', (e) => { e.preventDefault(); submitEdit(e.target); });
@@ -839,7 +841,8 @@
         $('#btnLogout').onclick = logout;
         $('#btnPw').onclick = () => { S.acct.edit = 'password'; renderAcct(); };
         $('#btnNewRc').onclick = () => { S.acct.edit = 'recovery'; renderAcct(); };
-        $('#btnDelAcct').onclick = () => { S.acct.edit = 'delete'; renderAcct(); };
+        if ($('#btnDelAcct')) $('#btnDelAcct').onclick = () => { S.acct.edit = 'delete'; renderAcct(); };
+        if ($('#btnAdmin')) $('#btnAdmin').onclick = () => { S.acct.edit = 'admin'; S.acct.users = null; renderAcct(); loadAdminUsers(); };
       }
       if (rc) {
         $('#btnRcCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(S.acct.recovery).then(() => toast('已複製救援碼'), () => toast('無法複製，請自己抄下來')); };
@@ -877,12 +880,53 @@
     if (!r || !r.ok) return err((r && r.data && r.data.error) || '連線失敗，請稍後再試');
     S.acct.token = r.data.token;
     store.set('mj_token', S.acct.token);
+    S.acct.admin = !!r.data.admin;
     S.acct.recovery = r.data.recovery || null;
     toast(m === 'register' ? '註冊成功！請保存救援碼' : m === 'reset' ? '密碼已重設，請保存新的救援碼' : '已登入');
     renderAcct();
     if (!$('#shopPanel').classList.contains('hidden')) renderShop();
     // 好友對戰中登入：重新打招呼，讓房間認得這個帳號（之後的每局金幣、道具都算進帳號）
     if (S.roomCode && S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ t: 'hello', id: S.id, name: myName(), avatar: S.avatar, token: S.acct.token }));
+  }
+  // 管理員：帳號列表，可以刪除其他帳號（管理員帳號不能刪）
+  async function loadAdminUsers() {
+    let r = null;
+    try { r = await api('/api/admin/users'); } catch { r = null; }
+    if (S.acct.edit !== 'admin') return;
+    S.acct.users = r && r.ok ? r.data.users : { error: (r && r.data && r.data.error) || '讀取失敗，請稍後再試' };
+    renderAcct();
+  }
+  function renderAdmin(box) {
+    const list = S.acct.users;
+    const q = (S.acct.userFilter || '').toLowerCase();
+    const rows = !list ? '<p class="acct-note">讀取中…</p>'
+      : list.error ? `<p class="acct-err">${esc(list.error)}</p>`
+      : list.filter((u) => !q || u.username.toLowerCase().includes(q)).slice(0, 100).map((u) => {
+        const d = new Date(u.created);
+        return `<div class="admin-row"><b>${esc(u.username)}</b><span>${fmt(u.coins)} 金幣</span><span>${u.created ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` : ''}</span>
+          ${u.admin ? '<span class="admin-tag">管理員</span>' : `<button class="btn small danger" type="button" data-del="${esc(u.username)}">刪除</button>`}</div>`;
+      }).join('') || '<p class="acct-note">沒有符合的帳號</p>';
+    box.innerHTML = `<p class="acct-note">管理員：${esc(S.acct.username)}・共 ${Array.isArray(list) ? list.length : '…'} 個帳號。刪除會連同金幣、道具、戰績一起刪掉，無法復原。</p>
+      <input class="admin-filter" id="adminFilter" placeholder="搜尋帳號" value="${esc(S.acct.userFilter || '')}" aria-label="搜尋帳號">
+      <div class="admin-list">${rows}</div>
+      <p class="acct-err" id="acctErr" aria-live="polite"></p>
+      <div class="acct-row"><button class="btn small" type="button" id="btnAdminBack">返回</button></div>`;
+    $('#btnAdminBack').onclick = () => { S.acct.edit = null; S.acct.users = null; renderAcct(); };
+    const f = $('#adminFilter');
+    f.oninput = () => { S.acct.userFilter = f.value; renderAcct(); const g = $('#adminFilter'); g.focus(); g.setSelectionRange(g.value.length, g.value.length); };
+    box.querySelectorAll('[data-del]').forEach((b) => {
+      b.onclick = async () => {
+        const name = b.dataset.del;
+        if (!confirm(`確定要刪除帳號「${name}」？金幣、道具、戰績會一起刪掉，無法復原。`)) return;
+        b.disabled = true;
+        let r = null;
+        try { r = await api('/api/admin/delete', { username: name }); } catch { r = null; }
+        if (!r || !r.ok) { b.disabled = false; $('#acctErr').textContent = (r && r.data && r.data.error) || '刪除失敗，請稍後再試'; return; }
+        toast(`已刪除帳號 ${name}`);
+        S.acct.users = S.acct.users.filter((u) => u.username !== name);
+        renderAcct();
+      };
+    });
   }
   async function submitEdit(form) {
     if (S.acct.busy) return;
