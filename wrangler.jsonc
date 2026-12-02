@@ -18,7 +18,5 @@
     { "tag": "v1", "new_sqlite_classes": ["RoomDO"] },
     { "tag": "v2", "new_sqlite_classes": ["StatsDO"] }
   ],
-  // Google 登入的 OAuth 用戶端 ID（公開的，不是密鑰）；空白時登入功能關閉
-  "vars": { "GOOGLE_CLIENT_ID": "" },
   "observability": { "enabled": true }
 }

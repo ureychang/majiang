@@ -753,10 +753,10 @@
   };
   const BAG_ORDER = ['hint', 'time', 'paw', 'yarn', 'fish', 'heart', 'firework', 'can'];
   const SHOP_CATS = { rec: ['hint', 'time', 'paw', 'fish', 'firework'], fx: ['paw', 'fish', 'firework'], assist: ['hint', 'time'], boost: [] };
-  // 錢包存在伺服器、跟著 Google 帳號走（瀏覽器改不到）；沒登入就沒有金幣和道具
+  // 錢包存在伺服器、跟著帳號走（瀏覽器改不到）；沒登入就沒有金幣和道具
   store.del('mj_wallet'); // 舊版存在瀏覽器裡的錢包作廢
   S.wallet = null;
-  S.acct = { clientId: '', token: store.get('mj_token') || null, gsi: null };
+  S.acct = { token: store.get('mj_token') || null, username: '', mode: 'login', recovery: null, busy: false };
   const owned = (id) => (S.wallet && S.wallet.items[id]) || 0;
   async function api(path, body) {
     const opt = { method: body ? 'POST' : 'GET', cache: 'no-store', headers: {} };
@@ -764,8 +764,9 @@
     if (body) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     const r = await fetch(path, opt);
     const d = await r.json().catch(() => ({}));
-    if (r.status === 401 && path !== '/api/login') signedOut();
+    if (r.status === 401 && S.acct.token && !['/api/login', '/api/register', '/api/reset'].includes(path)) signedOut();
     if (d && d.wallet) setWallet(d.wallet);
+    if (d && d.username) S.acct.username = d.username;
     return { ok: r.ok, status: r.status, data: d };
   }
   function setWallet(w) {
@@ -773,52 +774,61 @@
     if (!$('#shopPanel').classList.contains('hidden')) renderShop();
   }
   function signedOut() {
-    S.acct.token = null; store.del('mj_token');
+    S.acct.token = null; S.acct.username = ''; S.acct.mode = 'login'; store.del('mj_token');
     S.wallet = null;
     renderAcct();
     if (!$('#shopPanel').classList.contains('hidden')) renderShop();
   }
-  // 設定裡的帳號區塊、商城的登入提示
+  // 設定裡的帳號區塊：登入／註冊／忘記密碼，或登入後的狀態
+  const ACCT_MODES = { login: '登入', register: '註冊', reset: '忘記密碼' };
   function renderAcct() {
     const box = $('#acctBox');
-    if (!S.acct.clientId) { box.innerHTML = '<p class="acct-note">登入功能尚未開放，暫時無法使用金幣與道具。</p>'; return; }
+    const rc = S.acct.recovery
+      ? `<div class="acct-rc" role="alert"><p><b>你的救援碼</b>（只會顯示這一次）</p><code id="rcCode">${esc(S.acct.recovery)}</code>
+        <p class="acct-note">請截圖或抄下來。忘記密碼時要用它重設密碼；遊戲沒有 Email，弄丟了就找不回帳號。</p>
+        <div class="acct-row"><button class="btn small" id="btnRcCopy" type="button">複製</button><button class="btn small primary" id="btnRcDone" type="button">我已保存</button></div></div>`
+      : '';
     if (S.acct.token) {
-      box.innerHTML = `<p class="acct-note">已登入 Google 帳號${S.wallet ? `・持有 ${fmt(S.wallet.coins)} 金幣` : ''}</p><button class="btn small" id="btnLogout">登出</button>`;
+      box.innerHTML = `${rc}<p class="acct-note">已登入：<b>${esc(S.acct.username || '')}</b>${S.wallet ? `・持有 ${fmt(S.wallet.coins)} 金幣` : ''}</p><button class="btn small" id="btnLogout" type="button">登出</button>`;
       $('#btnLogout').onclick = logout;
+      if (rc) {
+        $('#btnRcCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(S.acct.recovery).then(() => toast('已複製救援碼'), () => toast('無法複製，請自己抄下來')); };
+        $('#btnRcDone').onclick = () => { S.acct.recovery = null; renderAcct(); };
+      }
       return;
     }
-    box.innerHTML = '<p class="acct-note">登入後才能領金幣、買道具；金幣和道具存在帳號裡，換裝置也在。</p><div class="gsi-btn" id="gsiSettings"></div>';
-    gsiButton($('#gsiSettings'));
+    const m = S.acct.mode;
+    box.innerHTML = `<p class="acct-note">登入後才能領金幣、買道具；金幣和道具存在帳號裡，換裝置登入也還在。帳號只用來登入，和上面的暱稱分開。</p>
+      <div class="seg acct-tabs">${Object.entries(ACCT_MODES).map(([k, t]) => `<button type="button" data-am="${k}" class="${k === m ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <form class="acct-form" id="acctForm" novalidate>
+        <input name="username" maxlength="16" placeholder="帳號（3～16 字：中英文、數字、底線）" autocomplete="username" aria-label="帳號">
+        ${m === 'reset' ? '<input name="recovery" maxlength="24" placeholder="救援碼（例：ABCD-EFGH-JKLM-NPQR）" autocomplete="off" aria-label="救援碼">' : ''}
+        <input name="password" type="password" maxlength="64" placeholder="${m === 'login' ? '密碼' : '新密碼（至少 6 字）'}" autocomplete="${m === 'login' ? 'current-password' : 'new-password'}" aria-label="密碼">
+        ${m !== 'login' ? '<input name="password2" type="password" maxlength="64" placeholder="再輸入一次密碼" autocomplete="new-password" aria-label="再輸入一次密碼">' : ''}
+        <button class="btn primary" type="submit">${{ login: '登入', register: '註冊', reset: '重設密碼並登入' }[m]}</button>
+        <p class="acct-err" id="acctErr" aria-live="polite"></p>
+      </form>`;
+    box.querySelectorAll('[data-am]').forEach((b) => { b.onclick = () => { S.acct.mode = b.dataset.am; renderAcct(); }; });
+    $('#acctForm').addEventListener('submit', (e) => { e.preventDefault(); submitAcct(e.target); });
   }
-  // Google 登入按鈕（Google Identity Services）：要用時才載入
-  function loadGsi() {
-    if (S.acct.gsi) return S.acct.gsi;
-    S.acct.gsi = new Promise((resolve, reject) => {
-      const sc = document.createElement('script');
-      sc.src = 'https://accounts.google.com/gsi/client';
-      sc.async = true;
-      sc.onload = () => {
-        window.google.accounts.id.initialize({ client_id: S.acct.clientId, callback: onCredential, ux_mode: 'popup', auto_select: false });
-        resolve(window.google);
-      };
-      sc.onerror = () => { S.acct.gsi = null; reject(new Error('gsi')); };
-      document.head.appendChild(sc);
-    });
-    return S.acct.gsi;
-  }
-  function gsiButton(el) {
-    if (!el || !S.acct.clientId) return;
-    loadGsi().then((g) => {
-      if (!el.isConnected) return;
-      g.accounts.id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'zh-TW' });
-    }).catch(() => { el.textContent = '無法載入 Google 登入，請檢查網路後重新整理'; });
-  }
-  async function onCredential(resp) {
-    const r = await api('/api/login', { credential: resp && resp.credential }).catch(() => null);
-    if (!r || !r.ok) { toast((r && r.data && r.data.error) || '登入失敗，請再試一次'); return; }
+  async function submitAcct(form) {
+    if (S.acct.busy) return;
+    const f = Object.fromEntries(new FormData(form));
+    const err = (t) => { $('#acctErr').textContent = t; };
+    const m = S.acct.mode;
+    if (!f.username || !f.password) return err('請輸入帳號和密碼');
+    if (m !== 'login' && f.password !== f.password2) return err('兩次輸入的密碼不一樣');
+    if (m === 'reset' && !f.recovery) return err('請輸入救援碼');
+    S.acct.busy = true;
+    err(m === 'login' ? '登入中…' : '處理中…');
+    let r = null;
+    try { r = await api(`/api/${m}`, { username: f.username, password: f.password, recovery: f.recovery }); } catch { r = null; }
+    S.acct.busy = false;
+    if (!r || !r.ok) return err((r && r.data && r.data.error) || '連線失敗，請稍後再試');
     S.acct.token = r.data.token;
     store.set('mj_token', S.acct.token);
-    toast('已登入，金幣與道具已同步');
+    S.acct.recovery = r.data.recovery || null;
+    toast(m === 'register' ? '註冊成功！請保存救援碼' : m === 'reset' ? '密碼已重設，請保存新的救援碼' : '已登入');
     renderAcct();
     if (!$('#shopPanel').classList.contains('hidden')) renderShop();
     // 好友對戰中登入：重新打招呼，讓房間認得這個帳號（之後的每局金幣、道具都算進帳號）
@@ -826,14 +836,12 @@
   }
   async function logout() {
     await api('/api/logout', {}).catch(() => {});
-    try { window.google && window.google.accounts.id.disableAutoSelect(); } catch { /* ignore */ }
+    S.acct.recovery = null;
     signedOut();
     toast('已登出');
   }
   async function initAccount() {
-    if (location.protocol === 'file:') { renderAcct(); return; }
-    try { S.acct.clientId = (await getJSON('/api/config')).googleClientId || ''; } catch { S.acct.clientId = ''; }
-    if (S.acct.token) await api('/api/wallet').catch(() => {});
+    if (S.acct.token && location.protocol !== 'file:') await api('/api/wallet').catch(() => {});
     renderAcct();
   }
   const fmt = (n) => n.toLocaleString('en-US');
@@ -892,16 +900,14 @@
     const lg = $('#shopLogin');
     lg.classList.toggle('hidden', !!S.wallet);
     if (!S.wallet) {
-      $('#shopLoginText').textContent = S.acct.clientId ? '登入 Google 帳號後，就能領金幣、買道具' : '登入功能尚未開放，暫時無法使用金幣與道具';
-      const gb = $('#shopGsi');
-      if (S.acct.clientId && S.acct.token) gb.textContent = '讀取錢包中…';
-      else if (S.acct.clientId && !gb.firstChild) gsiButton(gb);
+      $('#shopLoginText').textContent = S.acct.token ? '讀取錢包中…' : '登入帳號後，就能領金幣、買道具';
+      $('#shopLoginBtn').classList.toggle('hidden', !!S.acct.token);
     }
   }
   async function buy(id, qty) {
     const it = ITEMS[id];
     if (!it.price) return;
-    if (!S.wallet) { toast('請先登入 Google 帳號'); return; }
+    if (!S.wallet) { toast('請先登入帳號（設定 → 帳號）'); return; }
     const cost = it.price * qty;
     if (S.wallet.coins < cost) { toast(`金幣不足（需要 ${fmt(cost)}，持有 ${fmt(S.wallet.coins)}）`); return; }
     if (S.buying) return;
@@ -925,6 +931,11 @@
   $('#sdPlus').onclick = () => { S.shop.qty = Math.min(99, S.shop.qty + 1); renderShop(); };
   $('#sdBuy').onclick = () => buy(S.shop.sel, S.shop.qty);
   $('#sdUse').onclick = () => useItem(S.shop.sel);
+  $('#shopLoginBtn').onclick = () => {
+    openPanel('#settingsPanel');
+    const u = document.querySelector('#acctForm input[name="username"]');
+    if (u) { u.scrollIntoView({ block: 'center' }); u.focus(); }
+  };
 
   // ---------- 道具效果 ----------
   // 道具數量以伺服器為準：先請伺服器扣掉，成功了才產生效果
@@ -933,7 +944,7 @@
   };
   async function useItem(id) {
     const v = S.view;
-    if (!S.wallet) { toast('請先登入 Google 帳號'); return; }
+    if (!S.wallet) { toast('請先登入帳號（設定 → 帳號）'); return; }
     if (!inGame() || owned(id) <= 0 || S.usingItem) return;
     S.usingItem = true;
     try { await useItemNow(id, v); } finally { S.usingItem = false; }

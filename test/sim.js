@@ -194,39 +194,53 @@ const names = (g) => g.result.items.map(([n, t]) => n + t).join(' ');
     room.destroy();
   } finally { global.setTimeout = realST; global.clearTimeout = realCT; }
 }
-// 帳號與錢包（非同步）：Google token 驗證、購買／使用、發金幣限制、房間扣道具
+// 帳號與錢包（非同步）：註冊、登入、鎖帳號、救援碼重設、購買／使用、發金幣限制、房間扣道具
 const asyncTests = (async () => {
-  const { verifyGoogleToken, Accounts, MemoryAccountStore, handleAccountApi, SOLO_PER_DAY, SOLO_WINS_PER_DAY } = require('../lib/account');
+  const { Accounts, MemoryAccountStore, handleAccountApi, SOLO_PER_DAY, SOLO_WINS_PER_DAY } = require('../lib/account');
   const Shop = require('../public/shared/shop');
-  const subtle = globalThis.crypto.subtle;
-  const kp = await subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
-  const jwk = await subtle.exportKey('jwk', kp.publicKey);
-  const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
-  const sign = async (payload, kid = 'k1') => {
-    const head = `${b64({ alg: 'RS256', kid, typ: 'JWT' })}.${b64(payload)}`;
-    const sig = new Uint8Array(await subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(head)));
-    return `${head}.${Buffer.from(sig).toString('base64url')}`;
-  };
-  const fetchFn = async () => ({ ok: true, headers: { get: () => 'public, max-age=3600' }, json: async () => ({ keys: [{ ...jwk, kid: 'k1' }] }) });
   const now = Date.now();
-  const good = { iss: 'https://accounts.google.com', aud: 'CID', sub: 'u1', exp: now / 1000 + 600, iat: now / 1000 };
-  assert.deepStrictEqual(await verifyGoogleToken(await sign(good), 'CID', { fetchFn }), { sub: 'u1' });
-  const bad = async (p, kid) => { try { await verifyGoogleToken(await sign(p, kid), 'CID', { fetchFn }); return false; } catch (e) { return true; } };
-  assert(await bad({ ...good, aud: 'OTHER' }), '別的網站的 token 不能用');
-  assert(await bad({ ...good, exp: now / 1000 - 3600 }), '過期');
-  assert(await bad({ ...good, iss: 'evil' }), '發行者不對');
-  assert(await bad(good, 'nokey'), '不認識的金鑰');
-  const tampered = (await sign(good)).split('.'); tampered[1] = b64({ ...good, sub: 'admin' });
-  await assert.rejects(verifyGoogleToken(tampered.join('.'), 'CID', { fetchFn }), '竄改內容後簽章不符');
-
   let clock = now;
-  const acc = new Accounts(new MemoryAccountStore(), { clientId: 'CID', verify: (c) => verifyGoogleToken(c, 'CID', { fetchFn }), now: () => clock });
-  const call = (path, body, token, method = body ? 'POST' : 'GET') => handleAccountApi(acc, { method, path, auth: token ? `Bearer ${token}` : '', body: body ? JSON.stringify(body) : '', ip: '1.1.1.1' });
+  const store = new MemoryAccountStore();
+  const acc = new Accounts(store, { now: () => clock });
+  let ipN = 0; // 每次呼叫換一個 IP，避開每個 IP 的限流（限流另外測）
+  const call = (path, body, token, method = body ? 'POST' : 'GET', ip) => handleAccountApi(acc, { method, path, auth: token ? `Bearer ${token}` : '', body: body ? JSON.stringify(body) : '', ip: ip || `10.0.0.${++ipN}` });
   assert.strictEqual((await call('/api/wallet')).status, 401, '沒登入不能看錢包');
-  const lg = await call('/api/login', { credential: await sign(good) });
+  assert.strictEqual((await call('/api/register', { username: 'ab', password: 'secret1' })).status, 400, '帳號太短');
+  assert.strictEqual((await call('/api/register', { username: 'a b<c', password: 'secret1' })).status, 400, '帳號不能有空白或符號');
+  assert.strictEqual((await call('/api/register', { username: '小美貓', password: '123' })).status, 400, '密碼太短');
+  const reg = await call('/api/register', { username: 'Kitty_01', password: 'secret1' });
+  assert.strictEqual(reg.status, 200, JSON.stringify(reg.body));
+  assert(/^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/.test(reg.body.recovery), '註冊時給救援碼');
+  assert.deepStrictEqual(reg.body.wallet, { coins: Shop.START.coins, items: Shop.START.items }, '新帳號拿到起始金幣和道具');
+  assert.strictEqual((await call('/api/register', { username: 'ｋｉｔｔｙ_01', password: 'other12' })).status, 409, '帳號不分大小寫、全半形，不能重複');
+  const saved = JSON.stringify(store.getUser('kitty_01'));
+  assert(!saved.includes('secret1') && !saved.includes(reg.body.recovery.replace(/-/g, '')), '不存明碼密碼和救援碼');
+  assert.strictEqual((await call('/api/login', { username: 'kitty_01', password: 'wrong!' })).status, 401);
+  assert.strictEqual((await call('/api/login', { username: 'nobody', password: 'secret1' })).body.error, '帳號或密碼錯誤', '不透露帳號存不存在');
+  let lg = await call('/api/login', { username: 'KITTY_01', password: 'secret1' });
   assert.strictEqual(lg.status, 200);
   const tok = lg.body.token;
-  assert.deepStrictEqual(lg.body.wallet, { coins: Shop.START.coins, items: Shop.START.items }, '新帳號拿到起始金幣和道具');
+  assert.strictEqual((await call('/api/wallet', null, tok)).body.username, 'Kitty_01');
+  // 連續打錯 5 次：鎖 15 分鐘，連對的密碼也不行
+  for (let i = 0; i < 5; i++) await call('/api/login', { username: 'kitty_01', password: 'bad' + i });
+  assert.strictEqual((await call('/api/login', { username: 'kitty_01', password: 'secret1' })).status, 429, '打錯太多次要鎖住');
+  clock += 16 * 60000;
+  assert.strictEqual((await call('/api/login', { username: 'kitty_01', password: 'secret1' })).status, 200, '時間到就解鎖');
+  // 同一個 IP 連續嘗試要限流
+  await call('/api/login', { username: 'x', password: 'y' }, null, 'POST', '9.9.9.9');
+  assert.strictEqual((await call('/api/login', { username: 'x', password: 'y' }, null, 'POST', '9.9.9.9')).status, 429);
+  // 救援碼重設密碼：舊密碼失效、救援碼換新、舊救援碼不能再用
+  assert.strictEqual((await call('/api/reset', { username: 'kitty_01', recovery: 'AAAA-BBBB-CCCC-DDDD', password: 'newpass' })).status, 401);
+  const rs = await call('/api/reset', { username: 'kitty_01', recovery: reg.body.recovery.toLowerCase(), password: 'newpass' });
+  assert.strictEqual(rs.status, 200, '救援碼不分大小寫');
+  assert(rs.body.recovery && rs.body.recovery !== reg.body.recovery, '重設後換一組新的救援碼');
+  assert.strictEqual((await call('/api/login', { username: 'kitty_01', password: 'secret1' })).status, 401, '舊密碼失效');
+  assert.strictEqual((await call('/api/login', { username: 'kitty_01', password: 'newpass' })).status, 200);
+  assert.strictEqual((await call('/api/reset', { username: 'kitty_01', recovery: reg.body.recovery, password: 'again12' })).status, 401, '舊救援碼不能再用');
+  // 註冊限流（同一個 IP）
+  await call('/api/register', { username: 'spam_1', password: 'secret1' }, null, 'POST', '8.8.8.8');
+  assert.strictEqual((await call('/api/register', { username: 'spam_2', password: 'secret1' }, null, 'POST', '8.8.8.8')).status, 429, '連續註冊要限流');
+
   let r = await call('/api/buy', { id: 'firework', qty: 2 }, tok);
   assert(r.body.ok && r.body.wallet.coins === Shop.START.coins - 2 * Shop.PRICES.firework && r.body.wallet.items.firework === Shop.START.items.firework + 2);
   assert(!(await call('/api/buy', { id: 'yarn', qty: 1 }, tok)).body.ok, '非賣品不能買');
@@ -235,7 +249,7 @@ const asyncTests = (async () => {
   for (let i = 0; i < Shop.START.items.heart; i++) assert((await call('/api/use', { id: 'heart' }, tok)).body.ok);
   assert(!(await call('/api/use', { id: 'heart' }, tok)).body.ok, '用完就不能再用');
   // 休閒場領金幣：間隔與每日上限（從台灣時間凌晨 1 點開始，測試中不會跨日）
-  clock = Math.floor((now + 8 * 3600000) / 86400000) * 86400000 - 8 * 3600000 + 3600000;
+  clock = Math.floor((clock + 8 * 3600000) / 86400000) * 86400000 - 8 * 3600000 + 3600000 + 86400000;
   const before = (await call('/api/wallet', null, tok)).body.wallet.coins;
   r = await call('/api/solo-reward', { win: true }, tok);
   assert(r.body.ok && r.body.gain === Shop.COIN_PER_HAND + Shop.COIN_PER_WIN && r.body.wallet.coins === before + r.body.gain);
@@ -248,9 +262,7 @@ const asyncTests = (async () => {
 
   // 好友對戰：沒登入不能用特效；登入後伺服器扣道具、每局發金幣
   const Room = require('../lib/room');
-  const lg2 = await handleAccountApi(acc, { method: 'POST', path: '/api/login', body: JSON.stringify({ credential: await sign({ ...good, sub: 'u2' }) }), ip: '2.2.2.2' });
-  assert.strictEqual((await call('/api/login', { credential: await sign(good) })).status, 429, '同一個 IP 連續登入要限流');
-  clock += 2000;
+  const lg2 = await call('/api/register', { username: 'player2', password: 'secret2' });
   const tok2 = lg2.body.token;
   const room = new Room('WXYZ', () => {}, { account: {
     resolve: (t) => acc.session(t), award: async (s2, w) => acc.award(s2, w), use: async (s2, id) => acc.use(s2, id), grant: async (s2, id) => acc.grant(s2, id),
@@ -266,12 +278,12 @@ const asyncTests = (async () => {
   room.onMessage(a, JSON.stringify({ t: 'fx', item: 'paw' }));
   await new Promise((res) => setTimeout(res, 20));
   assert(b.sent.some((m) => m.t === 'fx' && m.item === 'paw'), '扣完道具才廣播');
-  assert.strictEqual(acc.wallet('u2').items.paw, Shop.START.items.paw - 1);
+  assert.strictEqual(acc.wallet('player2').items.paw, Shop.START.items.paw - 1);
   room.onMessage(a, JSON.stringify({ t: 'fx', item: 'firework' }));
-  assert.strictEqual(acc.wallet('u2').items.firework, Shop.START.items.firework, '煙火不能手動施放');
-  const c0 = acc.wallet('u2').coins;
+  assert.strictEqual(acc.wallet('player2').items.firework, Shop.START.items.firework, '煙火不能手動施放');
+  const c0 = acc.wallet('player2').coins;
   await room.rewardHand([{ seat: room.members[0].seat, win: false }, { seat: room.members[1].seat, win: true }]);
-  assert.strictEqual(acc.wallet('u2').coins, c0 + Shop.COIN_PER_HAND, '每局發金幣給登入的玩家');
+  assert.strictEqual(acc.wallet('player2').coins, c0 + Shop.COIN_PER_HAND, '每局發金幣給登入的玩家');
   assert(a.sent.some((m) => m.t === 'wallet' && m.gain === Shop.COIN_PER_HAND));
   room.destroy();
 })();

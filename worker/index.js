@@ -2,9 +2,7 @@
 // 靜態網頁（public/）由 Workers Static Assets 直接提供。
 import Room from '../lib/room.js';
 import { sanitizeBatch, sanitizeSolo, RateLimiter, normMode, cleanName, RECENT_KEEP } from '../lib/stats.js';
-import { Accounts, handleAccountApi } from '../lib/account.js';
-
-const ACCOUNT_PATHS = ['/api/login', '/api/logout', '/api/wallet', '/api/buy', '/api/use', '/api/solo-reward'];
+import { Accounts, handleAccountApi, ACCOUNT_PATHS } from '../lib/account.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
@@ -31,8 +29,7 @@ export default {
       return new Response('busy', { status: 503 });
     }
 
-    // 登入與錢包：全部交給 StatsDO（全站只有一個實例，金幣不會算錯）
-    if (url.pathname === '/api/config') return json({ googleClientId: env.GOOGLE_CLIENT_ID || '' });
+    // 註冊、登入與錢包：全部交給 StatsDO（全站只有一個實例，金幣不會算錯）
     if (ACCOUNT_PATHS.includes(url.pathname)) {
       const body = request.method === 'POST' ? await request.text() : '';
       if (body.length > 8192) return json({ error: 'too large' }, 413);
@@ -137,9 +134,9 @@ export class RoomDO {
 
 // 戰績資料庫：全站只有一個（idFromName('global')），存在 SQLite
 export class StatsDO {
-  constructor(state, env) {
+  constructor(state) {
     this.sql = state.storage.sql;
-    // 帳號：只存 Google 的 sub；錢包整包存成 JSON
+    // 帳號：sub 是正規化後的帳號名稱；密碼雜湊、救援碼雜湊和錢包整包存成 JSON
     this.sql.exec('CREATE TABLE IF NOT EXISTS users (sub TEXT PRIMARY KEY, data TEXT NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, sub TEXT NOT NULL, exp INTEGER NOT NULL)');
     const sql = this.sql;
@@ -152,7 +149,7 @@ export class StatsDO {
         sql.exec('INSERT OR REPLACE INTO sessions (hash, sub, exp) VALUES (?, ?, ?)', hash, sub, exp);
       },
       delSession(hash) { sql.exec('DELETE FROM sessions WHERE hash = ?', hash); },
-    }, { clientId: (env && env.GOOGLE_CLIENT_ID) || '' });
+    });
     this.sql.exec(`CREATE TABLE IF NOT EXISTS stats (
       name TEXT NOT NULL, mode TEXT NOT NULL,
       hands INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, tsumo INTEGER NOT NULL DEFAULT 0,

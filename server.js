@@ -6,7 +6,7 @@ const path = require('path');
 const { WebSocketServer } = require('ws');
 const Room = require('./lib/room');
 const { MemoryStats, sanitizeSolo, RateLimiter } = require('./lib/stats');
-const { Accounts, MemoryAccountStore, handleAccountApi } = require('./lib/account');
+const { Accounts, MemoryAccountStore, handleAccountApi, ACCOUNT_PATHS } = require('./lib/account');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -20,9 +20,8 @@ const ROOM_IDLE_MS = 10 * 60 * 1000;
 const rooms = new Map(); // code -> Room
 const stats = new MemoryStats(); // Node 版戰績只存在記憶體
 const soloLimit = new RateLimiter();
-// 帳號與錢包（Node 版存在記憶體）；GOOGLE_CLIENT_ID 沒設定時登入功能關閉
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
-const accounts = new Accounts(new MemoryAccountStore(), { clientId: GOOGLE_CLIENT_ID });
+// 帳號與錢包（Node 版存在記憶體，重開就清空）
+const accounts = new Accounts(new MemoryAccountStore());
 const roomAccount = {
   resolve: (token) => accounts.session(token),
   award: async (sub, win) => accounts.award(sub, win),
@@ -60,8 +59,7 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ code }));
     return;
   }
-  if (pathname === '/api/config') { sendJSON(res, { googleClientId: GOOGLE_CLIENT_ID }); return; }
-  if (['/api/login', '/api/logout', '/api/wallet', '/api/buy', '/api/use', '/api/solo-reward'].includes(pathname)) {
+  if (ACCOUNT_PATHS.includes(pathname)) {
     readBody(req, 8192, (body) => {
       handleAccountApi(accounts, { method: req.method, path: pathname, auth: req.headers.authorization, body, ip: req.socket.remoteAddress })
         .then((r) => (r ? sendJSON(res, r.body, r.status) : sendJSON(res, { error: 'Method Not Allowed' }, 405)))
