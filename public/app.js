@@ -709,9 +709,8 @@
     yarn: { name: '毛線球', cat: 'fx', quick: true, long: '丟一顆毛線球給其他玩家玩！' },
     heart: { name: '愛心', cat: 'fx', quick: true, long: '送其他玩家一顆愛心！' },
     can: { name: '貓咪罐頭', cat: 'fx', quick: true, long: '請其他玩家吃貓咪罐頭！' },
-    sticker: { name: '貓咪表情貼圖', cat: 'sticker', quick: true, long: '在你的名牌上冒出開心的貓咪表情！' },
   };
-  const BAG_ORDER = ['hint', 'time', 'paw', 'yarn', 'fish', 'heart', 'firework', 'can', 'sticker'];
+  const BAG_ORDER = ['hint', 'time', 'paw', 'yarn', 'fish', 'heart', 'firework', 'can'];
   const SHOP_CATS = { rec: ['hint', 'time', 'paw', 'fish', 'firework'], fx: ['paw', 'fish', 'firework'], assist: ['hint', 'time'], sticker: [], boost: [] };
   const COIN_PER_HAND = 20, COIN_PER_WIN = 100;
   // 錢包存在這台裝置的瀏覽器：一開始送 2000 金幣和規格裡的道具
@@ -719,7 +718,7 @@
     let w = null;
     try { w = JSON.parse(store.get('mj_wallet') || 'null'); } catch { w = null; }
     if (!w || typeof w.coins !== 'number' || !w.items) {
-      w = { coins: 2000, items: { hint: 3, time: 1, paw: 2, yarn: 3, fish: 5, heart: 1, firework: 1, can: 2, sticker: 1 } };
+      w = { coins: 2000, items: { hint: 3, time: 1, paw: 2, yarn: 3, fish: 5, heart: 1, firework: 1, can: 2 } };
     }
     return w;
   }
@@ -881,15 +880,6 @@
     const name = seatName(v, from);
     if (id === 'firework') { fireworks(); addFeed(`🎆 ${esc(name)} 施放了慶祝煙火！`); return; }
     const a = plateOf(from);
-    if (id === 'sticker') {
-      if (!a) return;
-      const img = flyer('/img/shop/sticker.webp', 'fx-pop', size * 1.3);
-      img.animate([{ transform: `translate(${a.x - size * .65}px, ${a.y - size * 1.6}px) scale(.2)`, opacity: 0 },
-        { transform: `translate(${a.x - size * .65}px, ${a.y - size * 1.9}px) scale(1.15)`, opacity: 1, offset: .25 },
-        { transform: `translate(${a.x - size * .65}px, ${a.y - size * 1.9}px) scale(1)`, opacity: 1, offset: .8 },
-        { transform: `translate(${a.x - size * .65}px, ${a.y - size * 2.2}px) scale(.9)`, opacity: 0 }], { duration: 2200, easing: 'ease-out' }).onfinish = () => img.remove();
-      return;
-    }
     if (!a) return;
     const targetSeats = [0, 1, 2, 3].filter((s) => s !== from && plateOf(s));
     const targets = targetSeats.map(plateOf);
