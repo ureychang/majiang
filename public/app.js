@@ -1305,11 +1305,21 @@
       });
       return te;
     };
-    if (S.hints && !manual) {
-      for (const g of analyzeHand(base)) {
+    if (S.hints) {
+      let groups = analyzeHand(base);
+      if (manual) {
+        // 照玩家排的順序擺：組內照各牌在順序裡的位置，組與組照最前面那張的位置
+        const used = new Array(base.length).fill(false);
+        groups = groups.map((g) => {
+          const pos = g.tiles.map((t) => { const i = base.findIndex((x, k) => !used[k] && x === t); used[i] = true; return i; });
+          const tl = g.tiles.map((t, k) => [pos[k], t]).sort((x, y) => x[0] - y[0]);
+          return { kind: g.kind, tiles: tl.map((x) => x[1]), first: tl[0][0] };
+        }).sort((x, y) => x.first - y.first);
+      }
+      for (const [gi, g] of groups.entries()) {
         const box = document.createElement('div');
         box.className = `hgroup g-${g.kind}`;
-        g.tiles.forEach((t) => box.appendChild(makeTile(t)));
+        g.tiles.forEach((t) => { const te = makeTile(t); te.dataset.g = gi; box.appendChild(te); });
         const tag = document.createElement('span');
         tag.className = 'gtag';
         tag.textContent = GROUP_NAMES[g.kind];
@@ -1320,7 +1330,7 @@
       base.forEach((t) => el.appendChild(makeTile(t)));
     }
     if (drawnTile != null) el.appendChild(makeTile(drawnTile, 'drawn'));
-    el.classList.toggle('grouped', S.hints && !manual);
+    el.classList.toggle('grouped', S.hints);
     bindHandDrag(el, v);
     if (S.tall) fitTallHand(fb, el);
   }
@@ -1359,9 +1369,20 @@
       if (!el.contains(cur.tile)) { render(); return; }
       const tgt = e && e.type === 'pointerup' ? dropTarget(e.clientX, e.clientY) : null;
       const all = [...el.querySelectorAll('.tile')];
-      const order = all.filter((t) => t !== cur.tile);
-      if (tgt) order.splice(order.indexOf(tgt.tile) + (tgt.after ? 1 : 0), 0, cur.tile);
-      else order.splice(all.indexOf(cur.tile), 0, cur.tile);
+      let order;
+      const cg = cur.tile.dataset.g, tg = tgt && tgt.tile.dataset.g;
+      if (tgt && cg != null && tg != null && cg !== tg) {
+        // 有分組時：拖到別組 → 整組一起搬到那一組的前面或後面，標籤跟著走
+        const mine = all.filter((t) => t.dataset.g === cg);
+        order = all.filter((t) => t.dataset.g !== cg);
+        const theirs = order.filter((t) => t.dataset.g === tg);
+        const at = tgt.after ? order.indexOf(theirs[theirs.length - 1]) + 1 : order.indexOf(theirs[0]);
+        order.splice(at, 0, ...mine);
+      } else {
+        order = all.filter((t) => t !== cur.tile);
+        if (tgt) order.splice(order.indexOf(tgt.tile) + (tgt.after ? 1 : 0), 0, cur.tile);
+        else order.splice(all.indexOf(cur.tile), 0, cur.tile);
+      }
       // 沒拖剛摸的牌時，它維持在最右邊（不寫進順序）；拖了它才算排進手牌
       const keep = cur.tile.classList.contains('drawn') ? order : order.filter((t) => !t.classList.contains('drawn'));
       S.myOrder = keep.map((t) => Number(t.dataset.t));
