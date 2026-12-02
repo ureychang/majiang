@@ -1351,6 +1351,8 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 .pcard .pcat .pcat-spr.spr-shock, .pcard .pcat .pcat-spr.spr-mad { animation-duration: 1.4s; }
 /* 難過：8 格是「開心→難過→打起精神→開心」一整圈，放慢讓表情看得清楚 */
 .pcard .pcat .pcat-spr.spr-slump { animation-duration: 1.8s; }
+/* 出牌：拍牌動作只播一次（.9 秒），播完停在第 8 格（和頭像幾乎一樣） */
+.pcard .pcat .pcat-spr.spr-slam { animation-duration: .9s; animation-iteration-count: 1; animation-fill-mode: forwards; }
 /* 流局：打瞌睡 */
 .pcard.rx-sleep .pcat-img { animation: rx-sleep 2.4s ease-in-out infinite; filter: brightness(.9); }
 @keyframes rx-sleep { 0%, 100% { transform: rotate(-6deg) scale(1, .97); } 50% { transform: rotate(-9deg) scale(1.02, .99); } }
