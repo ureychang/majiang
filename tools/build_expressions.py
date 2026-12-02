@@ -32,6 +32,34 @@ def drop_edge_bits(cell):
     return cell
 
 
+def body_box(cell):
+    """貓本體（最大的一塊不透明區域）的範圍，不含旁邊飄的符號、蒸氣"""
+    lab, n = ndimage.label(np.array(cell.getchannel('A')) > 128)
+    if n == 0:
+        return None
+    big = 1 + int(np.argmax(ndimage.sum(np.ones(lab.shape), lab, range(1, n + 1))))
+    ys, xs = np.nonzero(lab == big)
+    return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+
+
+def match_first(cells):
+    """第 1 格常是直接貼上的頭像，大小和其他格不同：縮放對齊到第 8 格（循環時接回第 1 格才不會縮一下）"""
+    a, b = body_box(cells[0]), body_box(cells[-1])
+    if not a or not b:
+        return cells
+    s = (b[3] - b[1]) / (a[3] - a[1])
+    if abs(s - 1) < 0.02:
+        return cells
+    c = cells[0]
+    t = c.resize((round(c.width * s), round(c.height * s)), Image.LANCZOS)
+    # 本體底部、水平中心對齊第 8 格
+    dx = round((b[0] + b[2]) / 2 - (a[0] + a[2]) / 2 * s)
+    dy = round(b[3] - a[3] * s)
+    out = Image.new('RGBA', c.size, (0, 0, 0, 0))
+    out.paste(t, (dx, dy), t)
+    return [out] + cells[1:]
+
+
 done = {}
 for path in sorted(glob.glob(os.path.join(SRC, 'c??-*.webp'))):
     m = re.match(r'(c\d\d)-(\w+)\.webp$', os.path.basename(path))
@@ -44,6 +72,8 @@ for path in sorted(glob.glob(os.path.join(SRC, 'c??-*.webp'))):
     cw, ch = im.width / COLS, im.height / ROWS
     cells = [drop_edge_bits(im.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch))))
              for r in range(ROWS) for c in range(COLS)]
+    if expr != 'happy':  # 開心是舊做法（每格都在跳），不是從頭像開始的循環
+        cells = match_first(cells)
     # 所有格子的不透明範圍取聯集，裁切時共用同一個框，貓才不會亂跳
     boxes = [c.getchannel('A').point(lambda v: 255 if v > 16 else 0).getbbox() for c in cells]
     x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes)
