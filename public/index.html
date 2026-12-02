@@ -223,13 +223,14 @@
       <button id="btnStats" class="foot-btn"><img class="fb-img" src="/img/ui/btn-stats.webp" alt=""><i class="ico-bars"><b></b><b></b><b></b></i><span>戰績</span></button>
     </footer>
     </div>
-    <aside id="logPanel" class="log-panel hidden">
-      <button type="button" id="logClose" class="log-close" aria-label="關閉聊天視窗" title="關閉">✕</button>
+    <aside id="logPanel" class="log-panel hidden" aria-label="聊天室">
+      <img class="log-title" src="/img/ui/chat-title.webp" alt="聊天室">
+      <button type="button" id="logClose" class="log-close" aria-label="關閉聊天視窗" title="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="log-list" id="logList"></div>
       <form id="chatForm" class="chat-form">
-        <input id="chatInput" maxlength="80" placeholder="聊天…" autocomplete="off">
         <button type="button" id="chatMic" class="chat-mic hidden" aria-pressed="false" title="語音輸入（說話轉文字）"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
-        <button class="btn small">送出</button>
+        <input id="chatInput" maxlength="80" placeholder="語音轉文字或輸入訊息…" autocomplete="off" aria-label="聊天訊息">
+        <button class="chat-send" aria-label="送出" title="送出"><svg viewBox="0 0 24 24"><path d="M21 3L3 10.5l7 2.5 2.5 7z M21 3L10 13"/></svg></button>
       </form>
     </aside>
     <div id="result" class="modal hidden"></div>

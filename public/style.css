@@ -503,23 +503,60 @@ input, button { font: inherit; }
 .status-bar b { color: var(--brown-dark); font-size: 1.05rem; }
 .status-bar .sep { width: 2px; height: 18px; background: #d7b28a; border-radius: 2px; }
 
-/* ---------- 紀錄 / 聊天 ---------- */
+/* ---------- 紀錄 / 聊天（聊天室視窗） ---------- */
 .log-panel {
-  position: absolute; left: 14px; bottom: 64px; width: min(320px, calc(100vw - 20px)); max-height: 50dvh;
-  background: var(--cream); border: 3px solid #fff; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 8px; z-index: 20;
-  box-shadow: 0 10px 30px rgba(74,38,20,.35);
+  position: absolute; left: 14px; bottom: 64px; width: min(400px, calc(100vw - 24px)); height: min(460px, 62dvh);
+  background: linear-gradient(180deg, #fff3e2, #ffe1bd); border: 4px solid #f0a35c; border-radius: 26px;
+  padding: 58px 12px 12px; display: flex; flex-direction: column; gap: 10px; z-index: 20;
+  box-shadow: inset 0 0 0 3px #fff7ea, 0 6px 0 #d9823d, 0 14px 30px rgba(74,38,20,.38);
 }
-.log-list { overflow-y: auto; font-size: .82rem; line-height: 1.55; flex: 1; user-select: text; color: var(--brown); }
-.log-list > div { padding: 3px 2px; border-bottom: 1px solid #f3e3cc; }
-.log-list > div:last-child { border-bottom: 0; }
+.log-panel .log-title { position: absolute; left: 50%; top: -62px; width: 210px; transform: translateX(-50%); pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(107,58,30,.25)); }
+.log-list { overflow-y: auto; flex: 1; min-height: 0; user-select: text; color: var(--brown); font-size: .8rem; line-height: 1.5;
+  background: #fffaf3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='130' viewBox='0 0 150 130'%3E%3Cg fill='%23f2d9bf' opacity='.55'%3E%3Cg transform='translate(108 26) rotate(12)'%3E%3Cellipse cx='0' cy='6' rx='9' ry='7.5'/%3E%3Ccircle cx='-9' cy='-5' r='3.6'/%3E%3Ccircle cx='-3' cy='-10' r='3.6'/%3E%3Ccircle cx='4' cy='-10' r='3.6'/%3E%3Ccircle cx='10' cy='-5' r='3.6'/%3E%3C/g%3E%3Cg transform='translate(36 92) rotate(-14)'%3E%3Cellipse cx='0' cy='6' rx='9' ry='7.5'/%3E%3Ccircle cx='-9' cy='-5' r='3.6'/%3E%3Ccircle cx='-3' cy='-10' r='3.6'/%3E%3Ccircle cx='4' cy='-10' r='3.6'/%3E%3Ccircle cx='10' cy='-5' r='3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); background-size: 150px 130px;
+  border: 2px solid #f3d6b4; border-radius: 18px; padding: 10px 10px 10px 8px; display: flex; flex-direction: column; gap: 4px; }
+/* 牌局紀錄：置中的淡色小字（不搶聊天的焦點） */
+.log-list > div:not(.cm) { padding: 1px 8px; text-align: center; color: var(--muted); }
 .log-list b { color: var(--brown-dark); font-weight: 800; }
 .log-list .lg-act { color: var(--muted); }
 .log-list .lg-call .lg-act, .log-list .lg-win .lg-act { color: var(--pink); font-weight: 700; }
-.log-list .lg-win { background: #fff0f3; border-radius: 6px; }
-.log-list i { display: block; text-align: center; color: var(--muted); font-style: normal; font-weight: 700; }
-.log-list .chat b { color: var(--pink); }
-.chat-form { display: flex; gap: 6px; }
-.chat-form input { flex: 1; min-width: 0; padding: 8px; font-size: .9rem; }
+.log-list .lg-win { align-self: center; background: #ffe6ee; border-radius: 99px; }
+.log-list i { display: block; margin: 4px 0 2px; color: #c39a78; font-style: normal; font-weight: 800; font-size: .76rem; }
+/* 聊天泡泡 */
+.log-list .cm { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; text-align: left; }
+.log-list .cm-me { justify-content: flex-end; }
+.cm-av { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 20%;
+  background: #ffe9cf; border: 3px solid #fff; box-shadow: 0 0 0 2px #b4774a; }
+.cm-body { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: calc(100% - 56px); }
+.cm-me .cm-body { align-items: flex-end; }
+.cm-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 2px 6px; }
+.cm-head b { font-size: .86rem; color: #6b3a1e; }
+.cm-time { color: #b08a6c; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.cm-line { display: flex; align-items: flex-end; gap: 6px; }
+.cm-bubble { position: relative; padding: 7px 14px; border-radius: 18px; font-size: .92rem; font-weight: 700; color: #4a2614; word-break: break-word;
+  background: #fffaf3; border: 2px solid #d9b08a; box-shadow: 0 2px 0 #ecd1b3; }
+.cm-bubble::before { content: ''; position: absolute; left: -7px; top: 12px; width: 10px; height: 10px; background: inherit;
+  border: 2px solid #d9b08a; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+.cm-me .cm-bubble { background: linear-gradient(180deg, #fff3a8, #ffe07a); border-color: #e6b94a; box-shadow: 0 2px 0 #e2b04a; }
+.cm-me .cm-bubble::before { left: auto; right: -7px; border-color: #e6b94a; border-width: 2px 2px 0 0; }
+/* 輸入列：橘色麥克風、白色輸入框、橘色送出鈕 */
+.chat-form { display: flex; align-items: center; gap: 8px; }
+.chat-form input { flex: 1; min-width: 0; height: 46px; padding: 0 16px; font-size: .92rem; border-radius: 99px; border: 2px solid #ecc9a2; }
+.chat-form input:focus { border-color: #f08a3c; }
+.chat-mic, .chat-send { flex: none; display: grid; place-items: center; padding: 0; cursor: pointer; border: 3px solid #fff;
+  background: linear-gradient(180deg, #ffa24a, #f06a1c); box-shadow: 0 3px 0 #c4501a, 0 5px 8px rgba(107,58,30,.25); }
+.chat-mic { width: 50px; height: 50px; border-radius: 50%; }
+.chat-send { width: 56px; height: 46px; border-radius: 16px; }
+.chat-mic:active, .chat-send:active { transform: translateY(2px); box-shadow: 0 1px 0 #c4501a; }
+.chat-mic.hidden { display: none; }
+.chat-mic svg, .chat-send svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.chat-mic.on { background: linear-gradient(180deg, #ff8a7a, #e2574c); animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(226,87,76,.5); } 50% { box-shadow: 0 0 0 8px rgba(226,87,76,0); } }
+/* 右上角關閉鈕：橘色圓鈕 */
+.log-close { position: absolute; top: -14px; right: -14px; width: 42px; height: 42px; border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer; z-index: 1;
+  background: linear-gradient(180deg, #ffa24a, #f06a1c); border: 3px solid #fff; box-shadow: 0 0 0 2px #d9823d, 0 4px 8px rgba(74,38,20,.35); }
+.log-close svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; }
+.log-close:active { transform: translateY(1px); }
 
 /* ---------- 結算 / 彈窗 ---------- */
 .modal {
@@ -1893,19 +1930,6 @@ body.wide .pcat .cam-video { width: 52%; top: 40%; border-width: 6px; box-shadow
 /* 計時器放大（使用者要求再大一點） */
 body.wide .countdown { font-size: 40px; padding: 8px 24px; border-width: 4px; top: -88px; right: 30px; /* 右緣對齊右側角色名牌 */ box-shadow: 0 4px 10px rgba(74,38,20,.3); }
 body.wide.tall .countdown { font-size: 36px; padding: 6px 20px; right: -4px; top: -62px; } /* 右緣對齊右側角色名牌 */
-/* 聊天視窗的語音輸入鈕 */
-.chat-mic { flex: none; width: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
-  background: linear-gradient(180deg, #fffaf2, #f6dfc2); border: 2px solid #e2b98c; aspect-ratio: 1; align-self: center; }
-.chat-mic.hidden { display: none; }
-.chat-mic svg { width: 22px; height: 22px; fill: none; stroke: #8b5a3c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.chat-mic.on { background: linear-gradient(180deg, #ff8a7a, #e2574c); border-color: #fff3d6; animation: mic-pulse 1.2s ease-in-out infinite; }
-.chat-mic.on svg { stroke: #fff; }
-@keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(226,87,76,.5); } 50% { box-shadow: 0 0 0 7px rgba(226,87,76,0); } }
-/* 聊天視窗右上角的關閉鈕 */
-.log-close { position: absolute; top: -12px; right: -12px; width: 34px; height: 34px; border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer; z-index: 1;
-  font-size: 16px; font-weight: 900; line-height: 1; color: #fff; background: linear-gradient(180deg, #ff9a7a, #e2574c); border: 3px solid #fff; box-shadow: 0 3px 6px rgba(74,38,20,.35); }
-.log-close:active { transform: translateY(1px); }
-.log-list { padding-right: 18px; }
 /* 有鏡頭畫面時：放大，而且座位不再上下跳動（輪到誰時的 hop 動畫關掉） */
 .pcard .pcat.has-cam, body.wide .pcard.active .pcat.has-cam { animation: none; transform: none; }
 .pcat .cam-video { width: 92%; }

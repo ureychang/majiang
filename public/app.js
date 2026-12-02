@@ -516,7 +516,7 @@
         }
         break;
       case 'chat':
-        addFeed(`<span class="chat"><b>${esc(msg.name)}：</b>${esc(msg.text)}</span>`);
+        addChat(msg);
         if ($('#logPanel').classList.contains('hidden')) toast(`${msg.name}：${msg.text}`);
         break;
       case 'error':
@@ -1092,6 +1092,18 @@
     list.appendChild(div);
     while (list.children.length > 150) list.removeChild(list.firstChild);
     list.scrollTop = list.scrollHeight;
+  }
+
+  // 聊天泡泡：別人的在左邊（頭像＋名字＋時間），自己的在右邊（黃色泡泡）
+  function addChat(msg) {
+    const d = new Date(msg.ts || Date.now());
+    const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const av = `<img class="cm-av" src="${catSrc(msg.avatar)}" alt="">`;
+    const bubble = `<div class="cm-bubble">${esc(msg.text)}</div>`;
+    addFeed(msg.mine
+      ? `<div class="cm-body"><div class="cm-line"><span class="cm-time">${time}</span>${bubble}</div></div>${av}`
+      : `${av}<div class="cm-body"><div class="cm-head"><b>${esc(msg.name)}</b><span class="cm-time">${time}</span></div>${bubble}</div>`,
+    msg.mine ? 'cm cm-me' : 'cm');
   }
 
   function bigCall(word) {
