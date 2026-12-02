@@ -46,11 +46,25 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
   }
+  // 暱稱：登入後就是帳號名稱（不能另外改，牌桌、房間、排行榜都一致）；沒登入時用自己輸入的暱稱
+  function loggedName() { return S.acct && S.acct.token && S.acct.username ? S.acct.username : ''; }
   function myName() {
-    const n = $('#nameInput').value.trim().slice(0, 12) || '玩家';
-    store.set('mj_name', n);
+    const acct = loggedName();
+    const n = acct || $('#nameInput').value.trim().slice(0, 12) || '玩家';
+    if (!acct) store.set('mj_name', n); // 訪客暱稱另外存，登出後換回來
     $('#meName').textContent = n;
     return n;
+  }
+  /** 依登入狀態切換暱稱欄：登入後顯示帳號名稱、不能修改 */
+  function syncName() {
+    const input = $('#nameInput');
+    if (!input) return;
+    const acct = loggedName();
+    input.readOnly = !!acct;
+    input.value = acct || store.get('mj_name') || '';
+    input.title = acct ? '登入後暱稱就是帳號名稱' : '';
+    $('#nameNote').classList.toggle('hidden', !acct);
+    myName();
   }
   // 貓咪角色
   const AVATARS = MJTable.AVATARS;
@@ -952,7 +966,7 @@
     const d = await r.json().catch(() => ({}));
     if (r.status === 401 && S.acct.token && !['/api/login', '/api/register', '/api/reset'].includes(path)) signedOut();
     if (d && d.wallet) setWallet(d.wallet);
-    if (d && d.username) S.acct.username = d.username;
+    if (d && d.username && d.username !== S.acct.username) { S.acct.username = d.username; syncName(); }
     if (d && 'admin' in d) S.acct.admin = !!d.admin;
     return { ok: r.ok, status: r.status, data: d };
   }
@@ -963,12 +977,14 @@
   function signedOut() {
     S.acct.token = null; S.acct.username = ''; S.acct.mode = 'login'; S.acct.edit = null; S.acct.admin = false; store.del('mj_token');
     S.wallet = null;
+    syncName();
     renderAcct();
     if (!$('#shopPanel').classList.contains('hidden')) renderShop();
   }
   // 設定裡的帳號區塊：登入／註冊／忘記密碼，或登入後的狀態
   const ACCT_MODES = { login: '登入', register: '註冊', reset: '忘記密碼' };
   function renderAcct() {
+    syncName(); // 登入、登出、帳號名稱讀回來時都會重畫帳號區：暱稱欄跟著同步
     const box = $('#acctBox');
     const rc = S.acct.recovery
       ? `<div class="acct-rc" role="alert"><p><b>你的救援碼</b>（只會顯示這一次）</p><code id="rcCode">${esc(S.acct.recovery)}</code>
@@ -1008,7 +1024,7 @@
       return;
     }
     const m = S.acct.mode;
-    box.innerHTML = `<p class="acct-note">登入後才能領金幣、買道具、記錄戰績和上排行榜（都來自好友對戰），牌桌上也會顯示帳號名稱；這些都存在帳號裡，換裝置登入也還在。帳號只用來登入，和上面的暱稱分開。</p>
+    box.innerHTML = `<p class="acct-note">登入後才能領金幣、買道具、記錄戰績和上排行榜（都來自好友對戰），牌桌上也會顯示帳號名稱；這些都存在帳號裡，換裝置登入也還在。登入後暱稱會自動換成帳號名稱。</p>
       <div class="seg acct-tabs">${Object.entries(ACCT_MODES).map(([k, t]) => `<button type="button" data-am="${k}" class="${k === m ? 'on' : ''}">${t}</button>`).join('')}</div>
       <form class="acct-form" id="acctForm" novalidate>
         <input name="username" maxlength="16" placeholder="帳號（3～16 字：中英文、數字、底線）" autocomplete="username" aria-label="帳號">
@@ -2364,8 +2380,7 @@
     const log = $('#logPanel');
     if (log && !log.classList.contains('hidden')) { log.classList.add('hidden'); e.preventDefault(); }
   });
-  $('#nameInput').value = store.get('mj_name') || '';
-  myName();
+  syncName();
   $('#nameInput').addEventListener('input', myName);
   const params = new URLSearchParams(location.search);
   if (params.get('room')) {

@@ -195,6 +195,8 @@ input, button { font: inherit; }
   user-select: text; outline: none;
 }
 .field input:focus, .join-row input:focus { border-color: var(--pink); }
+.field input[readonly] { background: var(--cream-2); color: var(--brown-2); cursor: default; }
+.field input[readonly]:focus { border-color: var(--cream-3); }
 .join-row { display: flex; gap: 8px; }
 .join-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 6px; text-align: center; font-weight: 800; }
 .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .8rem; }
