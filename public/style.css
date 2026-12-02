@@ -1845,3 +1845,7 @@ body.wide.tall .countdown { font-size: 36px; padding: 6px 20px; right: -4px; top
   font-size: 16px; font-weight: 900; line-height: 1; color: #fff; background: linear-gradient(180deg, #ff9a7a, #e2574c); border: 3px solid #fff; box-shadow: 0 3px 6px rgba(74,38,20,.35); }
 .log-close:active { transform: translateY(1px); }
 .log-list { padding-right: 18px; }
+/* 有鏡頭畫面時：放大，而且座位不再上下跳動（輪到誰時的 hop 動畫關掉） */
+.pcard .pcat.has-cam, body.wide .pcard.active .pcat.has-cam { animation: none; transform: none; }
+.pcat .cam-video { width: 92%; }
+body.wide .pcat .cam-video { width: 74%; top: 44%; }
