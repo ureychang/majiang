@@ -1044,7 +1044,7 @@ body.tall .sp-card.c5 { grid-column: span 2; }
    ================================================================ */
 body.wide.tall .stage {
   width: 750px; height: 1500px;
-  background: url("/img/table-bg.webp") center top / auto 100% no-repeat;
+  background: url("/img/m/table-tall.webp") center top / 100% 100% no-repeat;
 }
 body.wide.tall .wall, body.wide.tall .deco { display: none; }
 body.wide.tall .g-logo { left: 262px; top: 6px; width: 226px; }
