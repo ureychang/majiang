@@ -999,7 +999,7 @@
           const kind = m.type === 'chi' ? 'chi' : m.type === 'pong' ? 'pong' : 'kong';
           setTimeout(() => { react(seat, kind, 1300); spawnCallout(seat, kind); }, 0);
           // 被吃碰槓的那一家（打出那張牌的人）氣噗噗
-          if (m.from != null && m.from !== seat) setTimeout(() => react(m.from, 'mad', 1500), 150);
+          if (m.from != null && m.from !== seat) setTimeout(() => react(m.from, 'mad', 1400), 150);
         }
       });
     }
