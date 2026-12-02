@@ -10,7 +10,7 @@ SRC = '素材/expressions'
 OUT = 'public/img/cats'
 COLS, ROWS = 4, 2
 FRAME = 240  # 每格輸出成 240×240 正方形（貓等比縮放、置中靠下）
-FIT_HEIGHT = {'c02'}  # 這些貓依高度填滿格子
+FIT_HEIGHT = {'c02', 'c14'}  # 這些貓依高度填滿格子
 
 done = {}
 for path in sorted(glob.glob(os.path.join(SRC, 'c??-*.webp'))):
