@@ -1595,7 +1595,11 @@
     } else {
       const w = v.players[r.winner];
       html = html.replace('<div class="modal-card">', '<div class="modal-card has-cat">');
-      html += `<img class="win-cat" src="${catSrc((v.seats[r.winner] || {}).avatar)}" alt="">`;
+      // 贏家的貓：有開心表情的播 8 格動畫，沒有的用靜態圖
+      const wa = (v.seats[r.winner] || {}).avatar;
+      html += EXPR.happy.includes(wa)
+        ? `<i class="win-cat win-spr" style="background-image:url(/img/cats/happy/${wa}.webp)"></i>`
+        : `<img class="win-cat" src="${catSrc(wa)}" alt="">`;
       html += `<h2>${esc(seatName(v, r.winner))} ${r.selfDraw ? '自摸！' : '胡牌！'}</h2>`;
       html += `<p class="sub">${r.selfDraw ? '三家各付' : `${esc(seatName(v, r.from))} ${r.robKong ? '被搶槓' : '放槍'}`}</p>`;
       // 胡牌手牌

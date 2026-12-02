@@ -1368,6 +1368,7 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 
 /* 結算：贏家的貓在視窗上方跳 */
 .win-cat { display: block; width: 104px; margin: -4px auto 2px; filter: drop-shadow(0 6px 8px rgba(74,38,20,.3)); animation: rx-win 1.4s ease-in-out infinite; transform-origin: 50% 85%; }
+.win-cat.win-spr { height: 104px; aspect-ratio: 1; background-repeat: no-repeat; background-size: 800% 100%; animation: spr8 .9s steps(8, jump-none) infinite; }
 .win-cat.sad { animation: rx-sleep 2.4s ease-in-out infinite; filter: brightness(.95) grayscale(.2); }
 .modal-card.has-cat { padding-top: 10px; }
 
