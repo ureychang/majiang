@@ -26,6 +26,8 @@ const roomAccount = {
   award: async (sub, win) => accounts.award(sub, win),
   use: async (sub, id) => accounts.use(sub, id),
   grant: async (sub, id) => accounts.grant(sub, id),
+  strike: async (sub) => accounts.strike(sub),
+  ban: async (sub) => accounts.banInfo(sub),
 };
 function readBody(req, max, cb) {
   let raw = '', over = false;
@@ -57,6 +59,7 @@ const server = http.createServer((req, res) => {
       rooms.set(code, new Room(code, () => rooms.delete(code), {
         // 牌局中刪掉的帳號不再記戰績
         onRecord: (records, level, mode) => stats.record(mode, level, records.filter((r) => accounts.store.getUser(r.sub))), account: roomAccount,
+        onRating: (list) => { if (list.every((r) => accounts.store.getUser(r.sub))) stats.recordRating(list); },
       }));
       sendJSON(res, { code });
     });
@@ -70,7 +73,11 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
-  if (pathname === '/api/leaderboard') { sendJSON(res, { mode: url.searchParams.get('mode') || 'all', rows: stats.top(url.searchParams.get('mode')) }); return; }
+  if (pathname === '/api/leaderboard') {
+    const mode = url.searchParams.get('mode') || 'all';
+    sendJSON(res, mode === 'rating' ? { mode, rows: stats.topRating() } : { mode, rows: stats.top(mode) });
+    return;
+  }
   if (pathname === '/api/player') { // 自己的戰績：要登入
     accounts.session(bearer(req.headers.authorization)).then((sub) => {
       if (!sub || !accounts.store.getUser(sub)) { sendJSON(res, { error: '請先登入' }, 401); return; }

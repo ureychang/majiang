@@ -412,6 +412,156 @@ const asyncTests = (async () => {
   assert(!legacy.table, '房間不會自動開局（沒有伺服器休閒場了）');
   legacy.destroy();
 
+  // 畫面序號：從舊畫面點的操作擋掉並補送畫面；同一個操作編號重送只處理一次
+  {
+    const sq = new Room('SEQ1', () => {}, { account });
+    const p1 = ws();
+    sq.onMessage(p1, JSON.stringify({ t: 'hello', id: 'q1', name: '甲' }));
+    sq.onMessage(p1, JSON.stringify({ t: 'start' }));
+    const seat = sq.members[0].seat;
+    sq.table.holdUntil = 0;
+    let g = sq.table.game;
+    // 等到輪到自己出牌（電腦先打的話直接讓牌局往下走；這局先結束就開下一局）
+    let guard = 0;
+    while (!(g.phase === 'play' && g.optionsFor(seat) && g.optionsFor(seat).kind === 'turn') && guard++ < 2000) {
+      if (g.phase !== 'play') { sq.table.startHand(); sq.table.holdUntil = 0; g = sq.table.game; continue; }
+      const s2 = [0, 1, 2, 3].find((x) => g.optionsFor(x));
+      if (s2 === undefined) g.closeClaimWindow(); // 好友對戰每張牌都有等吃碰的空檔
+      else g.act(s2, MJ.aiDecide(g, s2, 'hard'));
+    }
+    assert(g.optionsFor(seat), '輪到自己');
+    const tile = g.players[seat].hand.find((t) => t < 34);
+    const before = g.players[seat].discards.length;
+    p1.sent.length = 0;
+    sq.onMessage(p1, JSON.stringify({ t: 'action', action: { type: 'discard', tile }, seq: '0.0', aid: 'x1' }));
+    const st = p1.sent.find((m) => m.t === 'ack');
+    assert(st && st.stale && !st.ok, '舊畫面的操作被擋下');
+    assert(p1.sent.some((m) => m.t === 'state'), '補送最新畫面');
+    assert.strictEqual(g.players[seat].discards.length, before, '沒有打出去');
+    const cur = sq.table.stateSeq();
+    p1.sent.length = 0;
+    sq.onMessage(p1, JSON.stringify({ t: 'action', action: { type: 'discard', tile }, seq: cur, aid: 'x2' }));
+    assert(p1.sent.find((m) => m.t === 'ack' && m.ok), '目前的畫面可以出牌');
+    const after = g.players[seat].discards.length + g.players.reduce((n, p) => n + p.melds.filter((m2) => m2.from === seat).length, 0);
+    p1.sent.length = 0;
+    sq.onMessage(p1, JSON.stringify({ t: 'action', action: { type: 'discard', tile }, seq: cur, aid: 'x2' }));
+    const dup = p1.sent.find((m) => m.t === 'ack');
+    assert(dup && dup.dup && dup.ok, '重送的同一個操作只回確認');
+    assert.strictEqual(g.players[seat].discards.length + g.players.reduce((n, p) => n + p.melds.filter((m2) => m2.from === seat).length, 0), after, '不會打第二次');
+    sq.destroy();
+  }
+
+  // 聊天洗版：重複同一句擋掉；60 秒內違規 3 次禁言
+  {
+    const ch = new Room('CHAT', () => {});
+    const c1 = ws(), c2 = ws();
+    ch.onMessage(c1, JSON.stringify({ t: 'hello', id: 'c1', name: '甲' }));
+    ch.onMessage(c2, JSON.stringify({ t: 'hello', id: 'c2', name: '乙' }));
+    ch.onMessage(c1, JSON.stringify({ t: 'chat', text: '哈哈哈哈哈哈哈哈哈哈哈哈' }));
+    assert(c2.sent.some((m) => m.t === 'chat' && m.text === '哈哈哈哈哈哈'), '同一個字連打只留 6 個');
+    ch.onMessage(c1, JSON.stringify({ t: 'chat', text: '哈哈哈哈哈哈' }));
+    assert(c1.sent.some((m) => m.t === 'error' && /重複/.test(m.msg)), '重複的訊息擋掉');
+    ch.onMessage(c1, JSON.stringify({ t: 'chat', text: '哈哈哈哈哈哈' }));
+    ch.onMessage(c1, JSON.stringify({ t: 'chat', text: '哈哈哈哈哈哈' }));
+    assert(c1.sent.some((m) => m.t === 'error' && /禁言/.test(m.msg)), '違規 3 次禁言');
+    ch.onMessage(c1, JSON.stringify({ t: 'chat', text: '新的一句' }));
+    assert(!c2.sent.some((m) => m.t === 'chat' && m.text === '新的一句'), '禁言中不能發言');
+    ch.destroy();
+  }
+
+  // 逃跑紀錄：24 小時內第 3 次起冷卻（5 分鐘、之後加倍），冷卻中不能進房；管理員可清除，並留下操作紀錄
+  {
+    const lgS = await call('/api/register', { username: 'runner', password: 'secret9' });
+    assert.strictEqual(acc.strike('runner').banned, false);
+    assert.strictEqual(acc.strike('runner').banned, false, '前兩次不冷卻');
+    const b3 = acc.strike('runner');
+    assert(b3.banned && b3.until - clock === 5 * 60000, '第 3 次冷卻 5 分鐘');
+    const banAcc = { ...account, strike: async (x) => acc.strike(x), ban: async (x) => acc.banInfo(x) };
+    const br = new Room('BANR', () => {}, { account: banAcc });
+    const r1 = ws();
+    br.onMessage(r1, JSON.stringify({ t: 'hello', id: 'r1', name: '跑', token: lgS.body.token }));
+    await new Promise((res) => setTimeout(res, 20));
+    assert(r1.sent.some((m) => m.t === 'error' && /中途離開/.test(m.msg)) && r1.sent.some((m) => m.t === 'lobby'), '冷卻中不能進房');
+    assert.strictEqual(br.members.length, 0);
+    clock += 5 * 60000 + 1;
+    assert.strictEqual(acc.banInfo('runner').banned, false, '時間到解除');
+    const b4 = acc.strike('runner');
+    assert(b4.banned && b4.until - clock === 10 * 60000, '第 4 次冷卻加倍');
+    const adm = await call('/api/register', { username: 'ureychang', password: 'adminpw1' });
+    const users = (await call('/api/admin/users', null, adm.body.token)).body.users;
+    assert(users.find((u) => u.username === 'runner').banUntil > 0, '管理員看得到冷卻');
+    assert.strictEqual((await call('/api/admin/unban', { username: 'runner' }, adm.body.token)).status, 200);
+    assert.strictEqual(acc.banInfo('runner').strikes, 0, '清除逃跑紀錄');
+    assert.strictEqual((await call('/api/admin/unban', { username: 'runner' }, lgS.body.token)).status, 403, '一般玩家不能清除');
+    const logs = (await call('/api/admin/log', null, adm.body.token)).body.logs;
+    assert(logs[0].action === 'unban' && logs[0].target === 'runner' && logs[0].admin === 'ureychang', '管理操作留下紀錄');
+    // 牌局中途離開記一次逃跑
+    const lv = new Room('LEAV', () => {}, { account: banAcc });
+    const l1 = ws();
+    lv.onMessage(l1, JSON.stringify({ t: 'hello', id: 'l1', name: '跑', token: lgS.body.token }));
+    await new Promise((res) => setTimeout(res, 20));
+    lv.onMessage(l1, JSON.stringify({ t: 'start' }));
+    lv.onMessage(l1, JSON.stringify({ t: 'leave' }));
+    await new Promise((res) => setTimeout(res, 20));
+    assert.strictEqual(acc.banInfo('runner').strikes, 1, '牌局中離開記逃跑');
+    lv.destroy();
+    br.destroy();
+  }
+
+  // 名次積分：四位登入真人打完一整圈才算；有人被代打過的那圈不算
+  {
+    const S2 = require('../lib/stats');
+    assert.deepStrictEqual(S2.placements([300, -100, 0, -200]).map((x) => x.points), [30, -10, 10, -30]);
+    assert.deepStrictEqual(S2.placements([50, 50, -50, -50]).map((x) => x.points), [20, 20, -20, -20], '同分平分');
+    const toks = [];
+    for (const n of ['rate_a', 'rate_b', 'rate_c', 'rate_d']) toks.push((await call('/api/register', { username: n, password: 'secret1' })).body.token);
+    const ratings = [];
+    const rr = new Room('RATE', () => {}, { account, onRating: (l) => ratings.push(l) });
+    const ws4 = toks.map(() => ws());
+    toks.forEach((tk, i) => rr.onMessage(ws4[i], JSON.stringify({ t: 'hello', id: `r${i}`, name: `p${i}`, token: tk })));
+    await new Promise((res) => setTimeout(res, 20));
+    rr.onMessage(ws4[0], JSON.stringify({ t: 'start' }));
+    rr.matchEnd({ scores: [100, -50, -20, -30] });
+    assert.strictEqual(ratings.length, 1, '一圈結束記積分');
+    const bySub = Object.fromEntries(ratings[0].map((x) => [x.sub, x]));
+    const seatOf = (i) => rr.members[i].seat;
+    assert.strictEqual(bySub.rate_a.points, [30, -30, 10, -10][seatOf(0)], '依座位得分給名次積分');
+    assert(ws4[0].sent.some((m) => m.t === 'match'), '通知玩家名次');
+    rr.table.seats[seatOf(1)].ai = true;
+    rr.handEndChecks();
+    rr.table.seats[seatOf(1)].ai = false;
+    rr.matchEnd({ scores: [100, -50, -20, -30] });
+    assert.strictEqual(ratings.length, 1, '有人被代打過的那圈不算');
+    const st2 = new S2.MemoryStats();
+    assert(st2.recordRating(ratings[0]));
+    assert.strictEqual(st2.topRating()[0].rating, 30);
+    assert(!st2.recordRating(ratings[0].slice(0, 3)), '要剛好四個帳號');
+    rr.destroy();
+    // 牌桌：莊家輪完一圈呼叫 onMatchEnd
+    const Table2 = require('../public/shared/table');
+    const ends = [];
+    const tb = new Table2({ players: [0, 1, 2, 3].map((i) => ({ name: `p${i}`, ai: true })), dealer: 0, onMatchEnd: (r) => ends.push(r) });
+    tb.game = { result: { type: 'win', winner: 1, delta: [-10, 30, -10, -10], tai: 0 }, phase: 'end' };
+    for (let i = 0; i < 4; i++) { tb.game.result.winner = (tb.dealer + 1) % 4; tb.settle(); }
+    assert.strictEqual(ends.length, 1, '四家都當過莊才算一圈');
+    assert.strictEqual(ends[0].hands, 4);
+    tb.destroy();
+  }
+
+  // 電腦出牌：溫度 0 一定選最高分；看得到全部 4 張的牌幾乎沒有危險
+  {
+    const pick = MJ.softmaxPick([{ score: 1 }, { score: 5 }, { score: 3 }], 0, Math.random);
+    assert.strictEqual(pick.score, 5);
+    let low = 0;
+    for (let i = 0; i < 2000; i++) if (MJ.softmaxPick([{ score: 0 }, { score: -20 }], 20, Math.random).score === -20) low++;
+    assert(low > 300 && low < 700, `溫度 20、差 20 分約 27% 選到低分（實際 ${low}）`);
+    const g2 = new MJ.Game({ dealer: 0 });
+    g2.start();
+    const un = new Array(34).fill(4); un[27] = 0; un[0] = 3;
+    assert(MJ.dangerOf(g2, 1, 27, un) < 0.05, '全部看得到的字牌很安全');
+    assert(MJ.dangerOf(g2, 1, 4, un) > MJ.dangerOf(g2, 1, 0, un), '中張比么九危險');
+  }
+
   // 開局後所有人都斷線：2 分鐘後收掉房間；10 分鐘沒人操作也關房送回大廳
   const realST = global.setTimeout, realCT = global.clearTimeout;
   const timers = [];

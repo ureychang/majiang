@@ -12,7 +12,10 @@
 | 電腦難度 | 簡單／普通／困難（預設普通） |
 | 貓咪角色 | 24 隻可選（設定裡挑）；多人時撞角色會自動換一隻，電腦隨機配角色 |
 | 戰績／排行榜 | 只記好友對戰、只記登入的玩家，依帳號累計；登入後牌桌和排行榜都顯示帳號名稱（別人改暱稱也冒充不了）。每局結束由伺服器記錄，斷線由電腦代打的局不算 |
+| 名次積分 | 四位登入的真人打完一整圈（四家都當過莊），依這一圈的得分排名，第 1～4 名各得 +30／+10／−10／−30（同分平分那幾個名次）。整圈中有人被電腦代打過就不算。排行榜「積分」分頁、我的戰績「總覽」可看 |
 | 斷線重連 | 斷線時電腦代打，重新整理或重新連線可接回座位 |
+| 防濫用 | **逃跑紀錄**：牌局中（還沒結算）離開房間、斷線超過 1 分鐘且一局打完還沒回來、或全員斷線房間被收掉，都記一次逃跑；24 小時內第 3 次起冷卻 5 分鐘才能再進房，之後每次加倍、最多 4 小時（只追蹤登入的帳號）。**聊天洗版**：同一個字連打只留 6 個；30 秒內重複同一句、或 10 秒超過 5 則都算違規，60 秒內違規 3 次禁言 60 秒。**管理操作紀錄**：管理員刪除帳號、清除逃跑紀錄都會留下紀錄，在管理面板查看 |
+| 畫面同步 | 伺服器送的每個畫面帶序號（`局數.決定序號`），出牌時附上序號和操作編號，伺服器回 `ack` 確認：網路重送的同一個操作只處理一次，從過期畫面點出的操作會被擋下並補送最新畫面 |
 | 裝置 | 電腦、平板、手機都能玩（橫向、直向各有一套版面） |
 
 ### 背包商城（牌桌右上角）
@@ -138,7 +141,8 @@
 | 參數 | 位置 |
 |---|---|
 | 底分、台分 | `public/shared/mahjong.js` 的 `BASE_POINTS`、`TAI_POINTS` |
-| 電腦難度強弱 | `public/shared/mahjong.js` 的 `AI_LEVELS` |
+| 電腦難度強弱 | `public/shared/mahjong.js` 的 `AI_LEVELS`（改完跑 `npm run eval:ai` 確認強弱順序） |
+| 名次積分、逃跑冷卻 | `lib/stats.js` 的 `PLACE_POINTS`；`lib/account.js` 的 `STRIKE_*`、`BAN_*`；`lib/room.js` 的 `OFFLINE_STRIKE_MS`、`CHAT_*` |
 | 好友對戰限時 | `lib/room.js` 的 `TURN_TIMEOUT`、`CLAIM_TIMEOUT`、`END_TIMEOUT`；打牌後固定等待 `claimHold` |
 | 流局張數 | `public/shared/mahjong.js` 的 `WALL_KEEP` |
 | 道具價格、起始金幣與道具、每局金幣 | `public/shared/shop.js`（前後端共用，伺服器以這份為準） |
@@ -197,6 +201,22 @@ npm test
 
 測試的亂數用固定種子，每次執行會印出種子；失敗時用 `SEED=<種子> npm test` 重現同一組牌局。
 
+### 電腦難度
+
+電腦出牌時每張候選牌先算分數：向聽數（每差一向聽 −200）、有效進張（每張 +2，普通以上才算）、孤張字牌與么九優先打，再扣掉**危險度**。危險度＝每位對手的威脅程度（副露越多、牌局越後面越高）×這張牌對他的危險度（中張比么九危險、看得到越多張越安全、他打過的牌比較安全、做清一色那一門特別危險）。自己離聽牌越遠，防守比重越高；已經聽牌就幾乎只管進攻。
+
+最後依分數做機率抽樣（softmax）：`AI_LEVELS` 的 `temp` 越高越常選到分數較低的牌，比「固定機率亂打」平滑，也比較好調整。
+
+驗證強弱用 `tools/ai-eval.js`：固定亂數種子，兩個難度用同一副牌各打一次、對調座位再打一次，抵銷牌運。
+
+```bash
+npm run eval:ai              # 每組 300 副牌
+node tools/ai-eval.js 1000   # 牌數可調
+MJ_LEVELS='{"x":{"defense":0}}' MJ_PAIRS='[["x","hard"]]' node tools/ai-eval.js 800   # 調參：自訂一組參數和困難對打
+```
+
+`npm test` 會跑快速版（`--check`），強弱順序不對就失敗。2026-12 實測（每組 400 副×2）：普通比簡單每局多約 22 分、困難比普通多約 25 分、困難比簡單多約 49 分；困難加上防守後放槍率 18.5% → 16.8%，胡牌率不變。
+
 ## 部署（Cloudflare Workers，免費、不休眠）
 
 - 每個好友對戰房間是一個 Durable Object；戰績存在另一個 Durable Object（`StatsDO`）的 SQLite
@@ -227,7 +247,7 @@ npm run deploy
 | GET | `/healthz` | 健康檢查，回傳 `ok` |
 | POST | `/api/create` | 建立房間，回傳 `{ code }`（每個 IP 兩次至少隔 2 秒、每小時最多 60 間）。房間裡 10 分鐘沒有任何真人操作（心跳不算）就關房送回大廳；開局後所有真人斷線超過 2 分鐘也會收掉 |
 | GET | `/ws?room=CODE` | 房間 WebSocket |
-| GET | `/api/leaderboard?mode=all\|online\|solo` | 排行榜前 50 名（依累積分數） |
+| GET | `/api/leaderboard?mode=all\|online\|rating` | 排行榜前 50 名（`rating` 是名次積分榜：`{ name, rating, games, firsts }`，其他依累積分數） |
 | GET | `/api/player` | 自己的戰績與最近 20 局（要 `Authorization: Bearer <token>`） |
 | POST | `/api/register` | `{ username, password }` 註冊 → `{ token, username, wallet, recovery }`（每個 IP 兩次至少隔 5 秒、每小時最多 10 個） |
 | POST | `/api/login` | `{ username, password }` → `{ token, username, wallet }`（每個 IP 兩次至少隔 0.5 秒、每小時最多 60 次；同一帳號連錯 5 次鎖 15 分鐘） |
@@ -239,8 +259,10 @@ npm run deploy
 | POST | `/api/password` | `{ old, password }` 修改密碼 → `{ token, … }`（其他裝置登出，這台換新憑證；目前密碼錯回 403） |
 | POST | `/api/recovery` | `{ password }` 產生新救援碼 → `{ recovery }`（舊的立刻失效；密碼錯回 403） |
 | POST | `/api/delete-account` | `{ password }` 刪除帳號，連同錢包、戰績、所有登入（無法復原；密碼錯回 403；管理員帳號不能刪） |
-| GET | `/api/admin/users` | 管理員：帳號列表 `{ users: [{ username, coins, created, admin }] }`（非管理員回 403） |
+| GET | `/api/admin/users` | 管理員：帳號列表 `{ users: [{ username, coins, created, admin, strikes, banUntil }] }`（非管理員回 403） |
 | POST | `/api/admin/delete` | 管理員：`{ username }` 刪除其他帳號（管理員帳號不能刪） |
+| POST | `/api/admin/unban` | 管理員：`{ username }` 清除逃跑紀錄（解除冷卻） |
+| GET | `/api/admin/log` | 管理員：最近 100 筆管理操作紀錄 `{ logs: [{ ts, admin, action, target }] }` |
 
 ## 專案結構
 
@@ -261,6 +283,6 @@ public/video.js          好友對戰的視訊／語音（WebRTC）
 public/sfx.js            音效（Web Audio 合成）
 public/img/              圖片（角色表情精靈圖在 img/cats/<表情>/）
 test/sim.js              自動對局測試
-tools/                   圖片處理腳本（Python：numpy、Pillow、scipy）
+tools/                   圖片處理腳本（Python：numpy、Pillow、scipy）；ai-eval.js 電腦難度驗證
 素材/                    原始圖檔（不部署；*-v1/ 等工作資料夾不進 git）
 ```

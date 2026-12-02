@@ -1965,8 +1965,13 @@ body.tall .shop-login-card p { font-size: 17px; }
 /* 管理員：帳號列表 */
 .admin-filter { font: inherit; width: 100%; padding: 8px 12px; border: 2px solid #ecd3b4; border-radius: 12px; background: #fffaf3; }
 .admin-list { width: 100%; max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-.admin-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center; padding: 6px 10px; background: #fffaf3; border: 1px solid #f0dcc2; border-radius: 10px; font-size: .85rem; font-weight: 400; }
-.admin-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 10px; background: #fffaf3; border: 1px solid #f0dcc2; border-radius: 10px; font-size: .85rem; font-weight: 400; }
+.admin-row b { flex: 1 1 6em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-ban { font-size: .75rem; color: #fff; background: var(--danger); border-radius: 8px; padding: 2px 8px; }
+.admin-strike { font-size: .75rem; color: #8a3a00; background: #ffd9c2; border-radius: 8px; padding: 2px 8px; }
+.admin-log { margin-top: 8px; }
+.admin-log summary { cursor: pointer; font-size: .85rem; color: var(--brown-2); margin-bottom: 6px; }
+.admin-log .admin-row { margin-bottom: 4px; }
 .admin-tag { font-size: .75rem; color: #8a5a00; background: #ffe7a6; border-radius: 8px; padding: 2px 8px; }
 
 /* ---------- 音效／特效設定 ---------- */

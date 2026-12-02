@@ -17,6 +17,7 @@
      * opts.aiDelay: 電腦思考時間 (ms)
      * opts.aiLevel: 電腦難度 'easy' | 'normal' | 'hard'
      * opts.onHandEnd(records): 每局結束時呼叫，records 為真人玩家的成績（戰績／排行榜用）
+     * opts.onMatchEnd({ scores, hands }): 打完一圈（莊家輪完四家、圈風前進）時呼叫，scores 是這一圈各座位的得分（名次積分用）
      * opts.turnTimeout / claimTimeout: 真人逾時 (ms)，0 = 不限時
      * opts.tenpaiOnly: true 時，turnTimeout／claimTimeout 只在這位真人已經聽牌後才計時（休閒場用）
      * opts.endTimeout: 一局結束後，兩位以上真人時最多等多久就自動開下一局 (ms)，0 = 一直等
@@ -28,6 +29,7 @@
       this.aiDelay = opts.aiDelay != null ? opts.aiDelay : 800;
       this.aiLevel = opts.aiLevel || 'normal';
       this.onHandEnd = opts.onHandEnd || null;
+      this.onMatchEnd = opts.onMatchEnd || null;
       this.turnTimeout = opts.turnTimeout || 0;
       this.claimTimeout = opts.claimTimeout || 0;
       this.endTimeout = opts.endTimeout || 0;
@@ -54,6 +56,8 @@
       this.settled = false;
       this.destroyed = false;
       this.history = [];
+      this.matchBase = [0, 0, 0, 0]; // 這一圈開始時的分數
+      this.matchHands = 0;
     }
 
     startHand() {
@@ -105,7 +109,19 @@
       } else {
         this.lian = 0;
         this.dealer = (this.dealer + 1) % 4;
-        if (this.dealer === this.firstDealer) this.roundWind = (this.roundWind + 1) % 4;
+        if (this.dealer === this.firstDealer) {
+          this.roundWind = (this.roundWind + 1) % 4;
+          this.matchDone = true;
+        }
+      }
+      this.matchHands++;
+      if (this.matchDone) {
+        this.matchDone = false;
+        const scores = this.scores.map((x, i) => x - this.matchBase[i]);
+        const hands = this.matchHands;
+        this.matchBase = this.scores.slice();
+        this.matchHands = 0;
+        if (this.onMatchEnd) { try { this.onMatchEnd({ scores, hands }); } catch (e) { /* 積分失敗不影響遊戲 */ } }
       }
     }
 
@@ -277,6 +293,11 @@
       return true;
     }
 
+    /** 畫面序號：局數＋這局的決定序號。出牌時附上，伺服器用來擋掉從舊畫面點出來的操作 */
+    stateSeq() {
+      return this.game ? `${this.handNo}.${this.game.seq}` : '0';
+    }
+
     view(s) {
       const v = this.game ? this.game.view(s) : { phase: 'waiting', players: [] };
       v.mySeat = s;
@@ -289,6 +310,7 @@
       v.nextDealer = this.dealer;
       v.aiLevel = this.aiLevel;
       v.firstDealer = this.firstDealer;
+      v.seq = this.stateSeq();
       return v;
     }
 
@@ -299,6 +321,7 @@
       return {
         v: 1, seats: this.seats, scores: this.scores, dealer: this.dealer, firstDealer: this.firstDealer, roundWind: this.roundWind,
         lian: this.lian, handNo: this.handNo, history: this.history, aiLevel: this.aiLevel, timeUses: this.timeUses || null, game,
+        matchBase: this.matchBase, matchHands: this.matchHands,
       };
     }
 
@@ -309,6 +332,7 @@
       t.seats = data.seats.map((x) => Object.assign({}, x));
       for (const k of ['scores', 'dealer', 'firstDealer', 'roundWind', 'lian', 'handNo', 'history', 'aiLevel']) t[k] = data[k];
       if (data.timeUses) t.timeUses = data.timeUses;
+      if (Array.isArray(data.matchBase)) { t.matchBase = data.matchBase.slice(); t.matchHands = data.matchHands || 0; }
       t.game = Object.assign(Object.create(MJ.Game.prototype), data.game, { rng: Math.random });
       t.settled = t.game.phase === 'end';
       return t;

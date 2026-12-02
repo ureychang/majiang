@@ -1,7 +1,7 @@
 // Cloudflare Workers 版伺服器：每個房間是一個 Durable Object。
 // 靜態網頁（public/）由 Workers Static Assets 直接提供。
 import Room from '../lib/room.js';
-import { sanitizeBatch, RateLimiter, normMode, RECENT_KEEP } from '../lib/stats.js';
+import { sanitizeBatch, sanitizeRating, RateLimiter, normMode, RECENT_KEEP } from '../lib/stats.js';
 import { Accounts, handleAccountApi, ACCOUNT_PATHS, bearer } from '../lib/account.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -82,6 +82,8 @@ export class RoomDO {
         award: (sub, win) => internal('award', { sub, win }),
         use: (sub, id) => internal('use', { sub, id }),
         grant: (sub, id) => internal('grant', { sub, id }),
+        strike: (sub) => internal('strike', { sub }),
+        ban: (sub) => internal('ban', { sub }),
       };
       this.room = new Room(url.searchParams.get('code'), () => { this.room = null; }, {
         account,
@@ -89,6 +91,9 @@ export class RoomDO {
           const batch = sanitizeBatch(mode, level, records);
           if (!batch) return;
           this.state.waitUntil(statsStub(env).fetch('https://stats/record', { method: 'POST', body: JSON.stringify(batch) }).catch(() => {}));
+        },
+        onRating: (list) => {
+          this.state.waitUntil(statsStub(env).fetch('https://stats/rating', { method: 'POST', body: JSON.stringify({ list }) }).catch(() => {}));
         },
       });
       return new Response('ok');
@@ -138,10 +143,17 @@ export class StatsDO {
       delSessionsOf(sub) { sql.exec('DELETE FROM sessions WHERE sub = ?', sub); },
       delUser(sub) { sql.exec('DELETE FROM users WHERE sub = ?', sub); },
       listUsers() { return sql.exec('SELECT data FROM users LIMIT 5000').toArray().map((r) => JSON.parse(r.data)); },
+      // 管理操作紀錄（表在下面建立）
+      addLog(e) {
+        sql.exec('INSERT INTO admin_log (ts, admin, action, target) VALUES (?, ?, ?, ?)', e.ts, e.admin, e.action, e.target);
+        sql.exec('DELETE FROM admin_log WHERE id <= (SELECT id FROM admin_log ORDER BY id DESC LIMIT 1 OFFSET 500)');
+      },
+      listLogs(limit) { return sql.exec('SELECT ts, admin, action, target FROM admin_log ORDER BY id DESC LIMIT ?', limit).toArray(); },
     }, {
       onDelete(sub) { // 刪除帳號時一併刪掉戰績（表在下面建立，刪除時一定已經存在）
         sql.exec('DELETE FROM acct_stats WHERE sub = ?', sub);
         sql.exec('DELETE FROM acct_recent WHERE sub = ?', sub);
+        sql.exec('DELETE FROM acct_rating WHERE sub = ?', sub);
       },
     });
     this.sql.exec(`CREATE TABLE IF NOT EXISTS stats (
@@ -166,6 +178,12 @@ export class StatsDO {
       dealin INTEGER NOT NULL, tai INTEGER NOT NULL)`);
     this.sql.exec('CREATE INDEX IF NOT EXISTS acct_recent_sub ON acct_recent (sub, id)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)');
+    // 名次積分（四位登入真人打完一整圈）
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS acct_rating (
+      sub TEXT PRIMARY KEY, name TEXT NOT NULL, rating INTEGER NOT NULL DEFAULT 0,
+      games INTEGER NOT NULL DEFAULT 0, firsts INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS admin_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, admin TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL)`);
     // 一次性清理：上線測試時留下的資料（只跑一次，之後同名的真人玩家不受影響）
     const done = this.sql.exec("SELECT value FROM meta WHERE key = 'cleanup_test_v1'").toArray();
     if (!done.length) {
@@ -200,6 +218,8 @@ export class StatsDO {
       if (p === 'award') return json(a.award(b.sub, !!b.win));
       if (p === 'use') return json(a.use(b.sub, b.id));
       if (p === 'grant') return json(a.grant(b.sub, b.id));
+      if (p === 'strike') return json(a.strike(b.sub) || { banned: false });
+      if (p === 'ban') return json(a.banInfo(b.sub));
       return new Response('Not Found', { status: 404 });
     }
     if (url.pathname === '/create-allow' && request.method === 'POST') {
@@ -227,6 +247,22 @@ export class StatsDO {
       }
       return json({ ok: true });
     }
+    if (url.pathname === '/rating' && request.method === 'POST') {
+      const b = await request.json().catch(() => null);
+      const list = b && sanitizeRating(b.list);
+      if (!list || !list.every((r) => this.accounts.store.getUser(r.sub))) return json({ ok: false }, 400);
+      const ts = Date.now();
+      for (const r of list) {
+        this.sql.exec(`INSERT INTO acct_rating (sub, name, rating, games, firsts, updated) VALUES (?, ?, ?, 1, ?, ?)
+          ON CONFLICT (sub) DO UPDATE SET name = excluded.name, rating = rating + excluded.rating, games = games + 1,
+            firsts = firsts + excluded.firsts, updated = excluded.updated`, r.sub, r.name, r.points, r.place === 1 ? 1 : 0, ts);
+      }
+      return json({ ok: true });
+    }
+    if (url.pathname === '/top' && url.searchParams.get('mode') === 'rating') {
+      const rows = this.sql.exec('SELECT name, rating, games, firsts FROM acct_rating ORDER BY rating DESC, firsts DESC, games ASC LIMIT 50').toArray();
+      return json({ mode: 'rating', rows });
+    }
     if (url.pathname === '/top') {
       const mode = normMode(url.searchParams.get('mode'));
       const where = mode === 'all' ? '' : 'WHERE mode = ?';
@@ -241,7 +277,8 @@ export class StatsDO {
       const modes = this.sql.exec('SELECT name, mode, hands, wins, tsumo, dealin, points, best_tai FROM acct_stats WHERE sub = ?', sub).toArray();
       const recent = this.sql.exec('SELECT ts, mode, level, delta, win, tsumo, dealin, tai FROM acct_recent WHERE sub = ? ORDER BY id DESC LIMIT 20', sub)
         .toArray().map((r) => ({ ...r, win: !!r.win, tsumo: !!r.tsumo, dealin: !!r.dealin }));
-      return json({ name: this.accounts.username(sub), modes, recent });
+      const rating = this.sql.exec('SELECT rating, games, firsts FROM acct_rating WHERE sub = ?', sub).toArray()[0] || null;
+      return json({ name: this.accounts.username(sub), modes, recent, rating });
     }
     return new Response('Not Found', { status: 404 });
   }

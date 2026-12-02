@@ -339,7 +339,9 @@
       const r = S.table.handleAction(0, a);
       if (!r.ok) toast(r.error);
     } else {
-      sendWS({ t: 'action', action: a });
+      // 附上畫面序號與操作編號：網路重送不會重複打牌，從舊畫面點的操作伺服器會擋掉
+      S.aidN = (S.aidN || 0) + 1;
+      sendWS({ t: 'action', action: a, seq: S.view && S.view.seq, aid: `${Date.now().toString(36)}-${S.aidN}` });
     }
   }
   function ready() {
@@ -641,6 +643,13 @@
         addChat(msg);
         if ($('#logPanel').classList.contains('hidden')) toast(`${msg.name}：${msg.text}`);
         break;
+      case 'match': // 打完一圈：名次積分
+        toast(`這一圈第 ${msg.place} 名，積分 ${signed(msg.points)}`);
+        addFeed(`<i>🏅 打完一圈：你是第 ${msg.place} 名，名次積分 ${signed(msg.points)}</i>`);
+        break;
+      case 'ack': // 伺服器收到操作：過期的畫面不提示（新畫面已經送來），其他失敗顯示原因
+        if (!msg.ok && !msg.stale && msg.error) toast(msg.error);
+        break;
       case 'error':
         toast(msg.msg);
         break;
@@ -738,8 +747,10 @@
     try { d = await getJSON(`/api/leaderboard?mode=${mode}`); } catch { $('#rankEmpty').textContent = '讀取失敗，請稍後再試'; $('#rankEmpty').classList.remove('hidden'); return; }
     if (S.rankMode !== mode) return;
     const me = S.acct.token ? S.acct.username : null; // 排行榜依帳號累計，顯示帳號名稱
+    // 積分榜：rating 是名次積分總和，games 是打完的圈數，firsts 是拿第一的次數
     const rows = d.rows.map((r, i) => ({ ...r, rank: i + 1 }));
-    if (!rows.length) { $('#rankEmpty').textContent = '還沒有人上榜，快來打一局！'; $('#rankEmpty').classList.remove('hidden'); return; }
+    const rated = mode === 'rating';
+    if (!rows.length) { $('#rankEmpty').textContent = rated ? '四位登入真人打完一圈才會上榜' : '還沒有人上榜，快來打一局！'; $('#rankEmpty').classList.remove('hidden'); return; }
     $('#podium').innerHTML = rows.slice(0, 3).map((r, i) => {
       const [x, y, rad] = PODIUM[i];
       return `<div class="pod p${i + 1}" style="left:${x - rad}px;top:${y - rad}px;width:${rad * 2}px;height:${rad * 2}px" title="${esc(r.name)}">${rankCat(catFor(r.name))}</div>
@@ -754,8 +765,8 @@
         <span class="rr-num ${i < 3 ? 'baked' : ''}">${r.rank}</span>
         <span class="rr-cat">${rankCat(catFor(r.name))}</span>
         <span class="rr-name">${esc(r.name)}</span>
-        <span class="rr-pts ${r.points < 0 ? 'neg' : ''}">${signed(r.points)}</span>
-        <span class="rr-win">胡 ${r.wins}・${pct(r.wins, r.hands)}%</span>
+        <span class="rr-pts ${(rated ? r.rating : r.points) < 0 ? 'neg' : ''}">${signed(rated ? r.rating : r.points)}</span>
+        <span class="rr-win">${rated ? `${r.games} 圈・一位 ${r.firsts}` : `胡 ${r.wins}・${pct(r.wins, r.hands)}%`}</span>
       </div>`;
     }).join('');
   }
@@ -800,7 +811,10 @@
         <span>${m ? `${m.hands} 局`
           : '尚無紀錄'}</span>${m ? `<span>胡 ${m.wins}（自摸 ${m.tsumo}）</span><span>放槍 ${m.dealin}</span><span class="sp-delta ${m.points < 0 ? 'neg' : 'pos'}">${signed(m.points)}</span>` : ''}</div>`;
       const by = (mode) => d.modes.find((m) => m.mode === mode);
-      $('#spList').innerHTML = line('好友對戰', by('online')) + '<p class="sp-empty">休閒場是練習模式，不記戰績。</p>';
+      const rt = d.rating;
+      const rline = `<div class="sp-row"><img class="sp-ico" src="/img/panel/icon-win.webp" alt=""><b class="sp-mode">名次積分</b>
+        ${rt ? `<span>${rt.games} 圈</span><span>一位 ${rt.firsts} 次</span><span class="sp-delta ${rt.rating < 0 ? 'neg' : 'pos'}">${signed(rt.rating)}</span>` : '<span>尚無紀錄（四位登入真人打完一整圈才算）</span>'}</div>`;
+      $('#spList').innerHTML = line('好友對戰', by('online')) + rline + '<p class="sp-empty">休閒場是練習模式，不記戰績。</p>';
       return;
     }
     if (!d.recent.length) { $('#spList').innerHTML = '<p class="sp-empty">還沒有紀錄，打完一局就會出現在這裡。</p>'; return; }
@@ -1023,8 +1037,14 @@
     try { r = await api('/api/admin/users'); } catch { r = null; }
     if (S.acct.edit !== 'admin') return;
     S.acct.users = r && r.ok ? r.data.users : { error: (r && r.data && r.data.error) || '讀取失敗，請稍後再試' };
+    let l = null;
+    try { l = await api('/api/admin/log'); } catch { l = null; }
+    if (S.acct.edit !== 'admin') return;
+    S.acct.logs = l && l.ok ? l.data.logs : [];
     renderAcct();
   }
+  const ADMIN_ACTS = { delete: '刪除帳號', unban: '清除逃跑紀錄' };
+  const hhmm = (ts) => { const d = new Date(ts); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   function renderAdmin(box) {
     const list = S.acct.users;
     const q = (S.acct.userFilter || '').toLowerCase();
@@ -1032,17 +1052,35 @@
       : list.error ? `<p class="acct-err">${esc(list.error)}</p>`
       : list.filter((u) => !q || u.username.toLowerCase().includes(q)).slice(0, 100).map((u) => {
         const d = new Date(u.created);
-        return `<div class="admin-row"><b>${esc(u.username)}</b><span>${fmt(u.coins)} 金幣</span><span>${u.created ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` : ''}</span>
+        const ban = u.banUntil ? `<span class="admin-ban" title="24 小時內中途離開 ${u.strikes} 次">冷卻到 ${hhmm(u.banUntil)}</span>`
+          : u.strikes ? `<span class="admin-strike">逃跑 ${u.strikes}</span>` : '';
+        return `<div class="admin-row"><b>${esc(u.username)}</b><span>${fmt(u.coins)} 金幣</span><span>${u.created ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` : ''}</span>${ban}
+          ${u.strikes ? `<button class="btn small" type="button" data-unban="${esc(u.username)}">清除逃跑</button>` : ''}
           ${u.admin ? '<span class="admin-tag">管理員</span>' : `<button class="btn small danger" type="button" data-del="${esc(u.username)}">刪除</button>`}</div>`;
       }).join('') || '<p class="acct-note">沒有符合的帳號</p>';
     box.innerHTML = `<p class="acct-note">管理員：${esc(S.acct.username)}・共 ${Array.isArray(list) ? list.length : '…'} 個帳號。刪除會連同金幣、道具、戰績一起刪掉，無法復原。</p>
       <input class="admin-filter" id="adminFilter" placeholder="搜尋帳號" value="${esc(S.acct.userFilter || '')}" aria-label="搜尋帳號">
       <div class="admin-list">${rows}</div>
+      <details class="admin-log"><summary>管理操作紀錄</summary>${(S.acct.logs || []).map((x) => {
+        const d = new Date(x.ts);
+        return `<div class="admin-row"><span>${d.getMonth() + 1}/${d.getDate()} ${hhmm(x.ts)}</span><b>${esc(x.admin)}</b><span>${esc(ADMIN_ACTS[x.action] || x.action)}</span><span>${esc(x.target)}</span></div>`;
+      }).join('') || '<p class="acct-note">還沒有紀錄</p>'}</details>
       <p class="acct-err" id="acctErr" aria-live="polite"></p>
       <div class="acct-row"><button class="btn small" type="button" id="btnAdminBack">返回</button></div>`;
     $('#btnAdminBack').onclick = () => { S.acct.edit = null; S.acct.users = null; renderAcct(); };
     const f = $('#adminFilter');
     f.oninput = () => { S.acct.userFilter = f.value; renderAcct(); const g = $('#adminFilter'); g.focus(); g.setSelectionRange(g.value.length, g.value.length); };
+    box.querySelectorAll('[data-unban]').forEach((b) => {
+      b.onclick = async () => {
+        const name = b.dataset.unban;
+        b.disabled = true;
+        let r = null;
+        try { r = await api('/api/admin/unban', { username: name }); } catch { r = null; }
+        if (!r || !r.ok) { b.disabled = false; $('#acctErr').textContent = (r && r.data && r.data.error) || '操作失敗，請稍後再試'; return; }
+        toast(`已清除 ${name} 的逃跑紀錄`);
+        loadAdminUsers();
+      };
+    });
     box.querySelectorAll('[data-del]').forEach((b) => {
       b.onclick = async () => {
         const name = b.dataset.del;
@@ -1053,7 +1091,7 @@
         if (!r || !r.ok) { b.disabled = false; $('#acctErr').textContent = (r && r.data && r.data.error) || '刪除失敗，請稍後再試'; return; }
         toast(`已刪除帳號 ${name}`);
         S.acct.users = S.acct.users.filter((u) => u.username !== name);
-        renderAcct();
+        loadAdminUsers();
       };
     });
   }

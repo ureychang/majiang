@@ -762,51 +762,108 @@
     return 3;
   }
 
-  // 電腦難度：mistake = 亂打的機率，slack = 亂打時可接受多退幾向聽，
-  // ukeire = 是否計算進張數，claim = 可以吃碰時實際出手的機率
+  // 電腦難度：每張候選牌先算分數，再依分數做機率抽樣（softmax）。
+  //   temp = 溫度：越高越常選到分數較低的牌（0 = 一定選最高分）
+  //   ukeire = 是否計算進張數；defense = 防守權重（0 = 不看危險度）；claim = 可以吃碰時實際出手的機率
   const AI_LEVELS = {
-    easy: { mistake: 0.15, slack: 1, ukeire: false, claim: 0.5 },
-    normal: { mistake: 0.1, slack: 0, ukeire: false, claim: 0.6 },
-    hard: { mistake: 0, slack: 0, ukeire: true, claim: 1 },
+    easy: { temp: 40, ukeire: false, defense: 0, claim: 0.5 },
+    normal: { temp: 14, ukeire: false, defense: 30, claim: 0.75 },
+    hard: { temp: 3, ukeire: true, defense: 60, claim: 1 },
   };
   const levelOf = (level) => AI_LEVELS[level] || AI_LEVELS.hard;
+  const SH_W = 200;  // 每差一向聽扣的分數（進張最多約加 120，不會蓋過向聽數）
+  const UKE_W = 2;   // 每張有效進張加的分數
 
-  function aiChooseDiscard(game, s, level) {
-    const L = levelOf(level);
+  /** 依分數機率抽樣：p ∝ exp((score - max) / temp) */
+  function softmaxPick(list, temp, rng) {
+    let best = list[0];
+    for (const x of list) if (x.score > best.score) best = x;
+    if (!temp || list.length === 1) return best;
+    const w = list.map((x) => Math.exp((x.score - best.score) / temp));
+    let r = rng() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < list.length; i++) { r -= w[i]; if (r <= 0) return list[i]; }
+    return best;
+  }
+
+  /**
+   * 對手 o 的威脅程度（0～1）：副露越多、牌局越後面，越可能已經聽牌
+   */
+  function threatOf(game, o) {
+    const p = game.players[o];
+    const m = p.melds.length;
+    const left = game.wall.length - WALL_KEEP;
+    let t = m >= 4 ? 1 : m === 3 ? 0.7 : m === 2 ? 0.35 : m === 1 ? 0.1 : 0;
+    if (m && left < 30) t += 0.15;   // 有副露又到後半局
+    if (left < 12) t += 0.15;        // 快流局：誰都可能聽了
+    return Math.min(1, t);
+  }
+
+  // 數牌各位置的基本危險度（中張最容易被等）
+  const NUM_DANGER = [0.45, 0.6, 0.75, 0.85, 0.9, 0.85, 0.75, 0.6, 0.45];
+  /**
+   * 打出 t 時放槍給 o 的危險度（0～1，粗估）
+   * unseen：從自己角度看不到的張數（含別人手上、牌牆裡）
+   */
+  function dangerOf(game, o, t, unseen) {
+    const p = game.players[o];
+    let d = t >= 27 ? 0.35 : NUM_DANGER[t % 9];
+    const u = unseen[t];
+    if (u === 0) return 0.02;                    // 剩下的都看得到：只可能單吊已經不存在的牌
+    if (t >= 27) d *= u === 1 ? 0.3 : u === 2 ? 0.7 : 1; // 字牌看得到越多張越安全
+    if (p.discards.includes(t)) d *= 0.3;        // 自己打過的牌通常不要
+    const last = game.lastDiscard;
+    if (last && last.tile === t && last.seat !== o) d *= 0.6; // 剛有人打過、他沒胡
+    // 副露都是同一門（做清一色／混一色）：那一門特別危險，別門比較安全
+    const suits = p.melds.map((m) => m.tiles[0]).filter((x) => x >= 0).map((x) => (x >= 27 ? 3 : Math.floor(x / 9)));
+    if (suits.length >= 2) {
+      const num = suits.filter((x) => x < 3);
+      if (num.length && num.every((x) => x === num[0])) {
+        if (t < 27 && Math.floor(t / 9) === num[0]) d *= 1.5;
+        else if (t < 27) d *= 0.4;
+      }
+    }
+    return Math.min(1, d);
+  }
+
+  /** 每張候選牌的分數（越高越該打）；回傳 [{ t, sh, uke, danger, score }] */
+  function scoreDiscards(game, s, L) {
     const p = game.players[s];
     const c = countsOf(p.hand);
     const m = p.melds.length;
     const cands = [...new Set(p.hand)].filter((t) => t < 34);
-    let scored = cands.map((t) => {
+    const unseen = game.unseenFor(s);
+    const threats = [0, 1, 2, 3].filter((o) => o !== s).map((o) => ({ o, w: threatOf(game, o) })).filter((x) => x.w > 0);
+    const list = cands.map((t) => {
       c[t]--;
       const sh = shanten(c, m);
-      c[t]++;
-      return { t, sh };
-    });
-    const minSh = Math.min(...scored.map((x) => x.sh));
-    if (L.mistake && game.rng() < L.mistake) {
-      const loose = scored.filter((x) => x.sh <= minSh + L.slack);
-      return loose[Math.floor(game.rng() * loose.length)].t;
-    }
-    scored = scored.filter((x) => x.sh === minSh);
-    const unseen = L.ukeire ? game.unseenFor(s) : null;
-    for (const x of scored) {
       let uke = 0;
-      if (unseen) {
-        c[x.t]--;
+      if (L.ukeire) {
         for (let y = 0; y < 34; y++) {
           if (!unseen[y] || c[y] >= 4) continue;
           c[y]++;
-          if (shanten(c, m) < minSh) uke += unseen[y];
+          if (shanten(c, m) < sh) uke += unseen[y];
           c[y]--;
         }
-        c[x.t]++;
       }
-      // 孤張字牌、么九優先打；危險度暫不考慮
-      x.score = uke * 10 - tileValue(x.t) - (c[x.t] >= 2 ? 0.5 : 0) + game.rng() * 0.1;
+      c[t]++;
+      let danger = 0;
+      if (L.defense) for (const x of threats) danger += x.w * dangerOf(game, x.o, t, unseen);
+      return { t, sh, uke, danger };
+    });
+    const minSh = Math.min(...list.map((x) => x.sh));
+    // 自己離聽牌越遠越該防守（tools/ai-eval.js 實測：困難加防守後放槍率 18.5% → 16.8%，胡牌率不變）
+    const f = L.defBy || [0, 0.5, 1.5, 2.5]; // 依自己打完的向聽數（0、1、2、3 以上）調整防守比重：聽牌了幾乎只管進攻
+    const defW = L.defense * f[Math.min(f.length - 1, Math.max(0, minSh))];
+    for (const x of list) {
+      // 孤張字牌、么九優先打；手上成對的牌稍微留著
+      x.score = -x.sh * SH_W + x.uke * UKE_W - tileValue(x.t) * 3 - (c[x.t] >= 2 ? 2 : 0) - x.danger * defW;
     }
-    scored.sort((a, b) => b.score - a.score);
-    return scored[0].t;
+    return list;
+  }
+
+  function aiChooseDiscard(game, s, level) {
+    const L = levelOf(level);
+    return softmaxPick(scoreDiscards(game, s, L), L.temp, game.rng).t;
   }
 
   function aiDecide(game, s, level) {
@@ -863,6 +920,6 @@
   return {
     WALL_KEEP, BASE_POINTS, TAI_POINTS, WINDS, FLOWERS, NUMS, SUITS, HONORS,
     tileName, isFlower, countsOf, isComplete, waitsOf, decompose, shanten, scoreHand,
-    Game, aiDecide, aiChooseDiscard,
+    Game, aiDecide, aiChooseDiscard, AI_LEVELS, scoreDiscards, dangerOf, threatOf, softmaxPick,
   };
 });
