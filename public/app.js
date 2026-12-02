@@ -1081,8 +1081,8 @@
   // 槓：紫色閃電從上往下劈到貓咪身後
   const BOLT = '<svg viewBox="0 0 60 200" preserveAspectRatio="none"><path class="bolt-glow" d="M36 0 10 92h18L14 200 52 78H32L46 0Z"/><path class="bolt-core" d="M36 0 10 92h18L14 200 52 78H32L46 0Z"/></svg>';
   const FX_BACK = { kong: `<i class="fx-zap"></i><i class="fx-bolt">${BOLT}</i>` };
-  // 吃、碰：名牌閃金框，名牌上方跳出字卡
-  const CALLOUT = { chi: '吃！', pong: '碰！' };
+  // 吃、碰、槓：名牌上方跳出字卡（用動作按鈕的圖）；吃、碰另外讓名牌閃金框
+  const CALLOUT = { chi: 'chi', pong: 'pong', kong: 'kong' };
   // 疊在名牌前面的（毛線球）
   const FX_FRONT = { play: FX_HTML.play };
   // 環繞粒子：沿著貓咪身體的橢圓軌道轉，轉到後半圈 z-index 變負、鑽到貓咪後面
@@ -1270,7 +1270,7 @@
         ${info.human && !info.connected ? '<div class="off">離線・電腦代打</div>' : ''}
         <span class="wind w${p.wind}">${WINDS[p.wind]}</span><img class="wimg" src="/img/ui/wind-${p.wind}.webp" alt="${WINDS[p.wind]}">
         ${v.dealer === seat ? `<span class="dealer">莊${v.lian ? v.lian : ''}</span>` : ''}
-        ${CALLOUT[rx.kind] ? `<b class="callout">${CALLOUT[rx.kind]}</b>` : ''}
+        ${CALLOUT[rx.kind] ? `<img class="callout" src="/img/ui/act-${CALLOUT[rx.kind]}.webp" alt="">` : ''}
       </div>
     </div>`;
 
