@@ -847,6 +847,11 @@ body.wide .actions:has(.act.pass) .act-hint { display: none; }
   filter: drop-shadow(0 1.5px 0 #7a3d10) drop-shadow(0 -1px 0 #7a3d10) drop-shadow(1px 0 0 #7a3d10) drop-shadow(-1px 0 0 #7a3d10); animation: bob .8s ease-in-out infinite;
 }
 @keyframes bob { 50% { transform: translate(-50%, -4px); } }
+/* 放大時往外長、遠離中央框：靠中央的那一邊當放大原點，再往外推一點 */
+.river-left .tile.last { transform-origin: right center; transform: translateX(-55%) scale(1.85); }
+.river-right .tile.last { transform-origin: left center; transform: translateX(55%) scale(1.85); }
+.river-top .tile.last { transform-origin: center bottom; transform: translateY(-30%) scale(1.85); }
+.river-bottom .tile.last { transform-origin: center top; transform: translateY(30%) scale(1.85); }
 body.wide .tile.last { filter: drop-shadow(0 0 2px #ffcf3a) drop-shadow(0 0 6px rgba(255,200,40,.85)); }
 .river { overflow: visible; }
 
