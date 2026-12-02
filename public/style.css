@@ -1257,8 +1257,7 @@ body.wide:not(.tall) .shop-dp { transform: translate(-50%, -50%) scale(var(--sk,
 .shop-cat.c-rec { left: 35px; top: 235px; width: 247px; height: 95px; }
 .shop-cat.c-fx { left: 38px; top: 350px; width: 234px; height: 76px; }
 .shop-cat.c-assist { left: 38px; top: 443px; width: 234px; height: 76px; }
-.shop-cat.c-sticker { left: 38px; top: 537px; width: 234px; height: 76px; }
-.shop-cat.c-boost { left: 38px; top: 630px; width: 234px; height: 76px; }
+.shop-cat.c-boost { left: 38px; top: 537px; width: 234px; height: 76px; }
 .shop-cat.c-rec:not(.on) { background: rgba(255,246,232,.55); }
 .shop-cat.on:not(.c-rec) { background: linear-gradient(180deg, rgba(255,214,90,.7), rgba(245,166,35,.55)); box-shadow: inset 0 0 0 4px #f2b42a; }
 .shop-list { position: absolute; left: 298px; top: 250px; width: 504px; height: 608px; }
@@ -1756,13 +1755,12 @@ body.tall .shop-dp { padding: 0 10px 14px; margin-top: 34px; overflow: visible; 
 body.tall .shop-head { display: block; position: relative; margin: -44px auto -4px; width: 92%; }
 body.tall .shop-banner { display: block; width: 100%; }
 body.tall .shop-head .shop-title { display: block; position: absolute; left: 0; right: 0; top: 52%; width: auto; font-size: clamp(18px, 6vw, 28px); -webkit-text-stroke: 5px #5b1a0e; text-shadow: 0 2px 0 #5b1a0e; }
-body.tall .shop-cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+body.tall .shop-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 body.tall .shop-cat { aspect-ratio: 237 / 81; padding: 0; border-radius: 999px; background: center / contain no-repeat !important; }
 body.tall .shop-cat i { display: none; }
 body.tall .shop-cat.c-rec { background-image: url("/img/m/cat-rec.webp") !important; }
 body.tall .shop-cat.c-fx { background-image: url("/img/m/cat-fx.webp") !important; }
 body.tall .shop-cat.c-assist { background-image: url("/img/m/cat-assist.webp") !important; }
-body.tall .shop-cat.c-sticker { background-image: url("/img/m/cat-sticker.webp") !important; }
 body.tall .shop-cat.c-boost { background-image: url("/img/m/cat-boost.webp") !important; }
 body.tall .shop-cat.on { filter: drop-shadow(0 0 6px rgba(245,166,35,.9)); transform: scale(1.04); }
 body.tall .shop-cat.c-rec:not(.on) { filter: saturate(.4) brightness(1.05); }
@@ -1819,7 +1817,6 @@ body.tall .sp-card::before { content: none; }
 body.tall .shop-cats .shop-cat.c-rec { background: url("/img/m/cat-rec.webp") center / contain no-repeat !important; }
 body.tall .shop-cats .shop-cat.c-fx { background: url("/img/m/cat-fx.webp") center / contain no-repeat !important; }
 body.tall .shop-cats .shop-cat.c-assist { background: url("/img/m/cat-assist.webp") center / contain no-repeat !important; }
-body.tall .shop-cats .shop-cat.c-sticker { background: url("/img/m/cat-sticker.webp") center / contain no-repeat !important; }
 body.tall .shop-cats .shop-cat.c-boost { background: url("/img/m/cat-boost.webp") center / contain no-repeat !important; }
 body.tall .shop-tabs .shop-tab.t-bag { background: url("/img/m/tab-bag.webp") center / contain no-repeat !important; }
 body.tall .shop-tabs .shop-tab.t-quick { background: url("/img/m/tab-quick.webp") center / contain no-repeat !important; }

@@ -712,7 +712,7 @@
     can: { name: '貓咪罐頭', cat: 'fx', quick: true, long: '請其他玩家吃貓咪罐頭！' },
   };
   const BAG_ORDER = ['hint', 'time', 'paw', 'yarn', 'fish', 'heart', 'firework', 'can'];
-  const SHOP_CATS = { rec: ['hint', 'time', 'paw', 'fish', 'firework'], fx: ['paw', 'fish', 'firework'], assist: ['hint', 'time'], sticker: [], boost: [] };
+  const SHOP_CATS = { rec: ['hint', 'time', 'paw', 'fish', 'firework'], fx: ['paw', 'fish', 'firework'], assist: ['hint', 'time'], boost: [] };
   const COIN_PER_HAND = 20, COIN_PER_WIN = 100;
   // 錢包存在這台裝置的瀏覽器：一開始送 2000 金幣和規格裡的道具
   function loadWallet() {
