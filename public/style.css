@@ -1100,7 +1100,7 @@ body.wide.tall .seat-left .pcat, body.wide.tall .seat-right .pcat { left: 36px; 
 body.wide.tall .seat-left .pplate, body.wide.tall .seat-right .pplate { left: 4px; top: 128px; transform: scale(.82); transform-origin: left top; padding: 0; align-items: flex-start; }
 body.wide.tall .seat-left .pplate .wind, body.wide.tall .seat-right .pplate .wind { display: none; }
 body.wide.tall .seat-left .pname, body.wide.tall .seat-right .pname { max-width: none; font-size: 25px; }
-body.wide.tall .seat-bottom { display: block; left: 200px; top: 1306px; width: 240px; height: 90px; }
+body.wide.tall .seat-bottom { display: block; left: 14px; top: 1306px; width: 240px; height: 90px; } /* 靠左，右邊整塊留給自己的碰槓 */
 body.wide.tall .seat-bottom .pcat { display: none; }
 body.wide.tall .seat-bottom .pplate { left: 0; top: 0; transform: scale(.82); transform-origin: left top; }
 
@@ -1132,8 +1132,10 @@ body.wide.tall .felt-bottom {
   left: 12px; top: 832px; width: 726px; height: 344px; /* 底邊 1176：兩排手牌連標籤都在綠色桌面內 */
   flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px;
 }
-body.wide.tall .me-bar { position: absolute; left: 448px; top: 474px; width: 286px; height: 88px; flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: 4px 6px; --sw: 24px; padding: 0; }
-body.wide.tall .me-bar .melds { flex-wrap: wrap; gap: 4px; justify-content: flex-start; }
+/* 自己的碰槓和花牌：名牌右邊整塊空間（桌緣到底部按鈕上方），牌放大到看得清楚 */
+body.wide.tall .me-bar { position: absolute; left: 258px; top: 356px; width: 486px; height: 210px; flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: 8px 10px; --sw: 48px; padding: 0; }
+body.wide.tall .me-bar:has(.melds > :nth-child(3)) { --sw: 44px; } /* 三組以上縮一點，四組槓也排得下 */
+body.wide.tall .me-bar .melds { flex-wrap: wrap; gap: 8px 8px; justify-content: flex-start; }
 body.wide.tall .hand { padding-bottom: 32px; flex-wrap: wrap; max-width: 726px; justify-content: center; align-content: flex-end; row-gap: 44px; }
 body.wide.tall .hand.grouped { gap: 44px 5px; }
 body.wide.tall .hgroup .gtag { bottom: -34px; font-size: 17px; padding: 0 8px; z-index: 3; }
