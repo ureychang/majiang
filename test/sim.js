@@ -299,6 +299,33 @@ const asyncTests = (async () => {
   assert.strictEqual((await call('/api/login', { username: 'kitty_01', password: 'newpass' })).status, 401, '舊密碼失效');
   assert.strictEqual((await call('/api/login', { username: 'kitty_01', password: 'brandnew' })).status, 200);
   const tok3 = pw.body.token;
+  // 刪除帳號：要目前的密碼；帳號、登入、戰績一起刪掉，名稱可以重新註冊
+  {
+    const removed = [];
+    const acc2 = new Accounts(new MemoryAccountStore(), { onDelete: (sub) => removed.push(sub) });
+    const c2 = (path, body, token) => handleAccountApi(acc2, { method: 'POST', path, auth: token ? `Bearer ${token}` : '', body: JSON.stringify(body), ip: `10.1.0.${++ipN}` });
+    const d = await c2('/api/register', { username: 'bye_cat', password: 'secret9' });
+    const other2 = (await c2('/api/login', { username: 'bye_cat', password: 'secret9' })).body.token;
+    assert.strictEqual((await c2('/api/delete-account', { password: 'nope!!' }, d.body.token)).status, 403, '密碼錯不能刪');
+    assert.strictEqual((await c2('/api/delete-account', { password: 'secret9' })).status, 401, '沒登入不能刪');
+    assert(acc2.store.getUser('bye_cat'), '還沒刪');
+    assert.strictEqual((await c2('/api/delete-account', { password: 'secret9' }, d.body.token)).status, 200);
+    assert(!acc2.store.getUser('bye_cat'), '帳號刪掉了');
+    assert.deepStrictEqual(removed, ['bye_cat'], '戰績一起刪');
+    assert.strictEqual((await handleAccountApi(acc2, { method: 'GET', path: '/api/wallet', auth: `Bearer ${other2}`, body: '', ip: 'x' })).status, 401, '所有裝置都登出');
+    assert.strictEqual((await c2('/api/login', { username: 'bye_cat', password: 'secret9' })).status, 401);
+    const again = await c2('/api/register', { username: 'bye_cat', password: 'secret8' });
+    assert.strictEqual(again.status, 200, '名稱可以重新註冊');
+    assert.strictEqual(again.body.wallet.coins, Shop.START.coins, '重新註冊是全新的帳號');
+  }
+  {
+    const { MemoryStats } = require('../lib/stats');
+    const st = new MemoryStats();
+    st.record('online', 'normal', [{ sub: 'a', name: 'A', delta: 100, win: true, tai: 1 }, { sub: 'b', name: 'B', delta: -100 }]);
+    st.remove('a');
+    assert.deepStrictEqual(st.top('all').map((r) => r.name), ['B'], '刪除帳號後排行榜不再出現');
+    assert.strictEqual(st.player('a', 'A').recent.length, 0);
+  }
   // 打錯目前的密碼也算進鎖定
   for (let i = 0; i < 5; i++) await call('/api/recovery', { password: 'bad' + i }, tok3);
   assert.strictEqual((await call('/api/recovery', { password: 'brandnew' }, tok3)).status, 429, '打錯太多次要鎖住');

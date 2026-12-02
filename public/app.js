@@ -818,15 +818,19 @@
         <div class="acct-row"><button class="btn small" id="btnRcCopy" type="button">複製</button><button class="btn small primary" id="btnRcDone" type="button">我已保存</button></div></div>`
       : '';
     if (S.acct.token) {
-      const ed = S.acct.edit; // 'password' | 'recovery' | null：登入中修改密碼／產生新救援碼
+      const ed = S.acct.edit; // 'password' | 'recovery' | 'delete' | null：登入中修改密碼／產生新救援碼／刪除帳號
       const form = ed ? `<form class="acct-form" id="acctEdit" novalidate>
           <input name="old" type="password" maxlength="64" placeholder="目前的密碼" autocomplete="current-password" aria-label="目前的密碼">
           ${ed === 'password' ? `<input name="password" type="password" maxlength="64" placeholder="新密碼（至少 6 字）" autocomplete="new-password" aria-label="新密碼">
-          <input name="password2" type="password" maxlength="64" placeholder="再輸入一次新密碼" autocomplete="new-password" aria-label="再輸入一次新密碼">` : '<p class="acct-note">產生後舊的救援碼立刻失效。</p>'}
-          <div class="acct-row"><button class="btn small" type="button" id="btnEditCancel">取消</button><button class="btn small primary" type="submit">${ed === 'password' ? '修改密碼' : '產生新救援碼'}</button></div>
+          <input name="password2" type="password" maxlength="64" placeholder="再輸入一次新密碼" autocomplete="new-password" aria-label="再輸入一次新密碼">`
+          : ed === 'delete' ? `<p class="acct-note acct-warn">帳號、金幣、道具和戰績會全部刪除，<b>無法復原</b>；所有裝置都會登出。之後這個帳號名稱可以被重新註冊。</p>
+          <label class="acct-check"><input type="checkbox" name="sure" value="1"> 我確定要刪除帳號 ${esc(S.acct.username || '')}</label>`
+          : '<p class="acct-note">產生後舊的救援碼立刻失效。</p>'}
+          <div class="acct-row"><button class="btn small" type="button" id="btnEditCancel">取消</button><button class="btn small ${ed === 'delete' ? 'danger' : 'primary'}" type="submit">${{ password: '修改密碼', recovery: '產生新救援碼', delete: '永久刪除帳號' }[ed]}</button></div>
           <p class="acct-err" id="acctErr" aria-live="polite"></p></form>` : '';
       box.innerHTML = `${rc}<p class="acct-note">已登入：<b>${esc(S.acct.username || '')}</b>${S.wallet ? `・持有 ${fmt(S.wallet.coins)} 金幣` : ''}</p>
-        ${form || `<div class="acct-row"><button class="btn small" id="btnPw" type="button">修改密碼</button><button class="btn small" id="btnNewRc" type="button">產生新救援碼</button><button class="btn small" id="btnLogout" type="button">登出</button></div>`}`;
+        ${form || `<div class="acct-row"><button class="btn small" id="btnPw" type="button">修改密碼</button><button class="btn small" id="btnNewRc" type="button">產生新救援碼</button><button class="btn small" id="btnLogout" type="button">登出</button></div>
+          <button class="acct-link" id="btnDelAcct" type="button">刪除帳號</button>`}`;
       if (form) {
         $('#btnEditCancel').onclick = () => { S.acct.edit = null; renderAcct(); };
         $('#acctEdit').addEventListener('submit', (e) => { e.preventDefault(); submitEdit(e.target); });
@@ -835,6 +839,7 @@
         $('#btnLogout').onclick = logout;
         $('#btnPw').onclick = () => { S.acct.edit = 'password'; renderAcct(); };
         $('#btnNewRc').onclick = () => { S.acct.edit = 'recovery'; renderAcct(); };
+        $('#btnDelAcct').onclick = () => { S.acct.edit = 'delete'; renderAcct(); };
       }
       if (rc) {
         $('#btnRcCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(S.acct.recovery).then(() => toast('已複製救援碼'), () => toast('無法複製，請自己抄下來')); };
@@ -889,13 +894,21 @@
       if (!f.password) return err('請輸入新密碼');
       if (f.password !== f.password2) return err('兩次輸入的新密碼不一樣');
     }
+    if (ed === 'delete' && !f.sure) return err('請勾選確認');
     S.acct.busy = true;
     err('處理中…');
     let r = null;
-    try { r = await api(ed === 'password' ? '/api/password' : '/api/recovery', ed === 'password' ? { old: f.old, password: f.password } : { password: f.old }); } catch { r = null; }
+    const req = { password: ['/api/password', { old: f.old, password: f.password }], recovery: ['/api/recovery', { password: f.old }], delete: ['/api/delete-account', { password: f.old }] }[ed];
+    try { r = await api(req[0], req[1]); } catch { r = null; }
     S.acct.busy = false;
     if (!r || !r.ok) { if (S.acct.token) err((r && r.data && r.data.error) || '連線失敗，請稍後再試'); return; }
     S.acct.edit = null;
+    if (ed === 'delete') {
+      S.acct.recovery = null;
+      signedOut();
+      toast('帳號已刪除');
+      return;
+    }
     if (ed === 'password') {
       // 改密碼後其他裝置都被登出，這台換用新的登入憑證
       S.acct.token = r.data.token;

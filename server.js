@@ -20,7 +20,7 @@ const ROOM_IDLE_MS = 10 * 60 * 1000;
 const rooms = new Map(); // code -> Room
 const stats = new MemoryStats(); // Node 版戰績只存在記憶體
 // 帳號與錢包（Node 版存在記憶體，重開就清空）
-const accounts = new Accounts(new MemoryAccountStore());
+const accounts = new Accounts(new MemoryAccountStore(), { onDelete: (sub) => stats.remove(sub) });
 const roomAccount = {
   resolve: async (token) => { const sub = await accounts.session(token); return sub ? { sub, username: accounts.username(sub) } : null; },
   award: async (sub, win) => accounts.award(sub, win),
@@ -55,7 +55,8 @@ const server = http.createServer((req, res) => {
       const code = rooms.size < MAX_ROOMS ? newCode() : null;
       if (!code) { sendJSON(res, { error: '伺服器忙碌中' }, 503); return; }
       rooms.set(code, new Room(code, () => rooms.delete(code), {
-        onRecord: (records, level, mode) => stats.record(mode, level, records), account: roomAccount,
+        // 牌局中刪掉的帳號不再記戰績
+        onRecord: (records, level, mode) => stats.record(mode, level, records.filter((r) => accounts.store.getUser(r.sub))), account: roomAccount,
       }));
       sendJSON(res, { code });
     });

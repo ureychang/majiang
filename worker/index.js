@@ -136,6 +136,12 @@ export class StatsDO {
       },
       delSession(hash) { sql.exec('DELETE FROM sessions WHERE hash = ?', hash); },
       delSessionsOf(sub) { sql.exec('DELETE FROM sessions WHERE sub = ?', sub); },
+      delUser(sub) { sql.exec('DELETE FROM users WHERE sub = ?', sub); },
+    }, {
+      onDelete(sub) { // 刪除帳號時一併刪掉戰績（表在下面建立，刪除時一定已經存在）
+        sql.exec('DELETE FROM acct_stats WHERE sub = ?', sub);
+        sql.exec('DELETE FROM acct_recent WHERE sub = ?', sub);
+      },
     });
     this.sql.exec(`CREATE TABLE IF NOT EXISTS stats (
       name TEXT NOT NULL, mode TEXT NOT NULL,
@@ -201,6 +207,7 @@ export class StatsDO {
       if (!batch) return json({ ok: false }, 400);
       const ts = Date.now();
       for (const r of batch.records) {
+        if (!this.accounts.store.getUser(r.sub)) continue; // 牌局中刪掉的帳號不再記戰績
         this.sql.exec(`INSERT INTO acct_stats (sub, mode, name, hands, wins, tsumo, dealin, points, best_tai, updated)
           VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
           ON CONFLICT (sub, mode) DO UPDATE SET name = excluded.name, hands = hands + 1, wins = wins + excluded.wins,

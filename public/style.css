@@ -1943,7 +1943,12 @@ body.wide.tall .hand.grouped > .suit-gap { margin-left: 14px; }
 .acct-rc { width: 100%; background: #fff4d9; border: 2px dashed #e9a63a; border-radius: 14px; padding: 10px 12px; }
 .acct-rc p { margin: 0 0 6px; }
 .acct-rc code { display: block; font-size: 1.25rem; letter-spacing: .08em; font-weight: 700; color: #6b3a1f; margin: 4px 0 8px; user-select: all; }
-.acct-row { display: flex; gap: 8px; }
+.acct-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.acct-link { background: none; border: 0; padding: 2px 0; font: inherit; font-size: .78rem; color: #b5523b; text-decoration: underline; cursor: pointer; }
+.acct-warn { color: #a8321f; }
+.acct-check { display: flex; align-items: center; gap: 6px; font-size: .85rem; font-weight: 400; }
+.acct-check input { width: 18px; height: 18px; }
+.btn.danger { background: linear-gradient(180deg, #f07a5f, #d4492c); color: #fff; box-shadow: 0 4px 0 #9e3119; }
 .shop-login { position: absolute; left: 70px; right: 70px; top: 250px; bottom: 60px; z-index: 5; display: flex; align-items: center; justify-content: center;
   background: rgba(255, 246, 232, .82); border-radius: 36px; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .shop-login-card { background: #fffaf2; border: 4px solid #e9c9a2; border-radius: 32px; padding: 40px 56px; text-align: center; box-shadow: 0 10px 30px rgba(90,50,30,.25);
