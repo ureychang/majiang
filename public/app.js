@@ -1840,8 +1840,8 @@
       html += EXPR.happy.includes(wa)
         ? `<i class="win-cat win-spr" style="background-image:url(/img/cats/happy/${wa}.webp)"></i>`
         : `<img class="win-cat" src="${catSrc(wa)}" alt="">`;
-      html += `<h2>${esc(seatName(v, r.winner))} ${r.selfDraw ? '自摸！' : '胡牌！'}</h2>`;
-      html += `<p class="sub">${r.selfDraw ? '三家各付' : `${esc(seatName(v, r.from))} ${r.robKong ? '被搶槓' : '放槍'}`}</p>`;
+      html += `<h2>${esc(seatName(v, r.winner))} ${r.special ? `${r.special}！` : r.selfDraw ? '自摸！' : '胡牌！'}</h2>`;
+      html += `<p class="sub">${r.selfDraw ? '三家各付' : `${esc(seatName(v, r.from))} ${r.special === '七搶一' ? '補到第 8 張花' : r.robKong ? '被搶槓' : '放槍'}`}</p>`;
       // 胡牌手牌
       const hand = document.createElement('div');
       hand.className = 'win-hand';

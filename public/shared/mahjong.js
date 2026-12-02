@@ -323,9 +323,9 @@
       for (let r = 0; r < 16; r++) {
         for (let i = 0; i < 4; i++) this.players[(this.dealer + i) % 4].hand.push(this.wall.shift());
       }
-      for (let i = 0; i < 4; i++) this.replaceFlowers((this.dealer + i) % 4);
       this.phase = 'play';
       this.emit(`開局：${WINDS[this.roundWind]}風圈，${this.names[this.dealer]} 坐莊${this.lian ? `（連${this.lian}）` : ''}`);
+      for (let i = 0; i < 4; i++) if (this.replaceFlowers((this.dealer + i) % 4)) return; // 補花時就八仙過海／七搶一
       this.drawTile(this.dealer, false);
     }
 
@@ -335,8 +335,29 @@
       while ((idx = p.hand.findIndex(isFlower)) >= 0) {
         const f = p.hand.splice(idx, 1)[0];
         p.flowers.push(f);
+        if (this.flowerWin(s)) return true;
         p.hand.push(this.wall.pop());
       }
+      return false;
+    }
+
+    /** 拿到花之後檢查：自己湊滿 8 張＝八仙過海（三家付）；別人手上已有 7 張＝七搶一（補到花的人付）。胡了回傳 true */
+    flowerWin(s) {
+      const p = this.players[s];
+      const sc = (name) => ({ items: [[name, 8]], tai: 8 });
+      if (p.flowers.length === 8) {
+        this.finishWin(s, sc('八仙過海'), { selfDraw: true, special: '八仙過海' });
+        return true;
+      }
+      for (let i = 1; i < 4; i++) {
+        const o = (s + i) % 4;
+        if (this.players[o].flowers.length === 7) {
+          this.players[o].flowers.push(p.flowers.pop()); // 第 8 張花被搶走
+          this.finishWin(o, sc('七搶一'), { from: s, special: '七搶一' });
+          return true;
+        }
+      }
+      return false;
     }
 
     drawTile(s, fromBack) {
@@ -347,6 +368,7 @@
         if (isFlower(t)) {
           p.flowers.push(t);
           this.emit(`${this.names[s]} 補花 ${tileName(t)}`);
+          if (this.flowerWin(s)) return false;
           fromBack = true;
           continue;
         }
@@ -607,6 +629,24 @@
         robKong: !!extra.rob,
       };
       const sc = scoreHand(ctx);
+      // 第一輪的特殊胡：沒有人吃碰槓過（暗槓也算），補花不影響
+      const noCalls = this.players.every((x) => x.melds.length === 0);
+      let first = null;
+      if (noCalls && p.discards.length === 0) {
+        if (selfDraw && s === this.dealer && this.players.every((x) => x.discards.length === 0)) first = ['天胡', 24]; // 莊家起手就胡
+        else if (selfDraw && s !== this.dealer) first = ['地胡', 16]; // 閒家第一次摸牌就自摸
+        else if (!selfDraw && !extra.rob) first = ['人胡', 16]; // 閒家還沒打過牌就胡別人打的牌（第一巡）
+      }
+      if (first) {
+        const drop = selfDraw ? ['門清自摸', '自摸'] : ['門清'];
+        sc.items = [first, ...sc.items.filter(([n]) => !drop.includes(n))];
+        sc.tai = sc.items.reduce((a, b) => a + b[1], 0);
+      }
+      return this.finishWin(s, sc, { from, selfDraw, winTile, robKong: !!extra.rob });
+    }
+
+    /** 結算一次胡牌：sc = { items, tai }；自摸三家付、否則 from 一家付；莊家、連莊台加在有莊家的那筆 */
+    finishWin(s, sc, { from = null, selfDraw = false, winTile = null, robKong = false, special = null } = {}) {
       const payers = selfDraw ? [1, 2, 3].map((i) => (s + i) % 4) : [from];
       const payments = [];
       const delta = [0, 0, 0, 0];
@@ -626,10 +666,11 @@
       this.phase = 'end';
       this.pending = null;
       this.result = {
-        type: 'win', winner: s, from, selfDraw, winTile, robKong: !!extra.rob,
+        type: 'win', winner: s, from, selfDraw, winTile, robKong, special,
         items: sc.items, tai: sc.tai, payments, delta,
       };
-      this.emit(selfDraw ? `${this.names[s]} 自摸 ${tileName(winTile)}！` : `${this.names[s]} 胡了 ${this.names[from]} 的 ${tileName(winTile)}！`);
+      if (special) this.emit(`${this.names[s]} ${special}！`);
+      else this.emit(selfDraw ? `${this.names[s]} 自摸 ${tileName(winTile)}！` : `${this.names[s]} 胡了 ${this.names[from]} 的 ${tileName(winTile)}！`);
       this.seq++;
       return { ok: true };
     }
