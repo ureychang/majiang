@@ -1069,11 +1069,12 @@ body.wide.tall #btnRankG { left: 548px; top: 12px; width: 94px; }
 body.wide.tall #btnBagG { left: 648px; top: 12px; width: 87px; }
 
 /* 玩家 */
+/* 直式：左右兩家、河、中央框整組比原本往下 60px，讓開上家的貓咪和名牌 */
 /* 上家：貓咪在上、名牌在正下方，一起置中（左邊是 logo、右邊是排行榜按鈕） */
 body.wide.tall .seat-top { left: 230px; top: 8px; width: 290px; height: 250px; }
 body.wide.tall .seat-top .pcat { left: 65px; top: 0; width: 160px; }
 body.wide.tall .seat-top .pplate { left: 16px; top: 136px; transform: scale(.92); transform-origin: left top; }
-body.wide.tall .seat-left, body.wide.tall .seat-right { top: 300px; width: 236px; height: 220px; margin: 0; }
+body.wide.tall .seat-left, body.wide.tall .seat-right { top: 360px; width: 236px; height: 220px; margin: 0; }
 body.wide.tall .seat-left { left: 6px; }
 body.wide.tall .seat-right { left: 508px; right: auto; }
 body.wide.tall .seat-left .pcat, body.wide.tall .seat-right .pcat { left: 36px; top: 0; width: 160px; margin: 0; }
@@ -1087,16 +1088,16 @@ body.wide.tall .seat-bottom .pplate { left: 0; top: 0; transform: scale(.82); tr
 /* 副露、花牌 */
 body.wide.tall .opp { --sw: 24px; }
 body.wide.tall .opp-top { left: 586px; top: 150px; width: 160px; height: 100px; padding: 0; }
-body.wide.tall .opp-left { left: 8px; top: 516px; width: 236px; height: 32px; padding: 0; }
-body.wide.tall .opp-right { left: 506px; top: 516px; width: 236px; height: 32px; padding: 0; }
+body.wide.tall .opp-left { left: 8px; top: 576px; width: 236px; height: 32px; padding: 0; }
+body.wide.tall .opp-right { left: 506px; top: 576px; width: 236px; height: 32px; padding: 0; }
 
 /* 河與中央框 */
 body.wide.tall .river { --rw: 42px; gap: 4px 3px; }
-body.wide.tall .river-top { left: 236px; top: 258px; width: 278px; height: 184px; }
-body.wide.tall .river-left { left: 8px; top: 530px; width: 236px; height: 296px; justify-content: flex-end; align-content: flex-start; }
-body.wide.tall .river-right { left: 506px; top: 530px; width: 236px; height: 296px; justify-content: flex-start; align-content: flex-start; }
-body.wide.tall .river-bottom { left: 236px; top: 634px; width: 278px; height: 192px; }
-body.wide.tall .center-info { left: 244px; top: 448px; transform: scale(.85); transform-origin: left top; }
+body.wide.tall .river-top { left: 236px; top: 318px; width: 278px; height: 184px; }
+body.wide.tall .river-left { left: 8px; top: 590px; width: 236px; height: 250px; justify-content: flex-end; align-content: flex-start; }
+body.wide.tall .river-right { left: 506px; top: 590px; width: 236px; height: 250px; justify-content: flex-start; align-content: flex-start; }
+body.wide.tall .river-bottom { left: 236px; top: 694px; width: 278px; height: 150px; }
+body.wide.tall .center-info { left: 244px; top: 508px; transform: scale(.85); transform-origin: left top; }
 
 /* 下方：按鈕、手牌 */
 body.wide.tall .felt-bottom {
