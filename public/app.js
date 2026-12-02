@@ -74,6 +74,39 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  // 棄牌太多、河的框放不下時，把這一家的河牌逐步縮小，免得溢出蓋到名牌上（只在設計稿版面 body.wide）
+  function fitRiver(river) {
+    river.style.removeProperty('--rw');
+    river.style.removeProperty('top');
+    river.style.removeProperty('height');
+    if (!document.body.classList.contains('wide')) return;
+    // 直式版面：左右兩家的副露、花牌排在河的正上方，排成好幾行時把河往下推，不要疊在一起
+    const rel = river.dataset.rel;
+    const opp = document.body.classList.contains('tall') && (rel === '1' || rel === '3') && document.querySelector(`.opp[data-rel="${rel}"]`);
+    if (opp && opp.children.length) {
+      const rr = river.getBoundingClientRect();
+      const k = rr.height ? river.offsetHeight / rr.height : 1; // 螢幕 px → 設計稿 px
+      let bottom = -Infinity;
+      opp.querySelectorAll('.tile').forEach((t) => { bottom = Math.max(bottom, t.getBoundingClientRect().bottom); });
+      const push = Math.ceil((bottom - rr.top) * k) + 6;
+      if (push > 0) {
+        river.style.top = `${river.offsetTop + push}px`;
+        river.style.height = `${Math.max(60, river.offsetHeight - push)}px`;
+      }
+    }
+    if (!river.children.length) return;
+    const span = () => {
+      let top = Infinity, bottom = -Infinity;
+      for (const c of river.children) { top = Math.min(top, c.offsetTop); bottom = Math.max(bottom, c.offsetTop + c.offsetHeight); }
+      return bottom - top;
+    };
+    let w = parseFloat(getComputedStyle(river).getPropertyValue('--rw')) || 0;
+    while (w > 16 && span() > river.clientHeight + 1) {
+      w -= 1;
+      river.style.setProperty('--rw', `${w}px`);
+    }
+  }
+
   function tileEl(t, cls) {
     const d = document.createElement('div');
     d.className = 'tile' + (cls ? ' ' + cls : '');
@@ -1072,6 +1105,7 @@
         const isLast = S.recent && S.recent.seat === seat && i === ds.length - 1 && t === S.recent.tile;
         river.appendChild(tileEl(t, 'rv' + (isLast ? ' last' : '')));
       });
+      fitRiver(river);
     }
 
     // 中央資訊：局數、剩餘張數，四周是各家的風位
