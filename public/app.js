@@ -1763,6 +1763,7 @@
       if (v.result.type === 'win') winConfetti(v);
     }
     if (v.phase !== 'end' || !v.result || S.hideResult) { box.classList.add('hidden'); return; }
+    if (S.resultHand !== v.handNo) box.classList.toggle('delay', v.result.type === 'win');
     S.resultHand = v.handNo;
     const r = v.result;
     let html = '<div class="modal-card">';

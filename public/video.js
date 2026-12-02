@@ -104,7 +104,16 @@
     }
   }
 
-  async function onSignal(from, d) {
+  // 同一家的握手訊息一則一則依序處理：避免重建連線時，還在處理中的 ICE 候選送進舊的連線而遺失
+  const sigQueue = new Map();
+  function onSignal(from, d) {
+    const prev = sigQueue.get(from) || Promise.resolve();
+    const next = prev.then(() => handleSignal(from, d)).catch(() => {});
+    sigQueue.set(from, next);
+    next.then(() => { if (sigQueue.get(from) === next) sigQueue.delete(from); });
+    return next;
+  }
+  async function handleSignal(from, d) {
     if (!R.active || !d || typeof d !== 'object' || from === R.mySeat) return;
     let p = R.peers.get(from) || createPeer(from);
     try {
