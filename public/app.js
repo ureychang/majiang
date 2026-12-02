@@ -948,12 +948,17 @@
         if (n > S.prevMelds[seat]) {
           const m = v.players[seat].melds[n - 1];
           const kind = m.type === 'chi' ? 'chi' : m.type === 'pong' ? 'pong' : 'kong';
-          setTimeout(() => react(seat, kind, 1300), 0);
+          setTimeout(() => { react(seat, kind, 1300); spawnCallout(seat, kind); }, 0);
         }
       });
     }
     S.prevMelds = meldKey; S.prevMeldHand = v.handNo;
     // 開局擲骰子、出牌時貓掌拍牌（疊在牌桌上的一次性特效，不受重繪影響）
+    // 胡牌：贏家那一側的桌面跳出「胡」字卡（每局一次）
+    if (v.phase === 'end' && v.result && v.result.type !== 'draw') {
+      const wk = `${v.handNo}-${v.scores.join()}`;
+      if (S.huKey !== wk) { S.huKey = wk; setTimeout(() => spawnCallout(v.result.winner, 'hu'), 0); }
+    }
     if (v.phase === 'play' && v.handNo !== S.diceHand) {
       const fresh = S.diceHand !== undefined || v.players.every((p) => !p.discards.length);
       S.diceHand = v.handNo;
@@ -1081,8 +1086,6 @@
   // 槓：紫色閃電從上往下劈到貓咪身後
   const BOLT = '<svg viewBox="0 0 60 200" preserveAspectRatio="none"><path class="bolt-glow" d="M36 0 10 92h18L14 200 52 78H32L46 0Z"/><path class="bolt-core" d="M36 0 10 92h18L14 200 52 78H32L46 0Z"/></svg>';
   const FX_BACK = { kong: `<i class="fx-zap"></i><i class="fx-bolt">${BOLT}</i>` };
-  // 吃、碰、槓：名牌上方跳出字卡（用動作按鈕的圖）；吃、碰另外讓名牌閃金框
-  const CALLOUT = { chi: 'chi', pong: 'pong', kong: 'kong' };
   // 疊在名牌前面的（毛線球）
   const FX_FRONT = { play: FX_HTML.play };
   // 環繞粒子：沿著貓咪身體的橢圓軌道轉，轉到後半圈 z-index 變負、鑽到貓咪後面
@@ -1211,6 +1214,21 @@
     fxLayer().appendChild(b);
     setTimeout(() => b.remove(), 1900);
   }
+  // 吃、碰、槓、胡的字卡（動作按鈕的圖）：跳在那一家的牌河上，不蓋到貓咪
+  function spawnCallout(seat, kind) {
+    if (!S.view || document.hidden) return;
+    const name = { chi: 'chi', pong: 'pong', kong: 'kong', hu: 'hu' }[kind];
+    const river = document.querySelector(`.river[data-rel="${(seat - S.view.mySeat + 4) % 4}"]`);
+    if (!name || !river || !river.offsetWidth) return;
+    const r = layerRect(river);
+    const img = document.createElement('img');
+    img.className = 'fx-callout';
+    img.src = `/img/ui/act-${name}.webp`;
+    img.alt = '';
+    img.style.cssText = `left:${r.x + r.w / 2}px;top:${r.y + r.h / 2}px`;
+    fxLayer().appendChild(img);
+    setTimeout(() => img.remove(), kind === 'hu' ? 2000 : 1400);
+  }
   // 出牌：出牌那隻貓旁邊，貓掌把牌拍下去
   function pawSlam(seat) {
     if (!S.view || document.hidden) return;
@@ -1238,7 +1256,10 @@
       else if (res.winner === seat) kind = 'win';
       else if (!res.selfDraw && res.from === seat) kind = 'shock';
       else kind = 'slump';
-      delay = 0;
+      // 從這局結束那一刻起算，畫面重畫時動畫接著播、字卡不會重跳
+      const ek = `${v.handNo}-${v.scores.join()}`;
+      if (S.endKey !== ek) { S.endKey = ek; S.endStart = now; }
+      delay = now - S.endStart;
     } else if (!kind && v.phase === 'play') {
       if (info.human && !info.connected) kind = 'off';
       else if (seat === v.mySeat && v.options && v.deadline && (v.deadline - (Date.now() + S.clockOffset)) < 5500) kind = 'hurry';
@@ -1270,7 +1291,6 @@
         ${info.human && !info.connected ? '<div class="off">離線・電腦代打</div>' : ''}
         <span class="wind w${p.wind}">${WINDS[p.wind]}</span><img class="wimg" src="/img/ui/wind-${p.wind}.webp" alt="${WINDS[p.wind]}">
         ${v.dealer === seat ? `<span class="dealer">莊${v.lian ? v.lian : ''}</span>` : ''}
-        ${CALLOUT[rx.kind] ? `<img class="callout" src="/img/ui/act-${CALLOUT[rx.kind]}.webp" alt="">` : ''}
       </div>
     </div>`;
 

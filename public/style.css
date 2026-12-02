@@ -1753,20 +1753,21 @@ body.tall .round-btn.btn-settings-img { width: 66px; height: 66px; margin: -3px 
   14% { border-color: #ffcf3a; box-shadow: 0 0 0 5px rgba(255,207,58,.95), 0 0 30px 10px rgba(255,200,40,.95); }
   100% { border-color: #fff; box-shadow: 0 4px 0 #e2b98d, 0 6px 14px rgba(74,38,20,.22); }
 }
-.pplate .callout {
-  position: absolute; left: 50%; bottom: 100%; z-index: 5; width: 96px; height: auto; pointer-events: none;
-  filter: drop-shadow(0 4px 6px rgba(0,0,0,.3));
-  animation: callout-pop 1.3s cubic-bezier(.3,1.6,.5,1) both; animation-delay: var(--rxd, 0ms);
+.fx-callout {
+  position: absolute; width: 96px; height: auto; pointer-events: none; z-index: 2;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,.35));
+  animation: callout-pop 1.4s cubic-bezier(.3,1.6,.5,1) both;
 }
 @keyframes callout-pop {
-  0% { transform: translate(-50%, 30%) scale(.2); opacity: 0; }
-  18% { transform: translate(-50%, -6px) scale(1.15); opacity: 1; }
-  30% { transform: translate(-50%, -6px) scale(1); }
-  80% { opacity: 1; transform: translate(-50%, -10px); }
-  100% { opacity: 0; transform: translate(-50%, -22px); }
+  0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; }
+  16% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
+  28% { transform: translate(-50%, -50%) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, -58%); }
+  100% { opacity: 0; transform: translate(-50%, -75%); }
 }
-body.wide .pplate .callout { width: 150px; }
-body.wide.tall .pplate .callout { width: 128px; }
+
+body.wide .fx-callout { width: 170px; }
+body.wide.tall .fx-callout { width: 150px; }
 
 /* ── 槓：紫色閃電劈到貓咪身後 ── */
 .pfx .fx-bolt { position: absolute; left: 50%; top: -45%; width: 30%; height: 118%; transform: translateX(-50%); animation: bolt-strike 1.2s linear both; animation-delay: var(--rxd, 0ms); }
