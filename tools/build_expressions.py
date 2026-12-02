@@ -10,6 +10,7 @@ SRC = '素材/expressions'
 OUT = 'public/img/cats'
 COLS, ROWS = 4, 2
 FRAME = 240  # 每格輸出成 240×240 正方形（貓等比縮放、置中靠下）
+FIT_HEIGHT = {'c02'}  # 這些貓依高度填滿格子
 
 done = {}
 for path in sorted(glob.glob(os.path.join(SRC, 'c??-*.webp'))):
@@ -25,11 +26,15 @@ for path in sorted(glob.glob(os.path.join(SRC, 'c??-*.webp'))):
     boxes = [c.getchannel('A').point(lambda v: 255 if v > 16 else 0).getbbox() for c in cells]
     x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes)
     x1 = max(b[2] for b in boxes); y1 = max(b[3] for b in boxes)
-    k = FRAME / max(x1 - x0, y1 - y0)
+    # 畫面偏寬的貓（旁邊的符號、蒸氣把框撐寬）改用高度填滿，兩側超出的裝飾裁掉，貓才和其他隻一樣大
+    k = FRAME / ((y1 - y0) if cat in FIT_HEIGHT else max(x1 - x0, y1 - y0))
     fw, fh = round((x1 - x0) * k), round((y1 - y0) * k)
     strip = Image.new('RGBA', (FRAME * len(cells), FRAME), (0, 0, 0, 0))
     for i, c in enumerate(cells):
-        strip.paste(c.crop((x0, y0, x1, y1)).resize((fw, fh), Image.LANCZOS), (i * FRAME + (FRAME - fw) // 2, FRAME - fh))
+        t = c.crop((x0, y0, x1, y1)).resize((fw, fh), Image.LANCZOS)
+        if fw > FRAME:
+            t = t.crop(((fw - FRAME) // 2, 0, (fw - FRAME) // 2 + FRAME, fh))
+        strip.paste(t, (i * FRAME + (FRAME - t.width) // 2, FRAME - fh))
     os.makedirs(os.path.join(OUT, expr), exist_ok=True)
     strip.save(os.path.join(OUT, expr, cat + '.webp'), quality=88, method=6)
     done.setdefault(expr, []).append((cat, fw, fh))
