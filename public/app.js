@@ -1054,7 +1054,7 @@
   };
   const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
   // 特效精靈圖（public/img/fx，由 tools/cut_fx.py 從素材切出）：[影格數, 寬, 高]
-  const SPR = { 'sakura': [4, 136, 94], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'dice': [5, 216, 208], 'paw-slam': [4, 117, 119], 'bubble': [4, 97, 88], 'question': [4, 106, 90] };
+  const SPR = { 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'dice': [5, 216, 208], 'paw-slam': [4, 117, 119], 'bubble': [4, 97, 88], 'question': [4, 106, 90] };
   const spr = (name, cls, delay) => {
     const [n, w, h] = SPR[name];
     return `<i class="fxi fxs ${cls}" style="--d:${delay || 0}s;--n:${n};--sx:${(n / (n - 1) * 100).toFixed(3)}%;aspect-ratio:${w}/${h};background-image:url(/img/fx/${name}.webp)"></i>`;
@@ -1063,7 +1063,6 @@
     chi: '',
     pong: spr('excl-yellow', 'fx-top', .15),
     kong: '',
-    win: spr('sakura', 'fx-corner', .5),
     shock: spr('excl-red', 'fx-top') + spr('drops', 'fx-sweat', .3),
     slump: fxi('fx-gloom', SVG.gloom) + spr('drops', 'fx-sweat', .2),
     sleep: fxi('fx-z z1', SVG.z) + fxi('fx-z z2', SVG.z, .8) + fxi('fx-z z3', SVG.z, 1.6),
@@ -1071,7 +1070,7 @@
     hurry: fxi('fx-alarm', SVG.alarm),
     off: fxi('fx-cloud', SVG.cloud),
     flinch: fxi('fx-impact', SVG.impact) + spr('anger', 'fx-corner', .25) + spr('puff', 'fx-puff'),
-    yum: spr('sakura', 'fx-corner') + fxi('fx-spark s1', SVG.star, .2),
+    yum: fxi('fx-spark s1', SVG.star, .2),
     love: spr('hearts', 'fx-rise'),
     think: spr('bubble', 'fx-think'),
     // 毛線球：從左邊滾進來（拖著毛線）→ 彈一下 → 被貓拍飛 → 落下淡出

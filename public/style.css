@@ -1447,7 +1447,7 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 @keyframes beam-in { 0% { transform: scaleY(.2); transform-origin: 50% 100%; opacity: 0; } 25% { transform: none; opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 /* 頭上：驚嘆號 */
 .fx-top { left: 0; right: 0; margin: auto; top: -30%; width: 46%; animation: spr .5s steps(var(--n)) infinite alternate, pop-in .35s cubic-bezier(.3,1.8,.5,1) both; }
-/* 右上角：櫻花、生氣符號 */
+/* 右上角：生氣符號 */
 .fx-corner { right: -10%; top: -10%; width: 44%; animation: spr .6s steps(var(--n)) infinite alternate, pop-in .4s cubic-bezier(.3,1.8,.5,1) both; }
 /* 汗滴 */
 .fx-sweat { left: -8%; top: 4%; width: 32%; animation: spr .7s steps(var(--n)) infinite alternate, pop-in .3s ease-out both; }
