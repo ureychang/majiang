@@ -1953,3 +1953,35 @@ body.wide.tall #btnStats { left: 602px; top: 1408px; width: 142px; }
 .hand > .suit-gap { margin-left: calc(var(--tw) * .3); }
 .hand.grouped > .suit-gap { margin-left: calc(var(--tw) * .35); }
 body.wide.tall .hand.grouped > .suit-gap { margin-left: 14px; }
+
+/* ---------- 加時卡、提示卡的畫面特效 ---------- */
+.fx-time-ring { position: fixed; z-index: 61; pointer-events: none; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%;
+  border: 5px solid #5bd06a; box-shadow: 0 0 18px #8ff09a; animation: fx-time-ring 1s ease-out forwards; }
+@keyframes fx-time-ring { from { transform: scale(.5); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
+.fx-time-tag { position: fixed; z-index: 62; pointer-events: none; display: flex; align-items: center; gap: 6px; transform: translate(-50%, -50%);
+  padding: 6px 16px 6px 10px; border-radius: 999px; background: linear-gradient(180deg, #7fe08a, #34b24a); color: #fff; border: 3px solid #fff;
+  font-size: 24px; font-weight: 900; white-space: nowrap; text-shadow: 0 2px 0 #1f7a30; box-shadow: 0 6px 14px rgba(31,122,48,.4);
+  animation: fx-time-tag 1.7s ease-out forwards; }
+.fx-time-tag svg { width: 30px; height: 30px; }
+@keyframes fx-time-tag {
+  0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; }
+  18% { transform: translate(-50%, -120%) scale(1.15); opacity: 1; }
+  30% { transform: translate(-50%, -120%) scale(1); }
+  75% { transform: translate(-50%, -150%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -190%) scale(.9); opacity: 0; } }
+.countdown.cd-boost { animation: cd-boost 1.2s ease-out; }
+@keyframes cd-boost { 0% { background: #7fe08a; transform: scale(1); } 20% { background: #7fe08a; transform: scale(1.18); box-shadow: 0 0 0 6px rgba(91,208,106,.45); } 100% { transform: scale(1); } }
+.fx-bulb { position: fixed; z-index: 61; pointer-events: none; width: var(--s); height: var(--s); transform: translate(-50%, -110%);
+  animation: fx-bulb 1.9s ease-out forwards; }
+.fx-bulb svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 10px rgba(255,214,60,.9)); }
+.fx-bulb .glass { fill: #ffe36a; stroke: #b5791a; stroke-width: 3; stroke-linejoin: round; }
+.fx-bulb .base { stroke: #8b5a3c; stroke-width: 4; stroke-linecap: round; fill: none; }
+.fx-bulb .shine { stroke: #fff; stroke-width: 3; stroke-linecap: round; fill: none; }
+.fx-bulb .rays { stroke: #ffc928; stroke-width: 4; stroke-linecap: round; transform-origin: 32px 34px; animation: fx-rays .6s ease-in-out 3; }
+@keyframes fx-rays { 0%, 100% { opacity: .2; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes fx-bulb {
+  0% { transform: translate(-50%, -60%) scale(.2); opacity: 0; }
+  20% { transform: translate(-50%, -115%) scale(1.15); opacity: 1; }
+  32% { transform: translate(-50%, -110%) scale(1); }
+  80% { transform: translate(-50%, -112%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -125%) scale(.9); opacity: 0; } }

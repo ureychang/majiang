@@ -512,7 +512,7 @@
         break;
       case 'itemResult':
         if (msg.item === 'time') {
-          if (msg.ok) { useUp('time'); toast('⏰ 已延長 15 秒！'); renderShop(); }
+          if (msg.ok) { useUp('time'); closePanels(); timeFx(); toast('⏰ 已延長 15 秒！'); renderShop(); }
           else toast('現在不能加時（每次決定限用一張、每局最多 3 張），加時卡沒有用掉');
         }
         break;
@@ -817,13 +817,14 @@
       useUp('hint');
       S.suggest = { key: S.selKey, tile: t };
       closePanels(); render();
+      hintFx();
       toast(`💡 建議打出：${tname(t)}`);
       return;
     }
     if (id === 'time') {
       if (!v.deadline || !v.options) { toast(S.mode === 'online' ? '輪到你做決定時才能用加時卡' : '休閒場聽牌後開始倒數，倒數中才能用加時卡'); return; }
       if (S.mode === 'online') { sendWS({ t: 'item', item: 'time' }); return; }
-      if (S.table.extendTime(0, 15000)) { useUp('time'); toast('⏰ 已延長 15 秒！'); renderShop(); }
+      if (S.table.extendTime(0, 15000)) { useUp('time'); closePanels(); timeFx(); toast('⏰ 已延長 15 秒！'); renderShop(); }
       else toast('現在不能加時（每次決定限用一張、每局最多 3 張），加時卡沒有用掉');
       return;
     }
@@ -873,6 +874,38 @@
     img.style.width = img.style.height = `${size}px`;
     document.body.appendChild(img);
     return img;
+  }
+  // 加時卡：倒數旁冒出「+15 秒」，倒數框閃一下綠光、外圈擴散
+  function timeFx() {
+    const cd = $('#countdown');
+    const r = cd && cd.getBoundingClientRect();
+    const x = r && r.width ? r.left + r.width / 2 : innerWidth / 2;
+    const y = r && r.width ? r.top + r.height / 2 : innerHeight * .4;
+    const ring = document.createElement('i');
+    ring.className = 'fx-time-ring';
+    ring.style.left = `${x}px`; ring.style.top = `${y}px`;
+    const tag = document.createElement('b');
+    tag.className = 'fx-time-tag';
+    tag.innerHTML = `${SVG.alarm}<span>+15 秒</span>`;
+    tag.style.left = `${x}px`; tag.style.top = `${y}px`;
+    document.body.append(ring, tag);
+    setTimeout(() => { ring.remove(); tag.remove(); }, 1700);
+    if (cd) { cd.classList.remove('cd-boost'); void cd.offsetWidth; cd.classList.add('cd-boost'); setTimeout(() => cd.classList.remove('cd-boost'), 1300); }
+  }
+  // 提示卡：建議的那張牌上方亮起燈泡，四周放光
+  function hintFx() {
+    const te = document.querySelector('#hand .tile.suggest');
+    if (!te) return;
+    const r = te.getBoundingClientRect();
+    const el = document.createElement('i');
+    el.className = 'fx-bulb';
+    el.style.left = `${r.left + r.width / 2}px`; el.style.top = `${r.top}px`;
+    el.style.setProperty('--s', `${Math.max(64, Math.min(120, r.width * 2))}px`);
+    el.innerHTML = '<svg viewBox="0 0 64 64"><g class="rays"><path d="M32 2v8M8 12l6 6M56 12l-6 6M2 34h8M62 34h-8"/></g>'
+      + '<path class="glass" d="M32 14a16 16 0 0 0-9 29c2 1.6 3 3.6 3 6h12c0-2.4 1-4.4 3-6a16 16 0 0 0-9-29z"/>'
+      + '<path class="base" d="M26 52h12M27 57h10"/><path class="shine" d="M25 26a8 8 0 0 1 6-5"/></svg>';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1900);
   }
   function playFx(id, from) {
     const v = S.view;
