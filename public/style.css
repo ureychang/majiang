@@ -1333,7 +1333,8 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 /* 被自摸／輸：垮下去 */
 .pcard.rx-slump .pcat-img { transform: translateY(6%) scale(1.02, .9); filter: grayscale(.3); transition: transform .4s; }
 /* 表情精靈圖（8 格橫排）：取代靜態貓圖，本身就有跳動，所以關掉外層的跳躍變形 */
-.pcard .pcat .pcat-spr {
+/* 選擇器多帶 i，權重才蓋得過後面 .pcard.rx-yum／rx-love .pcat-img 的跳動動畫，不然精靈圖會停在第 1 格 */
+.pcard .pcat i.pcat-spr {
   width: auto; max-width: 100%; aspect-ratio: 1; margin: 0 auto;
   background-repeat: no-repeat; background-size: 800% 100%; background-position: 0 0;
   animation: spr8 .9s steps(8, jump-none) infinite; animation-delay: var(--rxd, 0ms); transform: none; filter: none;
