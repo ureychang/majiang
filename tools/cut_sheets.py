@@ -44,6 +44,7 @@ def cut(name, src, n, order):
     return {'n': n, 'w': cw, 'h': ch}
 
 
-meta = {name: cut(name, *cfg) for name, cfg in SHEETS.items()}
+meta = json.load(open(f'{OUT}/fx.json'))  # 保留其他特效（驚嘆號、汗滴、愛心、泡泡）的資料
+meta.update({name: cut(name, *cfg) for name, cfg in SHEETS.items()})
 json.dump(meta, open(f'{OUT}/fx.json', 'w'), indent=0)
 print(meta)

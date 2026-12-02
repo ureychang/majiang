@@ -1053,20 +1053,26 @@
     yarn: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#ff8fbf" stroke="#a8204f" stroke-width="3"/><path d="M8 14c8 2 16 8 20 18M12 8c6 6 10 14 10 24M24 6c-2 8 2 16 10 20" fill="none" stroke="#a8204f" stroke-width="2"/><path d="M33 30c4 2 5 6 3 8" fill="none" stroke="#a8204f" stroke-width="2.5" stroke-linecap="round"/></svg>`,
   };
   const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
-  // 牌桌一次性特效的精靈圖（public/img/fx，由 tools/cut_sheets.py 切出）：[影格數, 寬, 高]
-  const SPR = { 'dice': [5, 216, 208], 'paw-slam': [4, 189, 208] };
+  // 特效精靈圖（public/img/fx；骰子、貓掌由 tools/cut_sheets.py 切出）：[影格數, 寬, 高]
+  const SPR = { 'dice': [5, 216, 208], 'paw-slam': [4, 189, 208], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'bubble': [4, 97, 88] };
+  const spr = (name, cls, delay) => {
+    const [n, w, h] = SPR[name];
+    return `<i class="fxi fxs ${cls}" style="--d:${delay || 0}s;--n:${n};--sx:${(n / (n - 1) * 100).toFixed(3)}%;aspect-ratio:${w}/${h};background-image:url(/img/fx/${name}.webp)"></i>`;
+  };
   const FX_HTML = {
     chi: '',
-    pong: '',
+    pong: spr('excl-yellow', 'fx-top', .15),
     kong: '',
-    shock: '',
-    slump: fxi('fx-gloom', SVG.gloom),
+    shock: spr('excl-red', 'fx-top') + spr('drops', 'fx-sweat', .3),
+    slump: fxi('fx-gloom', SVG.gloom) + spr('drops', 'fx-sweat', .2),
     sleep: fxi('fx-z z1', SVG.z) + fxi('fx-z z2', SVG.z, .8) + fxi('fx-z z3', SVG.z, 1.6),
     tenpai: '<b class="tenpai-bubble">聽</b><i class="fx-ring"></i>',
     hurry: fxi('fx-alarm', SVG.alarm),
     off: fxi('fx-cloud', SVG.cloud),
     flinch: fxi('fx-impact', SVG.impact),
     yum: fxi('fx-spark s1', SVG.star, .2),
+    love: spr('hearts', 'fx-rise'),
+    think: spr('bubble', 'fx-think'),
     // 毛線球：從左邊滾進來（拖著毛線）→ 彈一下 → 被貓拍飛 → 落下淡出
     play: '<svg class="fx-thread" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 50C28 22 52 60 84 40S140 12 200 34"/></svg>'
       + '<i class="fxi fx-yarn-roll"><img src="/img/shop/yarn.webp" alt=""></i>' + fxi('fx-swat', SVG.star),
