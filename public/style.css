@@ -695,9 +695,9 @@ body.wide .toy-mouse { left: 262px; top: 627px; width: 135px; }
 body.wide .opp .backs { display: none; }
 
 /* logo、模式標籤 */
-body.wide .g-logo { position: absolute; left: 26px; top: 8px; width: 340px; display: block; filter: none; }
+body.wide .g-logo { position: absolute; left: 32px; top: 2px; width: 300px; display: block; filter: none; }
 body.wide .mode-pill {
-  position: absolute; left: 50px; top: 108px; width: 264px; height: 52px; padding: 0 30px 4px 22px;
+  position: absolute; left: 50px; top: 148px; width: 264px; height: 52px; padding: 0 30px 4px 22px;
   background: url("/img/ui/pill.webp") 0 0 / 100% 100%; border: none; box-shadow: none; border-radius: 0;
   font-size: 23px; color: #4a2614; justify-content: center; gap: 10px; white-space: nowrap;
 }
@@ -1047,8 +1047,8 @@ body.wide.tall .stage {
   background: url("/img/m/table-tall.webp") center top / 100% 100% no-repeat;
 }
 body.wide.tall .wall, body.wide.tall .deco { display: none; }
-body.wide.tall .g-logo { left: 262px; top: 6px; width: 226px; }
-body.wide.tall .mode-pill { left: 16px; top: 26px; width: 190px; height: 62px; font-size: 30px; display: flex; flex-direction: row; }
+body.wide.tall .g-logo { left: 8px; top: 4px; width: 210px; }
+body.wide.tall .mode-pill { left: 18px; top: 108px; width: 160px; height: 56px; font-size: 28px; display: flex; flex-direction: row; }
 body.wide.tall #btnRankG { left: 548px; top: 12px; width: 94px; }
 body.wide.tall #btnBagG { left: 646px; top: 12px; width: 94px; }
 
