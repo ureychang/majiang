@@ -1086,13 +1086,18 @@ body.wide.tall .seat-bottom .pcat { display: none; }
 body.wide.tall .seat-bottom .pplate { left: 0; top: 0; transform: scale(.82); transform-origin: left top; }
 
 /* 副露、花牌 */
-body.wide.tall .opp { --sw: 24px; }
-body.wide.tall .opp-top { left: 586px; top: 150px; width: 160px; height: 100px; padding: 0; }
+/* 直式：其他三家的副露、花牌放大（原本 24px 在手機上太小） */
+body.wide.tall .opp { --sw: 33px; gap: 5px; }
+body.wide.tall .opp .melds { gap: 5px; }
+/* 一局結束攤開的整手牌張數多，維持小一點，免得把河擠到很小 */
+body.wide.tall .opp > .row:not(.flowers) { gap: 1px; }
+body.wide.tall .opp > .row:not(.flowers) .tile { --w: 24px; }
+body.wide.tall .opp-top { left: 492px; top: 100px; width: 254px; height: 150px; padding: 0; justify-content: flex-start; align-content: flex-end; }
 body.wide.tall .opp-left { left: 8px; top: 576px; width: 236px; height: 32px; padding: 0; }
 body.wide.tall .opp-right { left: 506px; top: 576px; width: 236px; height: 32px; padding: 0; }
 
 /* 河與中央框 */
-body.wide.tall .river { --rw: 42px; gap: 4px 3px; }
+body.wide.tall .river { --rw: 44px; gap: 4px 3px; }
 body.wide.tall .river-top { left: 236px; top: 318px; width: 278px; height: 184px; }
 body.wide.tall .river-left { left: 8px; top: 590px; width: 236px; height: 250px; justify-content: flex-end; align-content: flex-start; }
 body.wide.tall .river-right { left: 506px; top: 590px; width: 236px; height: 250px; justify-content: flex-start; align-content: flex-start; }
