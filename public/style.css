@@ -510,6 +510,13 @@ input, button { font: inherit; }
   box-shadow: 0 10px 30px rgba(74,38,20,.35);
 }
 .log-list { overflow-y: auto; font-size: .82rem; line-height: 1.55; flex: 1; user-select: text; color: var(--brown); }
+.log-list > div { padding: 3px 2px; border-bottom: 1px solid #f3e3cc; }
+.log-list > div:last-child { border-bottom: 0; }
+.log-list b { color: var(--brown-dark); font-weight: 800; }
+.log-list .lg-act { color: var(--muted); }
+.log-list .lg-call .lg-act, .log-list .lg-win .lg-act { color: var(--pink); font-weight: 700; }
+.log-list .lg-win { background: #fff0f3; border-radius: 6px; }
+.log-list i { display: block; text-align: center; color: var(--muted); font-style: normal; font-weight: 700; }
 .log-list .chat b { color: var(--pink); }
 .chat-form { display: flex; gap: 6px; }
 .chat-form input { flex: 1; min-width: 0; padding: 8px; font-size: .9rem; }
@@ -1391,6 +1398,8 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 .pcard .pcat .pcat-spr.spr-think { animation-duration: 2s; }
 /* 倒數最後 5 秒：緊張冒汗（圖裡有汗珠；程式畫的鬧鐘照樣疊上去提醒倒數） */
 .pcard .pcat .pcat-spr.spr-hurry { animation-duration: 1.2s; }
+/* 被貓掌拍到：嚇一跳只播一次（1.2 秒），播完停在最後一格 */
+.pcard .pcat .pcat-spr.spr-flinch { animation-duration: 1.2s; animation-iteration-count: 1; animation-fill-mode: forwards; }
 /* 流局：打瞌睡 */
 .pcard.rx-sleep .pcat-img { animation: rx-sleep 2.4s ease-in-out infinite; filter: brightness(.9); }
 @keyframes rx-sleep { 0%, 100% { transform: rotate(-6deg) scale(1, .97); } 50% { transform: rotate(-9deg) scale(1.02, .99); } }
