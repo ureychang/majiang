@@ -1719,8 +1719,8 @@ body.tall .dpanel { max-height: none; overflow: visible; margin: 0 auto; }
 /* 前景特效層：位置跟貓一樣，疊在名牌上面，不放貓圖 */
 .pcat.pcat-front { z-index: 3; pointer-events: none; filter: none; }
 .pcard.active .pcat.pcat-front { animation: none; }
-/* 直式首頁：設定按鈕跟排行榜一樣大（排行榜 60px 外加 3px 白邊） */
-body.tall .round-btn.btn-settings-img { width: 66px; height: 66px; margin: -3px -3px -3px 3px; }
+/* 直式首頁：排行榜和設定都用同一套圓鈕圖，大小一致 */
+body.tall .round-btn.btn-settings-img { width: 66px; height: 66px; margin: -3px 0; }
 
 /* ── 開局：擲骰定莊、換莊/連莊提示 ── */
 .seat.pick .pplate { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(247,197,72,.75), 0 0 26px rgba(247,197,72,.95); transform: scale(1.06); }
