@@ -356,6 +356,14 @@
   // 貓咪角色：/img/cats/c01.webp ～ c24.webp
   Table.AVATARS = Array.from({ length: 24 }, (_, i) => `c${String(i + 1).padStart(2, '0')}`);
   Table.validAvatar = (a) => Table.AVATARS.includes(a);
+  // 每隻貓的名字（依角色造型取的），電腦用這個當暱稱
+  Table.CAT_NAMES = {
+    c01: '發發', c02: '拿鐵', c03: '音符', c04: '喵王', c05: '水晶', c06: '阿廚',
+    c07: '書書', c08: '影丸', c09: '冒險', c10: '珍奶', c11: '恐恐', c12: '小雪',
+    c13: '節拍', c14: '摩卡', c15: '旺財', c16: '星星', c17: '王子', c18: '小廚',
+    c19: '葵葵', c20: '疾風', c21: '櫻子', c22: '手把', c23: '神探', c24: '小恐',
+  };
+  Table.catName = (a) => Table.CAT_NAMES[a] || '喵喵';
   /** 幫電腦挑 n 個不和 used 重複的角色 */
   Table.pickAvatars = (used, n) => {
     const pool = Table.AVATARS.filter((a) => !used.includes(a));

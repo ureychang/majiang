@@ -398,7 +398,7 @@
     const cats = MJTable.pickAvatars([S.avatar], 3);
     S.table = new MJTable({
       ...soloOpts(),
-      players: [{ name, avatar: S.avatar }, ...['阿福', '小美', '老王'].map((n, i) => ({ name: `${n}(電腦)`, avatar: cats[i], ai: true }))],
+      players: [{ name, avatar: S.avatar }, ...cats.map((a) => ({ name: `${MJTable.catName(a)}(電腦)`, avatar: a, ai: true }))],
     });
     S.table.startHand();
   }
@@ -764,7 +764,7 @@
     // 積分榜：rating 是名次積分總和，games 是打完的圈數，firsts 是拿第一的次數
     const rows = d.rows.map((r, i) => ({ ...r, rank: i + 1 }));
     const rated = mode === 'rating';
-    if (!rows.length) { $('#rankEmpty').textContent = rated ? '四位登入真人打完一圈才會上榜' : '還沒有人上榜，快來打一局！'; $('#rankEmpty').classList.remove('hidden'); return; }
+    if (!rows.length) { $('#rankEmpty').textContent = rated ? '好友場打完一圈就上榜' : '還沒有人上榜，快來打一局！'; $('#rankEmpty').classList.remove('hidden'); return; }
     $('#podium').innerHTML = rows.slice(0, 3).map((r, i) => {
       const [x, y, rad] = PODIUM[i];
       return `<div class="pod p${i + 1}" style="left:${x - rad}px;top:${y - rad}px;width:${rad * 2}px;height:${rad * 2}px" title="${esc(r.name)}">${rankCat(catFor(r.name))}</div>
@@ -827,7 +827,7 @@
       const by = (mode) => d.modes.find((m) => m.mode === mode);
       const rt = d.rating;
       const rline = `<div class="sp-row"><img class="sp-ico" src="/img/panel/icon-win.webp" alt=""><b class="sp-mode">名次積分</b>
-        ${rt ? `<span>${rt.games} 圈</span><span>一位 ${rt.firsts} 次</span><span class="sp-delta ${rt.rating < 0 ? 'neg' : 'pos'}">${signed(rt.rating)}</span>` : '<span>尚無紀錄（四位登入真人打完一整圈才算）</span>'}</div>`;
+        ${rt ? `<span>${rt.games} 圈</span><span>一位 ${rt.firsts} 次</span><span class="sp-delta ${rt.rating < 0 ? 'neg' : 'pos'}">${signed(rt.rating)}</span>` : '<span>尚無紀錄（好友場打完一整圈才算）</span>'}</div>`;
       $('#spList').innerHTML = line('好友對戰', by('online')) + rline + '<p class="sp-empty">休閒場是練習模式，不記戰績。</p>';
       return;
     }

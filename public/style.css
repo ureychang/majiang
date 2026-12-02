@@ -971,7 +971,7 @@ body.wide .hgroup::after { bottom: -17px; height: 5px; }
 .rr-pts { position: absolute; left: 712px; top: 18px; width: 172px; text-align: center; font-size: 32px; font-weight: 900; color: #fff; line-height: 44px; }
 .rr-pts.neg { color: #ffb4b4; }
 .rr-win { position: absolute; left: 1032px; top: 20px; width: 164px; text-align: center; font-size: 26px; font-weight: 800; color: #fff; line-height: 40px; white-space: nowrap; }
-.rank-empty { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font-size: 36px; font-weight: 900; color: #8d5531; }
+.rank-empty { position: absolute; left: 50%; top: 630px; transform: translateX(-50%); z-index: 2; white-space: nowrap; text-align: center; font-size: 36px; font-weight: 900; color: #8d5531; background: #fff6e4; border: 4px solid #e9b97c; border-radius: 999px; padding: 10px 36px; box-shadow: 0 6px 0 rgba(141, 85, 49, .18); }
 .rank-me {
   position: absolute; left: 628px; top: 940px; width: 280px; height: 58px; border: 4px solid #fff; border-radius: 999px; cursor: pointer;
   background: linear-gradient(180deg, #ff8fb3, #ec4c80); color: #fff; font-size: 28px; font-weight: 900; box-shadow: 0 5px 0 #b02a58;
@@ -1060,7 +1060,7 @@ body.tall .rr-name { flex: 1; min-width: 0; font-weight: 900; }
 body.tall .rr-pts { color: #2f9e5a; font-weight: 900; }
 body.tall .rr-pts.neg { color: #d9434f; }
 body.tall .rr-win { font-size: .75rem; color: #a1765a; }
-body.tall .rank-empty { font-size: 1rem; }
+body.tall .rank-empty { position: static; transform: none; display: table; margin: .8rem auto; font-size: 1rem; padding: .3em 1em; border-width: 2px; box-shadow: 0 3px 0 rgba(141, 85, 49, .18); }
 body.tall .rank-me { width: auto; height: auto; align-self: center; font-size: .95rem; padding: 8px 22px; border-width: 3px; }
 /* 戰績 */
 body.tall .stats-dp { display: grid; grid-template-columns: repeat(3, 1fr); }

@@ -508,7 +508,7 @@ const asyncTests = (async () => {
     br.destroy();
   }
 
-  // 名次積分：一圈開始時四位登入真人；被代打過或烙跑的人那圈不算，其他人照算
+  // 名次積分：有登入、整圈自己打完的人才算；被代打過或烙跑的人那圈不算，其他人照算
   {
     const S2 = require('../lib/stats');
     assert.deepStrictEqual(S2.placements([300, -100, 0, -200]).map((x) => x.points), [30, -10, 10, -30]);
@@ -541,10 +541,15 @@ const asyncTests = (async () => {
     assert.strictEqual(ratings[2].length, 3, '烙跑變電腦的人不算');
     assert(!ratings[2].some((x) => x.sub === 'rate_c'));
     rr.table.seats[seatOf(2)].ai = false;
-    // 一圈開始時不是四位登入真人：整圈都不算
+    // 一圈開始時沒登入的座位不算，其他有登入的人照算
     rr.matchSubs[seatOf(3)] = null;
     rr.matchEnd({ scores: [100, -50, -20, -30] });
-    assert.strictEqual(ratings.length, 3, '開始時沒有四位登入真人不算');
+    assert.strictEqual(ratings[3].length, 3, '開始時沒登入的人不算');
+    assert(!ratings[3].some((x) => x.sub === 'rate_d'));
+    // 電腦角色用貓咪名字
+    const TableN = require('../public/shared/table');
+    assert.strictEqual(TableN.AVATARS.filter((a) => TableN.CAT_NAMES[a]).length, 24, '24 隻貓都有名字');
+    assert.strictEqual(new Set(Object.values(TableN.CAT_NAMES)).size, 24, '名字不重複');
     const st2 = new S2.MemoryStats();
     assert(st2.recordRating(ratings[0]));
     assert.strictEqual(st2.topRating()[0].rating, 30);
