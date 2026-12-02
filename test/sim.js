@@ -535,6 +535,17 @@ const asyncTests = (async () => {
     assert.strictEqual(ratings[1].length, 3, '被代打過的人那圈不算');
     assert(!ratings[1].some((x) => x.sub === 'rate_b'));
     assert.strictEqual(ratings[1].find((x) => x.sub === 'rate_a').points, [30, -30, 10, -10][seatOf(0)], '名次照四家得分排');
+    // 局中斷線被代打、局結束前又連回來：這一局的戰績、金幣不算，這一圈也不算
+    rr.markAi(seatOf(0));
+    const recs = rr.accountRecords([0, 1, 2, 3].map((seat) => ({ seat, delta: 0, win: false, tsumo: false, dealin: false, tai: 0 })));
+    assert(!recs.some((x) => x.sub === 'rate_a'), '局中被代打過的人這一局不算');
+    assert.strictEqual(recs.length, 3);
+    rr.handEndChecks();
+    rr.nextHandAi();
+    assert.strictEqual(rr.accountRecords([{ seat: seatOf(1), delta: 0, win: false, tsumo: false, dealin: false, tai: 0 }]).length, 1, '下一局正常的人照算');
+    rr.matchEnd({ scores: [100, -50, -20, -30] });
+    assert(!ratings[ratings.length - 1].some((x) => x.sub === 'rate_a'), '局中被代打過又連回來，這一圈也不算');
+    ratings.pop();
     // 中途烙跑：座位變電腦，剩下的人照算
     rr.table.seats[seatOf(2)].ai = true;
     rr.matchEnd({ scores: [100, -50, -20, -30] });
