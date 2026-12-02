@@ -1439,6 +1439,9 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 .pcard .pcat .pcat-spr.spr-hurry { animation-duration: 1.2s; }
 /* 被貓掌拍到：嚇一跳只播一次（1.2 秒），播完停在最後一格 */
 .pcard .pcat .pcat-spr.spr-flinch { animation-duration: 1.2s; animation-iteration-count: 1; animation-fill-mode: forwards; }
+/* 打瞌睡（流局 sleep、斷線 off）：8 格慢慢循環；斷線的再加灰階調暗 */
+.pcard .pcat .pcat-spr.spr-sleep, .pcard .pcat .pcat-spr.spr-off { animation-duration: 2.4s; }
+.pcard.rx-off .pcat i.pcat-spr { filter: grayscale(1) brightness(.9); opacity: .75; }
 /* 流局：打瞌睡 */
 .pcard.rx-sleep .pcat-img { animation: rx-sleep 2.4s ease-in-out infinite; filter: brightness(.9); }
 @keyframes rx-sleep { 0%, 100% { transform: rotate(-6deg) scale(1, .97); } 50% { transform: rotate(-9deg) scale(1.02, .99); } }
