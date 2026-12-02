@@ -18,6 +18,8 @@
      * opts.aiLevel: 電腦難度 'easy' | 'normal' | 'hard'
      * opts.onHandEnd(records): 每局結束時呼叫，records 為真人玩家的成績（戰績／排行榜用）
      * opts.turnTimeout / claimTimeout: 真人逾時 (ms)，0 = 不限時
+     * opts.endTimeout: 一局結束後，兩位以上真人時最多等多久就自動開下一局 (ms)，0 = 一直等
+     *   （好友對戰用：有人掛網沒按「下一局」，全桌不會卡在結算）
      */
     constructor(opts) {
       this.seats = opts.players.map((p) => ({ name: p.name, avatar: p.avatar || null, ai: !!p.ai, human: !p.ai, connected: true, ready: false }));
@@ -27,6 +29,9 @@
       this.onHandEnd = opts.onHandEnd || null;
       this.turnTimeout = opts.turnTimeout || 0;
       this.claimTimeout = opts.claimTimeout || 0;
+      this.endTimeout = opts.endTimeout || 0;
+      this.endTimer = null;
+      this.endDeadline = null;
       // 開局動畫（擲骰定莊、換莊提示）的時間：這段時間內電腦先不動作 { first: 第一局, next: 之後每局 }
       this.introDelay = opts.introDelay || { first: 0, next: 0 };
       this.holdUntil = 0;
@@ -50,6 +55,9 @@
     startHand() {
       if (this.destroyed) return;
       clearTimeout(this.nextTimer);
+      clearTimeout(this.endTimer);
+      this.endTimer = null;
+      this.endDeadline = null;
       this.game = new MJ.Game({
         dealer: this.dealer, roundWind: this.roundWind, lian: this.lian,
         names: this.seats.map((s) => s.name),
@@ -106,6 +114,13 @@
         clearTimeout(this.humanTimer);
         this.humanTimer = null;
         this.deadline = null;
+        const humans = this.seats.filter((x) => !x.ai).length;
+        if (this.endTimeout && humans >= 2 && !this.endTimer) {
+          this.endDeadline = Date.now() + this.endTimeout;
+          this.endTimer = setTimeout(() => {
+            if (this.game === g && g.phase === 'end' && !this.destroyed) this.startHand();
+          }, this.endTimeout);
+        }
         return;
       }
       const need = [0, 1, 2, 3].filter((s) => g.optionsFor(s));
@@ -215,6 +230,7 @@
       v.scores = this.scores.slice();
       v.handNo = this.handNo;
       v.deadline = v.options ? this.deadline : null;
+      v.endDeadline = v.phase === 'end' ? this.endDeadline : null;
       v.now = Date.now();
       v.nextDealer = this.dealer;
       v.aiLevel = this.aiLevel;
@@ -227,6 +243,7 @@
       clearTimeout(this.aiTimer);
       clearTimeout(this.humanTimer);
       clearTimeout(this.nextTimer);
+      clearTimeout(this.endTimer);
     }
   }
 

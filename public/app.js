@@ -1117,10 +1117,11 @@
       return `<span class="cw cw-r${rel} ${on ? 'on' : ''}">${WINDS[v.players[seat].wind]}</span>`;
     }).join('');
     const ld = v.phase === 'play' && S.recent;
-    const lastLine = ld
-      ? `<div class="ci-last">${tileEl(ld.tile, 'ci-tile').outerHTML}<span><b>${esc(seatName(v, ld.seat))}</b><br>打出 ${tname(ld.tile)}</span></div>`
-      : `<div class="ci-left">剩 <b>${v.wallLeft}</b> 張</div>`;
-    $('#centerInfo').innerHTML = `<div class="ci-box ${ld ? 'has-last' : ''}"><div class="ci-round">${roundName}${ld ? `<small>剩 ${v.wallLeft} 張</small>` : ''}</div>${lastLine}</div>${badges}`;
+    // 剩幾張一直留在框裡；最新打出的牌掛在框的下緣，不蓋住框內資訊
+    const lastChip = ld
+      ? `<div class="ci-last">${tileEl(ld.tile, 'ci-tile').outerHTML}<span><b>${esc(seatName(v, ld.seat))}</b> 打出 ${tname(ld.tile)}</span></div>`
+      : '';
+    $('#centerInfo').innerHTML = `<div class="ci-box"><div class="ci-round">${roundName}</div><div class="ci-left">剩 <b>${v.wallLeft}</b> 張</div></div>${lastChip}${badges}`;
 
     renderHand(v);
     renderActions(v);
@@ -1793,6 +1794,18 @@
     box.innerHTML = html;
     box.classList.remove('hidden');
     $('#btnNext').onclick = () => ready();
+    // 好友對戰：結算畫面有時限（伺服器 endDeadline），按鈕上顯示幾秒後自動開下一局
+    clearInterval(S.endTick);
+    if (v.endDeadline) {
+      const tick = () => {
+        const btn = $('#btnNext');
+        if (!btn || !S.view || S.view.endDeadline !== v.endDeadline) { clearInterval(S.endTick); return; }
+        const left = Math.max(0, Math.ceil((v.endDeadline - (Date.now() + S.clockOffset)) / 1000));
+        btn.textContent = `${meReady ? '已準備，等待其他玩家…' : '下一局'}（${left} 秒後自動開始）`;
+      };
+      tick();
+      S.endTick = setInterval(tick, 1000);
+    }
     $('#btnPeek').onclick = () => { S.hideResult = true; render(); showPeekBar(); };
   }
 

@@ -1,7 +1,7 @@
 // Cloudflare Workers 版伺服器：每個房間是一個 Durable Object。
 // 靜態網頁（public/）由 Workers Static Assets 直接提供。
 import Room from '../lib/room.js';
-import { sanitizeBatch, normMode, cleanName, RECENT_KEEP } from '../lib/stats.js';
+import { sanitizeBatch, sanitizeSolo, RateLimiter, normMode, cleanName, RECENT_KEEP } from '../lib/stats.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
@@ -37,9 +37,11 @@ export default {
       if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
       let body;
       try { body = await request.json(); } catch (e) { return json({ ok: false }, 400); }
-      const batch = sanitizeBatch('solo', body && body.level, [body]);
+      const batch = sanitizeSolo(body);
       if (!batch) return json({ ok: false }, 400);
-      return statsStub(env).fetch('https://stats/record', { method: 'POST', body: JSON.stringify(batch) });
+      // 頻率限制在 StatsDO 裡做（只有一個實例，計數才準）
+      const ip = request.headers.get('CF-Connecting-IP') || '?';
+      return statsStub(env).fetch('https://stats/record', { method: 'POST', headers: { 'x-solo-ip': ip }, body: JSON.stringify(batch) });
     }
 
     if (url.pathname === '/ws') {
@@ -133,6 +135,12 @@ export class StatsDO {
       // 再檢查一次（資料可能來自前端）
       const batch = b && sanitizeBatch(b.mode, b.level, b.records);
       if (!batch) return json({ ok: false }, 400);
+      if (batch.mode === 'solo') {
+        const ip = request.headers.get('x-solo-ip');
+        if (!ip || batch.records.length !== 1 || !sanitizeSolo(batch.records[0] && { ...batch.records[0], level: batch.level })) return json({ ok: false }, 400);
+        if (!this.soloLimit) this.soloLimit = new RateLimiter();
+        if (!this.soloLimit.allow(ip)) return json({ ok: false, error: 'rate' }, 429);
+      }
       const ts = Date.now();
       for (const r of batch.records) {
         this.sql.exec(`INSERT INTO stats (name, mode, hands, wins, tsumo, dealin, points, best_tai, updated)

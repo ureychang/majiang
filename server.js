@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const Room = require('./lib/room');
-const { MemoryStats, sanitizeBatch } = require('./lib/stats');
+const { MemoryStats, sanitizeSolo, RateLimiter } = require('./lib/stats');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -18,6 +18,7 @@ const ROOM_IDLE_MS = 10 * 60 * 1000;
 
 const rooms = new Map(); // code -> Room
 const stats = new MemoryStats(); // Node 版戰績只存在記憶體
+const soloLimit = new RateLimiter();
 const sendJSON = (res, data, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
 
 function newCode() {
@@ -46,7 +47,10 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
       let body = null;
       try { body = JSON.parse(raw); } catch (e) { /* ignore */ }
-      const ok = !!sanitizeBatch('solo', body && body.level, [body]) && stats.record('solo', body.level, [body]);
+      const batch = sanitizeSolo(body);
+      if (!batch) { sendJSON(res, { ok: false }, 400); return; }
+      if (!soloLimit.allow(req.socket.remoteAddress)) { sendJSON(res, { ok: false, error: 'rate' }, 429); return; }
+      const ok = stats.record(batch.mode, batch.level, batch.records);
       sendJSON(res, { ok }, ok ? 200 : 400);
     });
     return;
