@@ -1,0 +1,38 @@
+"""把 素材/expressions/cXX-<表情>.webp（4×2 共 8 格）轉成遊戲用的橫向精靈圖。
+
+輸出：public/img/cats/<表情>/cXX.webp（8 格橫排，每格同樣大小、貓在格子裡的位置不變）
+用法：python3 tools/build_expressions.py
+"""
+import glob, os, re
+from PIL import Image
+
+SRC = '素材/expressions'
+OUT = 'public/img/cats'
+COLS, ROWS = 4, 2
+FRAME = 240  # 每格輸出成 240×240 正方形（貓等比縮放、置中靠下）
+
+done = {}
+for path in sorted(glob.glob(os.path.join(SRC, 'c??-*.webp'))):
+    m = re.match(r'(c\d\d)-(\w+)\.webp$', os.path.basename(path))
+    if not m:
+        continue
+    cat, expr = m.groups()
+    im = Image.open(path).convert('RGBA')
+    cw, ch = im.width / COLS, im.height / ROWS
+    cells = [im.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
+             for r in range(ROWS) for c in range(COLS)]
+    # 所有格子的不透明範圍取聯集，裁切時共用同一個框，貓才不會亂跳
+    boxes = [c.getchannel('A').point(lambda v: 255 if v > 16 else 0).getbbox() for c in cells]
+    x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes)
+    x1 = max(b[2] for b in boxes); y1 = max(b[3] for b in boxes)
+    k = FRAME / max(x1 - x0, y1 - y0)
+    fw, fh = round((x1 - x0) * k), round((y1 - y0) * k)
+    strip = Image.new('RGBA', (FRAME * len(cells), FRAME), (0, 0, 0, 0))
+    for i, c in enumerate(cells):
+        strip.paste(c.crop((x0, y0, x1, y1)).resize((fw, fh), Image.LANCZOS), (i * FRAME + (FRAME - fw) // 2, FRAME - fh))
+    os.makedirs(os.path.join(OUT, expr), exist_ok=True)
+    strip.save(os.path.join(OUT, expr, cat + '.webp'), quality=88, method=6)
+    done.setdefault(expr, []).append((cat, fw, fh))
+
+for expr, items in done.items():
+    print(expr, ' '.join(f'{c}:{w}x{h}' for c, w, h in items))

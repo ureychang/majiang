@@ -55,6 +55,14 @@
   const AVATARS = MJTable.AVATARS;
   const catSrc = (a) => `/img/cats/${AVATARS.includes(a) ? a : 'c01'}.webp`;
   const catImg = (a, cls) => `<img class="${cls || 'avatar'}" src="${catSrc(a)}" alt="">`;
+  // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
+  const EXPR = { happy: ['c01', 'c03', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21'] };
+  const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'happy', love: 'happy' };
+  const seatCat = (a, kind) => {
+    const ex = EXPR_OF[kind];
+    if (ex && EXPR[ex].includes(a)) return `<i class="pcat-img pcat-spr spr-${kind}" style="background-image:url(/img/cats/${ex}/${a}.webp)"></i>`;
+    return catImg(a, 'pcat-img');
+  };
   function openPanel(id) { document.querySelectorAll('.modal.panel').forEach((m) => m.classList.add('hidden')); $(id).classList.remove('hidden'); }
   function closePanels() { document.querySelectorAll('.modal.panel').forEach((m) => m.classList.add('hidden')); }
   function esc(s) {
@@ -1173,8 +1181,8 @@
       // 電腦思考中：頭上冒對話泡泡
       else if (info.ai && v.pendingKind === 'turn' && v.turn === seat) kind = 'think';
     }
-    if (!kind) return { cls: '', style: '', fx: '', front: '', back: '' };
-    return { cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '', front: FX_FRONT[kind] || '', back: FX_BACK[kind] || '', orbit: ORBIT[kind] || '' };
+    if (!kind) return { kind: '', cls: '', style: '', fx: '', front: '', back: '' };
+    return { kind, cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '', front: FX_FRONT[kind] || '', back: FX_BACK[kind] || '', orbit: ORBIT[kind] || '' };
   }
   function isTenpai(v) {
     const h = v.players[v.mySeat].hand || [];
@@ -1189,7 +1197,7 @@
     const score = v.scores[seat];
     const rx = reactionOf(v, seat, info);
     document.querySelector(`.seat[data-rel="${rel}"]`).innerHTML = `<div class="pcard ${active ? 'active' : ''} ${rx.cls}" style="${rx.style}">
-      <div class="pcat">${rx.back ? `<span class="pfx pfx-back">${rx.back}</span>` : ''}${catImg(info.avatar, 'pcat-img')}${rx.orbit ? `<span class="porbit">${rx.orbit}</span>` : ''}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
+      <div class="pcat">${rx.back ? `<span class="pfx pfx-back">${rx.back}</span>` : ''}${seatCat(info.avatar, rx.kind)}${rx.orbit ? `<span class="porbit">${rx.orbit}</span>` : ''}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
       ${rx.front ? `<div class="pcat pcat-front"><span class="pfx">${rx.front}</span></div>` : ''}
       <div class="pplate">
         <div class="pname">${esc(info.name || '')}${rel === 0 ? '<span class="you">你</span>' : ''}</div>

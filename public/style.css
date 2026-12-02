@@ -1322,6 +1322,13 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 @keyframes rx-shock { 0%, 100% { transform: none; } 10% { transform: translateX(-8%) rotate(-6deg); } 25% { transform: translateX(7%) rotate(5deg); } 40% { transform: translateX(-5%); } 55% { transform: translateX(4%); } 70% { transform: translateX(-2%); } }
 /* 被自摸／輸：垮下去 */
 .pcard.rx-slump .pcat-img { transform: translateY(6%) scale(1.02, .9); filter: grayscale(.3); transition: transform .4s; }
+/* 表情精靈圖（8 格橫排）：取代靜態貓圖，本身就有跳動，所以關掉外層的跳躍變形 */
+.pcard .pcat .pcat-spr {
+  width: auto; max-width: 100%; aspect-ratio: 1; margin: 0 auto;
+  background-repeat: no-repeat; background-size: 800% 100%; background-position: 0 0;
+  animation: spr8 .9s steps(8, jump-none) infinite; animation-delay: var(--rxd, 0ms); transform: none; filter: none;
+}
+@keyframes spr8 { to { background-position-x: 100%; } }
 /* 流局：打瞌睡 */
 .pcard.rx-sleep .pcat-img { animation: rx-sleep 2.4s ease-in-out infinite; filter: brightness(.9); }
 @keyframes rx-sleep { 0%, 100% { transform: rotate(-6deg) scale(1, .97); } 50% { transform: rotate(-9deg) scale(1.02, .99); } }
