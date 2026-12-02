@@ -1737,7 +1737,6 @@
     $('#chatInput').value = '';
   });
 
-  /*TESTHOOK*/window.__mjT = { S, react, render };/*END*/
   // 重新整理後自動回到原本的房間
   const savedRoom = ss.get('mj_room');
   if (savedRoom) openRoom(savedRoom);
