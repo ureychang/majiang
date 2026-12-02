@@ -1069,8 +1069,18 @@ body.tall .sp-card.c5 { grid-column: span 2; }
    ================================================================ */
 body.wide.tall .stage {
   width: 750px; height: 1500px;
-  background: url("/img/m/table-tall.webp") center top / 100% 100% no-repeat;
+  background: none !important;
 }
+/* 牌桌背景照原圖比例（941×1672）鋪在整個畫面，和畫布一樣高、置中：手機比 750 寬時兩側看到的是清楚的牆和地板，不是模糊的補邊。
+   再寬就用原圖最左／最右一欄的顏色往外延伸 */
+body.wide.tall #game {
+  background:
+    url("/img/m/table-tall.webp") center / auto calc(1500px * var(--k, 1)) no-repeat,
+    url("/img/m/table-tall-edge-l.webp") left center / 50% calc(1500px * var(--k, 1)) no-repeat,
+    url("/img/m/table-tall-edge-r.webp") right center / 50% calc(1500px * var(--k, 1)) no-repeat,
+    linear-gradient(#9c8a68, #d87c4f);
+}
+body.wide.tall #game::before { display: none; }
 body.wide.tall .wall, body.wide.tall .deco { display: none; }
 body.wide.tall .g-logo { left: 8px; top: 4px; width: 210px; }
 body.wide.tall .mode-pill { left: 18px; top: 108px; width: 160px; height: 56px; font-size: 28px; display: flex; flex-direction: row; }
