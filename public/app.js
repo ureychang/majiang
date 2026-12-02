@@ -1080,7 +1080,7 @@
   };
   // 疊在貓咪後面的光（金光、光柱）
   const FX_BACK = { chi: spr('burst-gold', 'fx-glow'), pong: spr('burst-gold', 'fx-glow'), kong: spr('beam-purple', 'fx-beam'), win: spr('beam-pink', 'fx-beam') };
-  // 疊在名牌前面的（毛線球、腳邊旋風）
+  // 疊在名牌前面的（毛線球）
   const FX_FRONT = { play: FX_HTML.play };
   // 環繞粒子：沿著貓咪身體的橢圓軌道轉，轉到後半圈 z-index 變負、鑽到貓咪後面
   (function orbitKeyframes() {
