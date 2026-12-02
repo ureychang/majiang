@@ -68,6 +68,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16384 }); // 視訊握手的 SDP 約 3～6 KB
 
 wss.on('connection', (ws, req) => {
+  ws.on('error', () => { /* 壞掉的封包：關掉這條連線就好，不要讓整個伺服器當掉 */ });
   const code = (new URL(req.url, 'http://x').searchParams.get('room') || '').toUpperCase();
   const room = rooms.get(code);
   if (!room) {

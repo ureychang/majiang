@@ -745,7 +745,12 @@ body.wide .pscore .coin { display: none; }
 body.wide .pplate .wind { display: none; }
 body.wide .pplate .wimg { display: block; position: absolute; right: -6px; top: 16px; width: 66px; height: 66px; border-radius: 50%; object-fit: cover; }
 body.wide .pplate .dealer { top: -14px; left: -4px; font-size: 18px; padding: 2px 10px; border-width: 3px; }
-body.wide .pplate .off { position: absolute; left: 30px; bottom: -26px; font-size: 16px; white-space: nowrap; }
+/* 離線標籤放在名牌上緣（原本在下方會壓到吃碰的牌和花牌） */
+body.wide .pplate .off {
+  position: absolute; left: 50%; top: -20px; transform: translateX(-50%); z-index: 4;
+  font-size: 15px; white-space: nowrap; color: #fff; background: #d9434f; border: 2px solid #fff;
+  border-radius: 999px; padding: 1px 10px; box-shadow: 0 2px 4px rgba(0,0,0,.25);
+}
 body.wide .seat-top { left: 498px; top: 0; width: 500px; height: 175px; }
 body.wide .seat-top .pcat { left: 0; top: -4px; width: 236px; }
 body.wide .seat-top .pplate { left: 212px; top: 62px; }
@@ -895,7 +900,7 @@ body.wide .hgroup::after { bottom: -17px; height: 5px; }
 .tile .ting-b {
   font-style: normal; position: absolute; top: calc(var(--w) * -.2); right: calc(var(--w) * -.12); z-index: 3;
   width: calc(var(--w) * .42); height: calc(var(--w) * .42); border-radius: 50%; display: grid; place-items: center;
-  background: #ec4c80; color: #fff; font-size: calc(var(--w) * .26); font-family: sans-serif; font-weight: 900;
+  background: #ec4c80; color: #fff; font-size: calc(var(--w) * .26); font-family: "Zen Maru Gothic", "Yuanti TC", "PingFang TC", "Noto Sans TC", sans-serif; font-weight: 900;
   border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25);
 }
 .ting-mark { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; background: #ec4c80; color: #fff; font-size: .85em; }
@@ -964,7 +969,9 @@ body.wide .hgroup::after { bottom: -17px; height: 5px; }
   text-shadow: 0 2px 0 #9e1f1f;
 }
 .sp-card { position: absolute; top: 312px; width: 167px; height: 45px; display: grid; place-items: center; }
-.sp-card b { font-size: 30px; color: #fff; font-weight: 900; white-space: nowrap; }
+.sp-card { display: flex; justify-content: center; align-items: baseline; gap: 8px; }
+.sp-card::before { content: attr(data-label); font-size: 17px; font-weight: 700; color: #ffe2bf; white-space: nowrap; } /* 數字前加小標題，看得出是哪一項 */
+.sp-card b { font-size: 28px; color: #fff; font-weight: 900; white-space: nowrap; }
 .sp-card b.neg { color: #ffb4b4; }
 .sp-card.c1 { left: 375px; } .sp-card.c2 { left: 595px; } .sp-card.c3 { left: 815px; } .sp-card.c4 { left: 1035px; } .sp-card.c5 { left: 1255px; }
 .sp-tab { width: 214px; height: 86px; border-radius: 18px 0 0 18px; }
@@ -1261,7 +1268,7 @@ body.wide:not(.tall) .shop-dp { transform: translate(-50%, -50%) scale(var(--sk,
 @keyframes sug { 50% { transform: translateY(-8px); } }
 .tile .sug-b {
   position: absolute; left: 50%; top: calc(var(--w) * -.5); transform: translateX(-50%); font-style: normal; white-space: nowrap;
-  background: #4fb03a; color: #fff; font-family: sans-serif; font-weight: 900; font-size: calc(var(--w) * .26);
+  background: #4fb03a; color: #fff; font-family: "Zen Maru Gothic", "Yuanti TC", "PingFang TC", "Noto Sans TC", sans-serif; font-weight: 900; font-size: calc(var(--w) * .26);
   padding: 1px 6px; border-radius: 99px; border: 2px solid #fff; z-index: 4;
 }
 /* 互動特效 */
@@ -1328,7 +1335,7 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 @keyframes pfx-bob { 50% { transform: translateY(-8px); } }
 .tenpai-bubble {
   display: grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; font-size: .8em;
-  background: #ec4c80; color: #fff; border: 3px solid #fff; font-family: sans-serif; font-weight: 900;
+  background: #ec4c80; color: #fff; border: 3px solid #fff; font-family: "Zen Maru Gothic", "Yuanti TC", "PingFang TC", "Noto Sans TC", sans-serif; font-weight: 900;
 }
 .pcard.rx .pcat-img { animation-delay: var(--rxd, 0ms); }
 .pcard.rx .pcat::before {

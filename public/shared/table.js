@@ -197,10 +197,12 @@
     }
 
     /** 斷線/離開時改由電腦代打；回來時交還 */
-    setAI(s, on, name) {
+    /** 切換電腦代打；left=true 表示真人已離開房間，之後就當成電腦（不記戰績、不顯示離線） */
+    setAI(s, on, name, left) {
       const seat = this.seats[s];
       seat.ai = on;
       seat.connected = !on;
+      if (left) { seat.human = false; seat.connected = true; }
       if (name) seat.name = name;
       if (this.game && this.game.phase === 'end' && this.allReady()) {
         clearTimeout(this.nextTimer);
@@ -216,6 +218,14 @@
       const g = this.game;
       if (!g || g.phase !== 'play' || !this.deadline || !this.humanTimer) return false;
       if (this.seats[s].ai || !g.optionsFor(s)) return false;
+      // 道具庫存在玩家瀏覽器裡，伺服器無法核對：至少限制每次決定只能加一次、每局每人最多 3 次
+      const key = `${this.handNo}:${g.seq}`;
+      this.timeUses = this.timeUses || {};
+      const u = this.timeUses[s] || { hand: -1, count: 0, last: '' };
+      if (u.hand !== this.handNo) { u.hand = this.handNo; u.count = 0; u.last = ''; }
+      if (u.last === key || u.count >= 3) return false;
+      u.last = key; u.count++;
+      this.timeUses[s] = u;
       clearTimeout(this.humanTimer);
       this.deadline += ms;
       this.humanTimer = setTimeout(() => this.onTimeout(g), Math.max(0, this.deadline - Date.now()));

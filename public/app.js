@@ -56,7 +56,7 @@
   const catSrc = (a) => `/img/cats/${AVATARS.includes(a) ? a : 'c01'}.webp`;
   const catImg = (a, cls) => `<img class="${cls || 'avatar'}" src="${catSrc(a)}" alt="">`;
   // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
-  const EXPR = { happy: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], angry: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], sad: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], slam: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18'] };
+  const EXPR = { happy: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], angry: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], sad: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], slam: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'] };
   // 放槍（shock）、自己打出的牌被吃碰槓（mad）時播生氣動畫；一局結束沒胡的人（slump）播難過動畫；聽牌（tenpai）播開心動畫
   const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'happy', love: 'happy', tenpai: 'happy', shock: 'angry', mad: 'angry', slump: 'sad', slam: 'slam' };
   const seatCat = (a, kind) => {
@@ -100,11 +100,17 @@
       for (const c of river.children) { top = Math.min(top, c.offsetTop); bottom = Math.max(bottom, c.offsetTop + c.offsetHeight); }
       return bottom - top;
     };
-    let w = parseFloat(getComputedStyle(river).getPropertyValue('--rw')) || 0;
-    while (w > 16 && span() > river.clientHeight + 1) {
-      w -= 1;
-      river.style.setProperty('--rw', `${w}px`);
+    const max = parseFloat(getComputedStyle(river).getPropertyValue('--rw')) || 0;
+    const fits = () => span() <= river.clientHeight + 1;
+    if (max <= 16 || fits()) return;
+    // 二分搜尋放得下的最大牌寬（每次量高度都會重排，一次縮 1px 太慢）
+    let lo = 16, hi = max - 1;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      river.style.setProperty('--rw', `${mid}px`);
+      if (fits()) lo = mid; else hi = mid - 1;
     }
+    river.style.setProperty('--rw', `${lo}px`);
   }
 
   function tileEl(t, cls) {
@@ -501,7 +507,7 @@
       case 'itemResult':
         if (msg.item === 'time') {
           if (msg.ok) { useUp('time'); toast('⏰ 已延長 15 秒！'); renderShop(); }
-          else toast('現在沒有在倒數，加時卡沒有用掉');
+          else toast('現在不能加時（每次決定限用一張、每局最多 3 張），加時卡沒有用掉');
         }
         break;
       case 'chat':
@@ -642,7 +648,7 @@
       sum.best_tai = Math.max(sum.best_tai, m.best_tai);
     }
     $('#spHands').textContent = `${sum.hands} 局`;
-    $('#spWins').textContent = `胡 ${sum.wins}`;
+    $('#spWins').textContent = `${sum.wins} 次`;
     $('#spRate').textContent = `${pct(sum.wins, sum.hands)}%`;
     $('#spPoints').textContent = signed(sum.points);
     $('#spPoints').classList.toggle('neg', sum.points < 0);
@@ -1623,6 +1629,7 @@
   function actBtn(cls, label, tiles, onClick, claim) {
     const b = document.createElement('button');
     b.className = 'act ' + cls;
+    b.setAttribute('aria-label', label); // 寬版只顯示按鈕圖，文字藏起來了，讀屏軟體靠這個
     const img = ['chi', 'pong', 'kong', 'hu', 'pass'].includes(cls) ? `<img class="act-img" src="/img/ui/act-${cls}.webp" alt="">` : '';
     b.innerHTML = img + `<span class="pawi">🐾</span><span class="act-label">${label}</span>`;
     if (tiles && tiles.length) {
@@ -1770,11 +1777,13 @@
       html += '<div class="tai-list">';
       r.items.forEach(([n, t]) => { html += `<span>${esc(n)} <b>${t}</b></span>`; });
       if (!r.items.length) html += '<span>無台（屁胡）</span>';
-      html += `<span>共 <b>${r.tai}</b> 台</span></div>`;
+      html += `<span>牌型共 <b>${r.tai}</b> 台</span></div>`;
       html += '<p class="sub">';
+      // 付款台數＝牌型台數＋莊家／連莊加台，寫清楚加法，免得和上面的「牌型共 N 台」對不起來
       html += r.payments.map((p) => {
-        const ex = p.extra.map((e) => `${e[0]}+${e[1]}`).join('、');
-        return `${esc(seatName(v, p.seat))} 付 ${p.amount}（${p.tai} 台${ex ? '，含' + ex : ''}）`;
+        const parts = [`牌型 ${r.tai}`, ...p.extra.map((e) => `${e[0]} ${e[1]}`)];
+        const sum = p.extra.length ? `${parts.join(' + ')} = ${p.tai} 台` : `${p.tai} 台`;
+        return `${esc(seatName(v, p.seat))} 付 ${p.amount}（${sum}；底 ${MJ.BASE_POINTS} + ${p.tai}×${MJ.TAI_POINTS}）`;
       }).join('<br>');
       html += '</p>';
     }

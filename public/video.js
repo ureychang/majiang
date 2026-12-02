@@ -16,6 +16,7 @@
     stream: new MediaStream(),
     selfEl: null,
     busy: { video: false, audio: false }, // 各自鎖住，連按鏡頭再按麥克風也不會被吃掉
+    fails: new Map(), // seat -> { n, until }：連線失敗後等一段時間再重連（2、4、8…秒，最多 60 秒）
   };
   const has = () => typeof RTCPeerConnection === 'function' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const sig = (to, d) => R.send({ t: 'rtc', to, d });
@@ -64,7 +65,16 @@
     };
     pc.onconnectionstatechange = () => {
       // 連線斷掉：丟掉重建（下一次 sync 會重新連）
-      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') { dropPeer(seat); }
+      if (pc.connectionState === 'connected') R.fails.delete(seat);
+      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+        if (pc.connectionState === 'failed') {
+          const f = R.fails.get(seat) || { n: 0, until: 0 };
+          f.n++;
+          f.until = Date.now() + Math.min(60000, 2000 * 2 ** (f.n - 1));
+          R.fails.set(seat, f);
+        }
+        dropPeer(seat);
+      }
     };
     R.peers.set(seat, p);
     for (const kind of ['video', 'audio']) if (R.local[kind]) addSender(p, kind);
@@ -130,7 +140,8 @@
       if (s === R.mySeat) continue;
       const info = (v.seats && v.seats[s]) || {};
       const live = info.human && info.connected;
-      if (live && !R.peers.has(s)) createPeer(s);
+      const f = R.fails.get(s);
+      if (live && !R.peers.has(s) && !(f && Date.now() < f.until)) createPeer(s);
       if (!live && R.peers.has(s)) dropPeer(s);
     }
   }
@@ -212,7 +223,7 @@
     for (const s of [...R.peers.keys()]) dropPeer(s);
     for (const kind of ['video', 'audio']) if (R.local[kind]) { R.local[kind].stop(); R.stream.removeTrack(R.local[kind]); R.local[kind] = null; }
     if (R.selfEl) { R.selfEl.remove(); R.selfEl = null; }
-    R.active = false; R.mySeat = null;
+    R.active = false; R.mySeat = null; R.fails.clear();
     document.querySelectorAll('.pcat.has-cam').forEach((e) => e.classList.remove('has-cam'));
     showBar(false);
   }
