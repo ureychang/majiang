@@ -1389,6 +1389,8 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 .pcard .pcat .pcat-spr.spr-slam { animation-duration: .9s; animation-iteration-count: 1; animation-fill-mode: forwards; }
 /* 思考（電腦想牌）：8 格是「疑惑→想→靈光一閃」，慢慢循環 */
 .pcard .pcat .pcat-spr.spr-think { animation-duration: 2s; }
+/* 倒數最後 5 秒：緊張冒汗（圖裡有汗珠；程式畫的鬧鐘照樣疊上去提醒倒數） */
+.pcard .pcat .pcat-spr.spr-hurry { animation-duration: 1.2s; }
 /* 流局：打瞌睡 */
 .pcard.rx-sleep .pcat-img { animation: rx-sleep 2.4s ease-in-out infinite; filter: brightness(.9); }
 @keyframes rx-sleep { 0%, 100% { transform: rotate(-6deg) scale(1, .97); } 50% { transform: rotate(-9deg) scale(1.02, .99); } }
