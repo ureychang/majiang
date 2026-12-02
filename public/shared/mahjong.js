@@ -280,6 +280,7 @@
 
     if (pungs.length === 0 && !honors && ctx.flowers.length === 0 && !ctx.selfDraw && twoSided) add('平胡', 2);
     if (open.length === 5 && !ctx.selfDraw) add('全求人', 2);
+    else if (open.length === 5) add('半求人', 1); // 5 組都吃碰明槓來的，單吊自摸（另計自摸）
     if (waits.length === 1) add('獨聽', 1);
 
     for (const f of ctx.flowers) {

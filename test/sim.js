@@ -128,6 +128,14 @@ const names = (g) => g.result.items.map(([n, t]) => n + t).join(' ');
   g.drawTile(1, false); 
   assert.strictEqual(g.result.special, '七搶一'); assert.strictEqual(g.result.winner, 3); assert.strictEqual(g.result.from, 1); }
 }
+// 半求人：5 組都吃碰來的、單吊自摸
+{
+  const melds = [{ type: 'pong', tiles: [0, 0, 0] }, { type: 'pong', tiles: [9, 9, 9] }, { type: 'chi', tiles: [18, 19, 20] }, { type: 'pong', tiles: [27, 27, 27] }, { type: 'kong', tiles: [31, 31, 31, 31] }];
+  const base = { hand: [5, 5], melds, flowers: [], winTile: 5, seatWind: 1, roundWind: 0, lastTile: false, kongDraw: false, robKong: false };
+  const n = (sd) => MJ.scoreHand({ ...base, selfDraw: sd }).items.map(([x]) => x);
+  assert(n(true).includes('半求人') && n(true).includes('自摸') && !n(true).includes('全求人'), '單吊自摸應算半求人');
+  assert(n(false).includes('全求人') && !n(false).includes('半求人'), '單吊放槍應算全求人');
+}
 const ms = Date.now() - t0;
 console.log(`對局 ${N}：胡 ${wins}（自摸 ${tsumo}）、流局 ${draws}、最大台數 ${maxTai}`);
 console.log(`平均每局 ${(ms / N).toFixed(1)} ms，每個動作 ${(ms / totalActs).toFixed(2)} ms`);
