@@ -155,6 +155,16 @@
     document.body.classList.toggle('tall', tall);
     const k = tall ? Math.min(innerWidth / TALL_W, innerHeight / TALL_H) : Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
     document.documentElement.style.setProperty('--k', k);
+    // 首頁：比設計稿寬的螢幕改成填滿寬度（不留左右模糊），多出來的高度主要從下方裁掉，保留上方 logo 與設定鈕
+    let lk = k, ly = 0;
+    if (!tall && innerWidth / innerHeight > STAGE_W / STAGE_H) {
+      lk = innerWidth / STAGE_W;
+      const crop = STAGE_H - innerHeight / lk; // 被裁掉的設計稿高度
+      const top = Math.min(crop * 0.35, 24);
+      ly = (crop / 2 - top) * lk;
+    }
+    document.documentElement.style.setProperty('--lk', lk);
+    document.documentElement.style.setProperty('--ly', ly + 'px');
     document.documentElement.style.setProperty('--pk', Math.min(innerWidth * 0.97 / 1536, innerHeight * 0.97 / 1024));
     document.documentElement.style.setProperty('--sk', Math.min(innerWidth * 0.97 / 1672, innerHeight * 0.97 / 941));
     const mode = tall ? 'tall' : 'wide';
@@ -1023,24 +1033,36 @@
     yarn: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#ff8fbf" stroke="#a8204f" stroke-width="3"/><path d="M8 14c8 2 16 8 20 18M12 8c6 6 10 14 10 24M24 6c-2 8 2 16 10 20" fill="none" stroke="#a8204f" stroke-width="2"/><path d="M33 30c4 2 5 6 3 8" fill="none" stroke="#a8204f" stroke-width="2.5" stroke-linecap="round"/></svg>`,
   };
   const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
+  // 特效精靈圖（public/img/fx，由 tools/cut_fx.py 從素材切出）：[影格數, 寬, 高]
+  const SPR = { 'swirl-gold': [4, 127, 84], 'swirl-blue': [4, 130, 84], 'swirl-purple': [4, 130, 105], 'swirl-pink': [4, 158, 96], 'burst-gold': [4, 112, 96], 'beam-purple': [4, 112, 96], 'beam-pink': [4, 111, 93], 'sakura': [4, 136, 94], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'question': [4, 106, 90] };
+  const spr = (name, cls, delay) => {
+    const [n, w, h] = SPR[name];
+    return `<i class="fxi fxs ${cls}" style="--d:${delay || 0}s;--n:${n};--sx:${(n / (n - 1) * 100).toFixed(3)}%;aspect-ratio:${w}/${h};background-image:url(/img/fx/${name}.webp)"></i>`;
+  };
   const FX_HTML = {
-    chi: '<i class="fx-rays"></i>' + fxi('fx-spark s1', SVG.star) + fxi('fx-spark s2', SVG.star, .2) + fxi('fx-spark s3', SVG.star, .4),
-    win: fxi('fx-crown', SVG.crown) + fxi('fx-spark s1', SVG.star, .1) + fxi('fx-spark s3', SVG.star, .5),
-    shock: fxi('fx-bang', SVG.bang) + fxi('fx-drop d1', SVG.drop) + fxi('fx-drop d2', SVG.drop, .5),
-    slump: fxi('fx-gloom', SVG.gloom) + fxi('fx-drop d1', SVG.drop, .2),
+    chi: '',
+    pong: spr('excl-yellow', 'fx-top', .15),
+    kong: '',
+    win: fxi('fx-crown', SVG.crown) + spr('sakura', 'fx-corner', .5),
+    shock: spr('excl-red', 'fx-top') + spr('drops', 'fx-sweat', .3),
+    slump: fxi('fx-gloom', SVG.gloom) + spr('drops', 'fx-sweat', .2),
     sleep: fxi('fx-z z1', SVG.z) + fxi('fx-z z2', SVG.z, .8) + fxi('fx-z z3', SVG.z, 1.6),
     tenpai: '<b class="tenpai-bubble">聽</b><i class="fx-ring"></i>',
     hurry: fxi('fx-alarm', SVG.alarm),
     off: fxi('fx-cloud', SVG.cloud),
-    flinch: fxi('fx-impact', SVG.impact),
-    yum: fxi('fx-spark s1', SVG.star) + fxi('fx-spark s2', SVG.star, .25) + fxi('fx-spark s3', SVG.star, .5),
-    love: fxi('fx-heart h1', SVG.heart) + fxi('fx-heart h2', SVG.heart, .3) + fxi('fx-heart h3', SVG.heart, .6),
+    flinch: fxi('fx-impact', SVG.impact) + spr('anger', 'fx-corner', .25) + spr('puff', 'fx-puff'),
+    yum: spr('sakura', 'fx-corner') + fxi('fx-spark s1', SVG.star, .2),
+    love: spr('hearts', 'fx-rise'),
     // 毛線球：從左邊滾進來（拖著毛線）→ 彈一下 → 被貓拍飛 → 落下淡出
     play: '<svg class="fx-thread" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 50C28 22 52 60 84 40S140 12 200 34"/></svg>'
       + '<i class="fxi fx-yarn-roll"><img src="/img/shop/yarn.webp" alt=""></i>' + fxi('fx-swat', SVG.star),
   };
-  FX_HTML.pong = FX_HTML.chi; FX_HTML.kong = FX_HTML.chi;
-  const FRONT_FX = ['play']; // 這些特效要疊在名牌前面
+  // 疊在貓咪後面的光（金光、光柱）
+  const FX_BACK = { chi: spr('burst-gold', 'fx-glow'), pong: spr('burst-gold', 'fx-glow'), kong: spr('beam-purple', 'fx-beam'), win: spr('beam-pink', 'fx-beam') };
+  // 疊在名牌前面的（毛線球、腳邊旋風）
+  const FX_FRONT = { play: FX_HTML.play };
+  FX_HTML.chi += spr('swirl-gold', 'fx-swirl'); FX_HTML.pong += spr('swirl-blue', 'fx-swirl'); FX_HTML.kong += spr('swirl-purple', 'fx-swirl tall'); FX_HTML.win += spr('swirl-pink', 'fx-swirl', .2);
+  delete FX_HTML.play;
   function react(seat, kind, ms) {
     const start = performance.now();
     S.react[seat] = { kind, start, until: start + ms };
@@ -1065,9 +1087,8 @@
       else if (seat === v.mySeat && v.options && v.deadline && (v.deadline - (Date.now() + S.clockOffset)) < 5500) kind = 'hurry';
       else if (seat === v.mySeat && S.hints && isTenpai(v)) kind = 'tenpai';
     }
-    if (!kind) return { cls: '', style: '', fx: '', front: '' };
-    const front = FRONT_FX.includes(kind);
-    return { cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: front ? '' : (FX_HTML[kind] || ''), front: front ? FX_HTML[kind] : '' };
+    if (!kind) return { cls: '', style: '', fx: '', front: '', back: '' };
+    return { cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '', front: FX_FRONT[kind] || '', back: FX_BACK[kind] || '' };
   }
   function isTenpai(v) {
     const h = v.players[v.mySeat].hand || [];
@@ -1082,7 +1103,7 @@
     const score = v.scores[seat];
     const rx = reactionOf(v, seat, info);
     document.querySelector(`.seat[data-rel="${rel}"]`).innerHTML = `<div class="pcard ${active ? 'active' : ''} ${rx.cls}" style="${rx.style}">
-      <div class="pcat">${catImg(info.avatar, 'pcat-img')}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
+      <div class="pcat">${rx.back ? `<span class="pfx pfx-back">${rx.back}</span>` : ''}${catImg(info.avatar, 'pcat-img')}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
       ${rx.front ? `<div class="pcat pcat-front"><span class="pfx">${rx.front}</span></div>` : ''}
       <div class="pplate">
         <div class="pname">${esc(info.name || '')}${rel === 0 ? '<span class="you">你</span>' : ''}</div>

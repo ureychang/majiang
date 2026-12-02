@@ -660,11 +660,17 @@ body.wide:not(.tall) #lobby::before, body.wide #game::before {
   background: inherit;
 }
 body.wide #game { background: url("/img/table-bg.webp") center / cover; }
+/* 牌桌：背景直接鋪滿整個畫面（不再用模糊補左右），牌桌元件仍在中央的設計畫布上 */
+body.wide:not(.tall) #game::before { display: none; }
+body.wide:not(.tall) .stage { background: none !important; }
 .stage-box, body.wide .stage {
   position: absolute; left: 50%; top: 50%; width: 1672px; height: 941px; z-index: 1;
   transform: translate(-50%, -50%) scale(var(--k, 1)); transform-origin: center center;
 }
-body.wide:not(.tall) .lobby-stage { display: block; background: url("/img/lobby-bg.jpg") 0 0 / 100% 100%; }
+body.wide:not(.tall) .lobby-stage {
+  display: block; background: url("/img/lobby-bg.jpg") 0 0 / 100% 100%;
+  transform: translate(-50%, calc(-50% + var(--ly, 0px))) scale(var(--lk, var(--k, 1)));
+}
 .hot { position: absolute; border: none; background: transparent; cursor: pointer; padding: 0; border-radius: 40px; transition: transform .15s, filter .15s; }
 .hot:hover { filter: brightness(1.06); background: rgba(255,255,255,.06); }
 .ls-solo { left: 296px; top: 300px; width: 526px; height: 424px; }
@@ -1413,6 +1419,33 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 .fx-heart { width: 20%; aspect-ratio: 40 / 38; bottom: 52%; animation: heart-rise 1.5s ease-out both; opacity: 0; }
 .fx-heart.h1 { left: 14%; } .fx-heart.h2 { left: 44%; width: 22%; } .fx-heart.h3 { left: 72%; width: 15%; }
 @keyframes heart-rise { 0% { transform: translateY(40%) scale(.3); opacity: 0; } 25% { opacity: 1; transform: translateY(0) scale(1.1); } 100% { transform: translateY(-140%) scale(.9) rotate(10deg); opacity: 0; } }
+/* ---- 特效精靈圖（逐格動畫）：background 橫向排 n 格，用 steps 一格格換 ---- */
+.pcat { isolation: isolate; }
+.pcat .pfx.pfx-back { z-index: -1; }
+.pfx .fxs {
+  background-repeat: no-repeat; background-size: calc(var(--n) * 100%) 100%; background-position: 0 0;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.18));
+}
+@keyframes spr { to { background-position-x: var(--sx); } }
+/* 吃碰：腳邊旋風 + 背後金光；槓、胡：背後光柱 */
+.fx-swirl.tall { width: 76%; bottom: -6%; }
+.fx-swirl { left: -8%; right: -8%; margin: auto; bottom: -8%; width: 92%; animation: spr .55s steps(var(--n)) infinite alternate, pop-in .35s cubic-bezier(.3,1.7,.5,1) both; }
+.fx-glow { left: -30%; top: -24%; width: 160%; opacity: .9; animation: spr .6s steps(var(--n)) infinite alternate, glow-in 1.5s ease-out both; }
+.fx-beam { left: -12%; bottom: 0; width: 124%; animation: spr .6s steps(var(--n)) infinite alternate, beam-in 1.6s ease-out both; }
+@keyframes glow-in { 0% { transform: scale(.3); opacity: 0; } 20% { opacity: .95; } 75% { opacity: .9; } 100% { transform: scale(1.1); opacity: 0; } }
+@keyframes beam-in { 0% { transform: scaleY(.2); transform-origin: 50% 100%; opacity: 0; } 25% { transform: none; opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+/* 頭上：驚嘆號 */
+.fx-top { left: 0; right: 0; margin: auto; top: -30%; width: 46%; animation: spr .5s steps(var(--n)) infinite alternate, pop-in .35s cubic-bezier(.3,1.8,.5,1) both; }
+/* 右上角：櫻花、生氣符號 */
+.fx-corner { right: -10%; top: -10%; width: 44%; animation: spr .6s steps(var(--n)) infinite alternate, pop-in .4s cubic-bezier(.3,1.8,.5,1) both; }
+/* 汗滴 */
+.fx-sweat { left: -8%; top: 4%; width: 32%; animation: spr .7s steps(var(--n)) infinite alternate, pop-in .3s ease-out both; }
+/* 碰撞的煙 */
+.fx-puff { left: -16%; bottom: 6%; width: 50%; animation: spr .5s steps(var(--n)) both, puff-out .9s ease-out both; }
+@keyframes puff-out { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateX(-20%); } }
+/* 愛心往上冒 */
+.fx-rise { left: 0; right: 0; margin: auto; top: -20%; width: 70%; animation: spr .5s steps(var(--n)) both, heart-rise2 1.5s ease-out both; }
+@keyframes heart-rise2 { 0% { transform: translateY(40%) scale(.4); opacity: 0; } 20% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { transform: translateY(-40%); opacity: 0; } }
 /* 毛線球：用背包商城的毛線球圖，滾進來、被拍飛 */
 .fx-yarn-roll { left: 4%; bottom: -5%; width: 26%; aspect-ratio: 1; animation: yarn-roll 2.1s linear both; animation-delay: var(--rxd, 0ms); }
 .fx-yarn-roll img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
