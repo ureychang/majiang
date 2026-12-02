@@ -71,7 +71,7 @@
 | 打瞌睡 sleepy | 流局；真人斷線時（再轉灰調暗） |
 | 玩毛線 play | 被丟毛線球 |
 
-**其他特效**以程式自繪的向量圖（SVG）與粒子動畫（Canvas）為主；另有精靈圖逐格動畫（`public/img/fx/`）：開局骰子與出牌貓掌從 `素材/dice-sheet.webp`、`素材/paw-slam-sheet.webp` 用 `tools/cut_sheets.py` 切出（重切後要同步改 `app.js` 的 `SPR` 格數，前端不讀 `fx.json`）；驚嘆號、汗滴、愛心、對話泡泡是早期從特效素材表切好的圖。
+**其他特效**以程式自繪的向量圖（SVG）與粒子動畫（Canvas）為主；另有精靈圖逐格動畫（`public/img/fx/`）：開局骰子與出牌貓掌（只給沒有拍牌動畫的貓備用；目前 24 隻都有拍牌動畫，所以實際上不會出現）從 `素材/dice-sheet.webp`、`素材/paw-slam-sheet.webp` 用 `tools/cut_sheets.py` 切出（重切後要同步改 `app.js` 的 `SPR` 格數，前端不讀 `fx.json`）；驚嘆號、汗滴、愛心、對話泡泡是早期從特效素材表切好的圖。
 
 吃、碰、槓、胡、愛心、好吃這幾種反應會「環繞」角色：星星與愛心沿著貓咪身體的橢圓軌道繞圈，轉到後半圈時 `z-index` 變負、鑽到貓咪身後。
 
@@ -88,8 +88,8 @@
 | 斷線／電腦代打 | 變灰、斷線雲朵 |
 | 收到道具 | 貓掌：衝擊星；小魚乾／罐頭：星星閃光；愛心：愛心往上冒、繞身；毛線球：滾到名牌上被貓拍飛 |
 | 慶祝煙火 | 煙火升空炸開（粒子） |
-| 開局 | 牌桌中央擲出骰子。第一局隨機定莊：顯示點數，從自己開始逆時針數，數到的人亮起「莊」並跳出「XX 坐莊！」；之後每局換莊時顯示「換莊！」，連莊顯示「連莊 ×N」。動畫期間電腦先不出牌（`Table` 的 `introDelay`） |
-| 出牌 | 出牌那隻貓旁邊，貓掌把牌拍下去 |
+| 開局 | 牌桌中央擲出骰子。第一局隨機定莊：顯示點數，從座位 0（休閒場是自己、好友對戰是房主，各裝置算出來才一致）開始逆時針數，數到的人亮起「莊」並跳出「XX 坐莊！」；之後每局換莊時顯示「換莊！」，連莊顯示「連莊 ×N」。動畫期間電腦先不出牌（`Table` 的 `introDelay`） |
+| 出牌 | 出牌那隻貓播拍牌動畫，自己把牌拍下去 |
 | 電腦思考 | 輪到電腦出牌時，頭上冒出對話泡泡，點點一個個出現 |
 
 ### 音效與特效強度（設定）
@@ -132,7 +132,7 @@
 
 - **平胡**：沒有刻子、沒有字牌和花牌、不是自摸，而且要聽兩面（單吊、嵌張、邊張不算）。
 - **不重複計**：小三元、大三元不另計三元牌；小四喜、大四喜不另計圈風門風。其他台型可以疊加（例如字一色會再加碰碰胡、暗刻）。
-- **全求人／半求人**：5 組都是吃碰明槓來的，單吊放槍胡算全求人 2 台；單吊自摸算半求人 1 台（另計自摸 1 台）。
+- **全求人／半求人**：5 組都是吃碰明槓來的，單吊放槍胡算全求人 2 台；單吊自摸算半求人 1 台（另計自摸 1 台）。兩者都是單吊，所以另外再加獨聽 1 台。
 - **胡 0 台**（屁胡）也可以胡，只收底分。
 - **戰績的台數**：含莊家、連莊台，和結算畫面實收的台數一致。
 
@@ -142,11 +142,12 @@
 |---|---|
 | 底分、台分 | `public/shared/mahjong.js` 的 `BASE_POINTS`、`TAI_POINTS` |
 | 電腦難度強弱 | `public/shared/mahjong.js` 的 `AI_LEVELS`（改完跑 `npm run eval:ai` 確認強弱順序） |
-| 名次積分、逃跑冷卻 | `lib/stats.js` 的 `PLACE_POINTS`；`lib/account.js` 的 `STRIKE_*`、`BAN_*`；`lib/room.js` 的 `OFFLINE_STRIKE_MS`、`CHAT_*` |
+| 名次積分、逃跑冷卻 | `lib/stats.js` 的 `PLACE_POINTS`；`lib/account.js` 的 `STRIKE_*`、`BAN_*`；`lib/room.js` 的 `OFFLINE_STRIKE_MS` |
+| 聊天洗版 | `lib/room.js` 的 `CHAT_REPEAT_MS`、`CHAT_RATE`／`CHAT_RATE_MS`、`CHAT_STRIKES`／`CHAT_STRIKE_MS`、`CHAT_MUTE_MS`、`CHAT_RUN` |
 | 好友對戰限時 | `lib/room.js` 的 `TURN_TIMEOUT`、`CLAIM_TIMEOUT`、`END_TIMEOUT`；打牌後固定等待 `claimHold` |
 | 流局張數 | `public/shared/mahjong.js` 的 `WALL_KEEP` |
 | 道具價格、起始金幣與道具、每局金幣 | `public/shared/shop.js`（前後端共用，伺服器以這份為準） |
-| 開局動畫等待 | `lib/room.js` 的 `introDelay` |
+| 開局動畫等待 | 好友對戰：`lib/room.js` 的 `introDelay`；休閒場：`public/app.js` 的 `soloOpts` 裡的 `introDelay`（兩處要一起改） |
 | 休閒場聽牌後限時 | `public/app.js` 的 `soloOpts`（`turnTimeout`、`claimTimeout`、`tenpaiOnly`） |
 
 ## 畫面與素材
@@ -169,10 +170,10 @@
 
 | 資料夾 | 內容 |
 |---|---|
-| `public/img/` | 首頁背景、首頁卡片、牌桌背景 |
-| `public/img/ui/` | 牌桌元件：logo、按鈕、名牌、中央框、牌面、牌牆、風位 |
+| `public/img/` | 首頁背景、首頁卡片、牌桌背景、logo（`logo.webp`） |
+| `public/img/ui/` | 牌桌元件：按鈕、名牌、中央框、牌面、牌牆、風位 |
 | `public/img/panel/` | 排行榜、戰績面板 |
-| `public/img/cats/` | 24 隻貓咪角色（`c01`～`c24`），用 `tools/cut_cats.py` 從原始貼紙表（透明背景）切出；子資料夾是十一種表情的 8 格精靈圖；每隻貓的名字在 `public/shared/table.js` 的 `CAT_NAMES` |
+| `public/img/cats/` | 24 隻貓咪角色（`c01`～`c24`），用 `tools/cut_cats.py` 從原始貼紙表（透明背景，原圖在作者電腦的 `~/Downloads/麻將/`，不在 repo 裡）切出；子資料夾是十一種表情的 8 格精靈圖；每隻貓的名字在 `public/shared/table.js` 的 `CAT_NAMES` |
 | `public/img/shop/` | 背包商城面板、道具圖示、金幣、購買按鈕 |
 | `public/img/m/` | 直向手機專用：首頁背景、牌桌背景、排行榜與商城元件 |
 | `public/img/fx/` | 特效精靈圖（每張橫排 3～5 格）。`fx.json` 是切圖工具的紀錄，前端實際用 `app.js` 的 `SPR` |
@@ -193,17 +194,17 @@ npm start
 npm run dev
 ```
 
-測試規則引擎（讓三種難度的電腦自動對打）：
+自動測試（規則引擎讓三種難度的電腦自動對打，另外測帳號、錢包、房間、聊天洗版、逃跑紀錄、畫面同步、名次積分；最後跑電腦難度強弱檢查）：
 
 ```bash
 npm test
 ```
 
-測試的亂數用固定種子，每次執行會印出種子；失敗時用 `SEED=<種子> npm test` 重現同一組牌局。
+測試每次隨機產生亂數種子並印出；失敗時用 `SEED=<種子> npm test` 重現同一組牌局。
 
 ### 電腦難度
 
-電腦出牌時每張候選牌先算分數：向聽數（每差一向聽 −200）、有效進張（每張 +2，普通以上才算）、孤張字牌與么九優先打，再扣掉**危險度**。危險度＝每位對手的威脅程度（副露越多、牌局越後面越高）×這張牌對他的危險度（中張比么九危險、看得到越多張越安全、他打過的牌比較安全、做清一色那一門特別危險）。自己離聽牌越遠，防守比重越高；已經聽牌就幾乎只管進攻。
+電腦出牌時每張候選牌先算分數：向聽數（每差一向聽 −200）、有效進張（每張 +2，只有困難才算）、孤張字牌與么九優先打，再扣掉**危險度**。危險度＝每位對手的威脅程度（副露越多、牌局越後面越高）×這張牌對他的危險度（中張比么九危險、字牌看得到越多張越安全、數牌四張都看得到才安全、他打過的牌比較安全、做清一色那一門特別危險）。自己離聽牌越遠，防守比重越高；已經聽牌就幾乎只管進攻。
 
 最後依分數做機率抽樣（softmax）：`AI_LEVELS` 的 `temp` 越高越常選到分數較低的牌，比「固定機率亂打」平滑，也比較好調整。
 
@@ -249,11 +250,11 @@ npm run deploy
 | GET | `/ws?room=CODE` | 房間 WebSocket |
 | GET | `/api/leaderboard?mode=all\|online\|rating` | 排行榜前 50 名（`rating` 是名次積分榜：`{ name, rating, games, firsts }`，其他依累積分數） |
 | GET | `/api/player` | 自己的戰績與最近 20 局（要 `Authorization: Bearer <token>`） |
-| POST | `/api/register` | `{ username, password }` 註冊 → `{ token, username, wallet, recovery }`（每個 IP 兩次至少隔 5 秒、每小時最多 10 個） |
-| POST | `/api/login` | `{ username, password }` → `{ token, username, wallet }`（每個 IP 兩次至少隔 0.5 秒、每小時最多 60 次；同一帳號連錯 5 次鎖 15 分鐘） |
-| POST | `/api/reset` | `{ username, recovery, password }` 用救援碼重設密碼 → `{ token, username, wallet, recovery }`（新的救援碼） |
+| POST | `/api/register` | `{ username, password }` 註冊 → `{ ok, token, username, wallet, admin, recovery }`（每個 IP 兩次至少隔 5 秒、每小時最多 10 個；先限流再檢查名稱是否重複。管理員帳號名稱不能用註冊建立，Node 版只允許本機連線） |
+| POST | `/api/login` | `{ username, password }` → `{ ok, token, username, wallet, admin }`（每個 IP 兩次至少隔 0.5 秒、每小時最多 60 次，和重設、改密碼、救援碼、刪除帳號共用這個限制；同一帳號連錯 5 次鎖 15 分鐘） |
+| POST | `/api/reset` | `{ username, recovery, password }` 用救援碼重設密碼 → `{ ok, token, username, wallet, admin, recovery }`（新的救援碼） |
 | POST | `/api/logout` | 讓登入憑證失效 |
-| GET | `/api/wallet` | 錢包 `{ coins, items }`（以下都要 `Authorization: Bearer <token>`） |
+| GET | `/api/wallet` | `{ ok, username, wallet: { coins, items }, admin }`（以下都要 `Authorization: Bearer <token>`） |
 | POST | `/api/buy` | `{ id, qty }` 購買道具 |
 | POST | `/api/use` | `{ id }` 用掉一個道具（提示卡；牌局中的特效、加時卡走 WebSocket，由房間扣） |
 | POST | `/api/password` | `{ old, password }` 修改密碼 → `{ token, … }`（其他裝置登出，這台換新憑證；目前密碼錯回 403） |
@@ -282,7 +283,7 @@ public/style.css         樣式（寬螢幕、直向、面板）
 public/video.js          好友對戰的視訊／語音（WebRTC）
 public/sfx.js            音效（Web Audio 合成）
 public/img/              圖片（角色表情精靈圖在 img/cats/<表情>/）
-test/sim.js              自動對局測試
+test/sim.js              自動測試（規則引擎對局、帳號、錢包、房間、防濫用、名次積分）
 tools/                   圖片處理腳本（Python：numpy、Pillow、scipy）；ai-eval.js 電腦難度驗證
 素材/                    原始圖檔（不部署；*-v1/ 等工作資料夾不進 git）
 ```

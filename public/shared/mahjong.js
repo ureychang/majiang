@@ -814,7 +814,8 @@
     const last = game.lastDiscard;
     if (last && last.tile === t && last.seat !== o) d *= 0.6; // 剛有人打過、他沒胡
     // 副露都是同一門（做清一色／混一色）：那一門特別危險，別門比較安全
-    const suits = p.melds.map((m) => m.tiles[0]).filter((x) => x >= 0).map((x) => (x >= 27 ? 3 : Math.floor(x / 9)));
+    // 暗槓是蓋著的，別人看不到是什麼牌：不拿來推測（和 unseenFor 一樣）
+    const suits = p.melds.filter((m) => m.type !== 'ankong').map((m) => m.tiles[0]).filter((x) => x >= 0).map((x) => (x >= 27 ? 3 : Math.floor(x / 9)));
     if (suits.length >= 2) {
       const num = suits.filter((x) => x < 3);
       if (num.length && num.every((x) => x === num[0])) {

@@ -249,8 +249,9 @@ export class StatsDO {
     }
     if (url.pathname === '/rating' && request.method === 'POST') {
       const b = await request.json().catch(() => null);
-      const list = b && sanitizeRating(b.list);
-      if (!list || !list.every((r) => this.accounts.store.getUser(r.sub))) return json({ ok: false }, 400);
+      const all = b && sanitizeRating(b.list);
+      if (!all) return json({ ok: false }, 400);
+      const list = all.filter((r) => this.accounts.store.getUser(r.sub)); // 牌局中刪掉的帳號略過，其他人照記
       const ts = Date.now();
       for (const r of list) {
         this.sql.exec(`INSERT INTO acct_rating (sub, name, rating, games, firsts, updated) VALUES (?, ?, ?, 1, ?, ?)

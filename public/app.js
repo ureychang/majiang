@@ -71,9 +71,9 @@
   const catSrc = (a) => `/img/cats/${AVATARS.includes(a) ? a : 'c01'}.webp`;
   const catImg = (a, cls) => `<img class="${cls || 'avatar'}" src="${catSrc(a)}" alt="">`;
   // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
-  // 九種表情 24 隻貓都畫好了；之後若新增只畫了部分貓的表情，在這裡改成列出有圖的貓
+  // 十一種表情 24 隻貓都畫好了（yum、love 在下面補上）；之後若新增只畫了部分貓的表情，在這裡改成列出有圖的貓
   const EXPR = Object.fromEntries(['happy', 'angry', 'sad', 'slam', 'think', 'nervous', 'scared', 'sleepy', 'play'].map((k) => [k, AVATARS]));
-  // EXPR_ALT：有自己圖的貓用自己的表情，其他貓沿用 EXPR_OF（陸續補圖時用；好吃 yum 已經 24 隻都有）
+  // EXPR_ALT：有自己圖的貓用自己的表情，其他貓沿用 EXPR_OF 的備援（yum、love 目前 24 隻都有，備援只留給以後新增、還沒畫齊的表情）
   EXPR.yum = AVATARS;
   EXPR.love = AVATARS;
   const EXPR_ALT = { yum: 'yum', love: 'love' };
@@ -1524,7 +1524,7 @@
       });
     }
     S.prevMelds = meldKey; S.prevMeldHand = v.handNo;
-    // 開局擲骰子、出牌時貓掌拍牌（疊在牌桌上的一次性特效，不受重繪影響）
+    // 開局擲骰子、出牌時播拍牌動畫（沒有拍牌動畫的貓才用貓掌；疊在牌桌上的一次性特效，不受重繪影響）
     // 胡牌：贏家那一側的桌面跳出「胡」字卡（每局一次）
     if (v.phase === 'end' && v.result && v.result.type !== 'draw') {
       const wk = `${v.handNo}-${v.scores.join()}`;
@@ -1836,7 +1836,7 @@
     img.style.cssText = `left:${x}px;top:${y}px`;
     Anim.spawn(img, fxLayer(), kind === 'hu' ? 2000 : 1400);
   }
-  // 出牌：出牌那隻貓旁邊，貓掌把牌拍下去
+  // 出牌：有拍牌動畫的貓自己拍（目前 24 隻都有）；沒有的貓才在旁邊用貓掌把牌拍下去
   function pawSlam(seat) {
     if (!S.view || document.hidden || S.fx === 'off') return;
     // 有出牌動畫的貓：自己把牌拍下去（8 格從頭像開始、拍完回到頭像）

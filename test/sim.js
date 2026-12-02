@@ -1,6 +1,6 @@
 // 讓四個電腦自動打很多局，檢查引擎不會壞掉、牌數守恆
-// 亂數固定種子：失敗時印出種子，用 SEED=<種子> npm test 可以重現同一組牌局
-const SEED = Number(process.env.SEED) >>> 0 || (Math.random() * 2 ** 32) >>> 0;
+// 每次隨機產生種子並印出；失敗時用 SEED=<種子> npm test 可以重現同一組牌局
+const SEED = process.env.SEED != null && process.env.SEED !== '' ? Number(process.env.SEED) >>> 0 : (Math.random() * 2 ** 32) >>> 0;
 {
   let a = SEED;
   Math.random = function mulberry32() {
@@ -234,7 +234,7 @@ const asyncTests = (async () => {
   const now = Date.now();
   let clock = now;
   const store = new MemoryAccountStore();
-  const acc = new Accounts(store, { now: () => clock });
+  const acc = new Accounts(store, { now: () => clock, adminRegister: () => true });
   let ipN = 0; // 每次呼叫換一個 IP，避開每個 IP 的限流（限流另外測）
   const call = (path, body, token, method = body ? 'POST' : 'GET', ip) => handleAccountApi(acc, { method, path, auth: token ? `Bearer ${token}` : '', body: body ? JSON.stringify(body) : '', ip: ip || `10.0.0.${++ipN}` });
   assert.strictEqual((await call('/api/wallet')).status, 401, '沒登入不能看錢包');
@@ -321,7 +321,9 @@ const asyncTests = (async () => {
   // 管理員（ureychang）：可以看帳號列表、刪除別人；管理員帳號不能被刪（自己也不行）
   {
     const removed = [];
-    const acc3 = new Accounts(new MemoryAccountStore(), { onDelete: (sub) => removed.push(sub) });
+    const acc3 = new Accounts(new MemoryAccountStore(), { onDelete: (sub) => removed.push(sub), adminRegister: (ip) => ip !== 'outside' });
+    // 預設不能用註冊的方式拿到管理員帳號名稱
+    assert.strictEqual((await handleAccountApi(acc3, { method: 'POST', path: '/api/register', auth: '', body: JSON.stringify({ username: 'ureychang', password: 'adminpw1' }), ip: 'outside' })).status, 409, '外部連線不能註冊管理員帳號');
     const c3 = (path, body, token, method = body ? 'POST' : 'GET') => handleAccountApi(acc3, { method, path, auth: token ? `Bearer ${token}` : '', body: body ? JSON.stringify(body) : '', ip: `10.2.0.${++ipN}` });
     const adm = await c3('/api/register', { username: 'UreyChang', password: 'adminpw1' });
     assert.strictEqual(adm.body.admin, true, '管理員帳號（不分大小寫）');
@@ -378,8 +380,17 @@ const asyncTests = (async () => {
   await new Promise((res) => setTimeout(res, 20));
   assert(b.sent.some((m) => m.t === 'fx' && m.item === 'paw'), '扣完道具才廣播');
   assert.strictEqual(acc.wallet('player2').items.paw, Shop.START.items.paw - 1);
+  room.members.forEach((x) => { x.lastFx = 0; }); // 跳過特效的 700ms 間隔，才測得到煙火本身被擋
+  const sentBefore = b.sent.length;
   room.onMessage(a, JSON.stringify({ t: 'fx', item: 'firework' }));
+  await new Promise((res) => setTimeout(res, 20));
   assert.strictEqual(acc.wallet('player2').items.firework, Shop.START.items.firework, '煙火不能手動施放');
+  assert(!b.sent.slice(sentBefore).some((m) => m.t === 'fx' && m.item === 'firework'), '煙火不會被手動廣播');
+  // 對照組：同樣跳過間隔，一般特效道具照常可用（確定上面不是因為間隔被擋）
+  room.members.forEach((x) => { x.lastFx = 0; });
+  room.onMessage(a, JSON.stringify({ t: 'fx', item: 'fish' }));
+  await new Promise((res) => setTimeout(res, 20));
+  assert.strictEqual(acc.wallet('player2').items.fish, Shop.START.items.fish - 1, '跳過間隔後一般道具可用');
   // 一局結束：只記、只發給本人在打的登入玩家（訪客不記）；成績用帳號名稱
   const c0 = acc.wallet('player2').coins;
   const sa = room.members[0].seat, sb = room.members[1].seat;

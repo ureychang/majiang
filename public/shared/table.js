@@ -248,7 +248,6 @@
       else this.onUpdate();
     }
 
-    /** 斷線/離開時改由電腦代打；回來時交還 */
     /** 切換電腦代打；left=true 表示真人已離開房間，之後就當成電腦（不記戰績、不顯示離線） */
     setAI(s, on, name, left) {
       const seat = this.seats[s];
@@ -265,7 +264,6 @@
       this.changed();
     }
 
-    /** 加時卡：目前輪到這位真人做決定時，延長倒數 ms 毫秒 */
     /** 現在能不能用加時卡（每次決定限用一張、每局每人最多 3 張） */
     canExtendTime(s) {
       const g = this.game;
@@ -276,6 +274,7 @@
       return u.last !== `${this.handNo}:${g.seq}` && u.count < 3;
     }
 
+    /** 加時卡：目前輪到這位真人做決定時，延長倒數 ms 毫秒 */
     extendTime(s, ms) {
       if (!this.canExtendTime(s)) return false;
       const g = this.game;

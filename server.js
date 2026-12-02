@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const Room = require('./lib/room');
-const { MemoryStats, RateLimiter } = require('./lib/stats');
+const { MemoryStats, RateLimiter, normMode } = require('./lib/stats');
 const { Accounts, MemoryAccountStore, handleAccountApi, ACCOUNT_PATHS, bearer } = require('./lib/account');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -20,7 +20,9 @@ const ROOM_IDLE_MS = 10 * 60 * 1000;
 const rooms = new Map(); // code -> Room
 const stats = new MemoryStats(); // Node 版戰績只存在記憶體
 // 帳號與錢包（Node 版存在記憶體，重開就清空）
-const accounts = new Accounts(new MemoryAccountStore(), { onDelete: (sub) => stats.remove(sub) });
+// 管理員帳號只能從本機連線註冊（Node 版重開就清空，不能讓外人搶先註冊拿到管理員）
+const isLoopback = (ip) => ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+const accounts = new Accounts(new MemoryAccountStore(), { onDelete: (sub) => stats.remove(sub), adminRegister: isLoopback });
 const roomAccount = {
   resolve: async (token) => { const sub = await accounts.session(token); return sub ? { sub, username: accounts.username(sub) } : null; },
   award: async (sub, win) => accounts.award(sub, win),
@@ -59,7 +61,7 @@ const server = http.createServer((req, res) => {
       rooms.set(code, new Room(code, () => rooms.delete(code), {
         // 牌局中刪掉的帳號不再記戰績
         onRecord: (records, level, mode) => stats.record(mode, level, records.filter((r) => accounts.store.getUser(r.sub))), account: roomAccount,
-        onRating: (list) => { if (list.every((r) => accounts.store.getUser(r.sub))) stats.recordRating(list); },
+        onRating: (list) => { const ok = list.filter((r) => accounts.store.getUser(r.sub)); if (ok.length) stats.recordRating(ok); }, // 刪掉的帳號略過，其他人照記
       }));
       sendJSON(res, { code });
     });
@@ -74,8 +76,10 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (pathname === '/api/leaderboard') {
-    const mode = url.searchParams.get('mode') || 'all';
-    sendJSON(res, mode === 'rating' ? { mode, rows: stats.topRating() } : { mode, rows: stats.top(mode) });
+    const raw = url.searchParams.get('mode');
+    if (raw === 'rating') { sendJSON(res, { mode: 'rating', rows: stats.topRating() }); return; }
+    const mode = normMode(raw);
+    sendJSON(res, { mode, rows: stats.top(mode) });
     return;
   }
   if (pathname === '/api/player') { // 自己的戰績：要登入

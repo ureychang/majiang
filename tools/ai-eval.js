@@ -36,11 +36,13 @@ function playHand(seed, levels, dealer) {
     let acted = false;
     for (let s = 0; s < 4; s++) {
       if (g.phase !== 'play' || !g.optionsFor(s)) continue;
-      g.act(s, MJ.aiDecide(g, s, levels[s]));
+      const r = g.act(s, MJ.aiDecide(g, s, levels[s]));
+      if (!r || !r.ok) throw new Error(`種子 ${seed} 座位 ${s}（${levels[s]}）電腦做了不合法的動作：${(r && r.error) || '?'}`);
       acted = true;
     }
-    if (!acted) break;
+    if (!acted) throw new Error(`種子 ${seed} 牌局卡住：沒有人能動`);
   }
+  if (!g.result) throw new Error(`種子 ${seed} 牌局沒有結束`);
   return g.result;
 }
 
@@ -52,7 +54,6 @@ function versus(a, b) {
     const seed = SEED + i * 7919;
     for (const lineup of [[a, b, a, b], [b, a, b, a]]) {
       const r = playHand(seed, lineup, i % 4);
-      if (!r) continue;
       if (r.type === 'draw') draws++;
       lineup.forEach((lv, s) => {
         const x = st[lv];
