@@ -89,6 +89,14 @@
 | 出牌 | 出牌那隻貓旁邊，貓掌把牌拍下去 |
 | 電腦思考 | 輪到電腦出牌時，頭上冒出對話泡泡，點點一個個出現 |
 
+### 音效與特效強度（設定）
+
+- **音效**（`public/sfx.js`）：摸牌、打牌、吃、碰、槓、胡都用 Web Audio 即時合成（不用音檔、不花點數）。每次音高隨機偏移 ±4%，同一種音 50ms 內只響一次；設定裡可調音量（0 是靜音）、按「試聽」。瀏覽器規定要先點過畫面才能出聲；重新整理接回牌局時不會補響
+- **特效強度**：完整／精簡／關閉。精簡：紙花、煙火約剩三分之一；關閉：不播紙花、煙火、骰子、貓掌、加時光圈，CSS 迴圈動畫只播一次、按鈕不做按壓回彈。沒選過時跟著系統的「減少動態效果」（開啟就預設精簡）
+- **按壓回彈**：按鈕、手牌、模式卡按下縮一點、放開彈過頭再回來（WAAPI 動 `scale` 屬性，不影響原本的 `transform`）
+- **緩動曲線**：`style.css` 的 `--ease-out`／`--ease-in`／`--ease-in-out`／`--ease-back`，`app.js` 的 `EASE` 是同樣的值；新增動畫請用這幾條，不要再寫新的 `cubic-bezier`
+- **動畫工具 `Anim`**（`app.js`）：一次性特效元素用 `Anim.spawn(el, parent, ms)`（CSS 動畫播完或 ms 到就移除）、閃一下的 class 用 `Anim.flash(el, cls, ms)`、WAAPI 用 `Anim.play(el, frames, opts)`。同一元素同一欄位的新動畫會取代舊的；離開牌局時 `clearFx()` 會呼叫 `Anim.clear()` 全部收掉。不要再用 `setTimeout(() => el.remove(), ms)`
+
 ### 出牌提示（設定裡可關閉）
 
 - **最新打出的牌**：中央框顯示「誰打出什麼」，河裡那張放大、加金框和箭頭，保留到下一張打出為止
@@ -250,6 +258,7 @@ public/app.js            前端：畫面、提示、排行榜／戰績面板
 public/index.html        首頁、房間、牌桌、各面板
 public/style.css         樣式（寬螢幕、直向、面板）
 public/video.js          好友對戰的視訊／語音（WebRTC）
+public/sfx.js            音效（Web Audio 合成）
 public/img/              圖片（角色表情精靈圖在 img/cats/<表情>/）
 test/sim.js              自動對局測試
 tools/                   圖片處理腳本（Python：numpy、Pillow、scipy）

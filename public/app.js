@@ -408,14 +408,81 @@
     S.fxTimers.add(id);
     return id;
   }
+  // ---------- 小動畫工具 ----------
+  // 一次性特效、閃一下的 class、WAAPI 動畫都經過這裡：
+  //  · 同一個元素同一個欄位（slot）的新動畫會取代舊的，不會疊兩層或被舊計時器提早收掉
+  //  · 播完自動移除／收回 class；離開牌局時 Anim.clear() 一次收乾淨
+  const EASE = { out: 'cubic-bezier(.22,1,.36,1)', in: 'cubic-bezier(.55,0,1,.45)', inOut: 'cubic-bezier(.65,0,.35,1)', back: 'cubic-bezier(.3,1.7,.5,1)' };
+  const Anim = {
+    slots: new WeakMap(),   // element -> { slot: { stop() } }
+    live: new Set(),        // 還在播的 { stop() }
+    take(el, slot, job) {
+      let m = this.slots.get(el);
+      if (!m) this.slots.set(el, (m = {}));
+      if (m[slot]) m[slot].stop();
+      m[slot] = job;
+      this.live.add(job);
+      const done = () => { this.live.delete(job); if (m[slot] === job) delete m[slot]; };
+      return done;
+    },
+    // 等元素（含子元素）上有限長度的動畫播完；ms 是上限
+    whenDone(el, ms, fn, skip) {
+      let over = false, t = 0;
+      const end = () => { if (over) return; over = true; clearTimeout(t); fn(); };
+      t = setTimeout(end, ms);
+      requestAnimationFrame(() => {
+        if (over) return;
+        const list = el.getAnimations ? el.getAnimations({ subtree: true }).filter((a) => {
+          const e = a.effect && a.effect.getComputedTiming();
+          return e && Number.isFinite(e.endTime) && !(skip && skip.has(a)) && !(typeof CSSTransition !== 'undefined' && a instanceof CSSTransition);
+        }) : [];
+        if (list.length) Promise.all(list.map((a) => a.finished)).then(end, end);
+      });
+      return () => { over = true; clearTimeout(t); };
+    },
+    /** 一次性特效元素：放進 parent，CSS 動畫播完（最多 ms）就移除 */
+    spawn(el, parent, ms) {
+      (parent || document.body).appendChild(el);
+      let cancel = null;
+      const job = { stop: () => { if (cancel) cancel(); el.remove(); done(); } };
+      const done = this.take(el, 'spawn', job);
+      cancel = this.whenDone(el, ms || 4000, () => { el.remove(); done(); });
+      return el;
+    },
+    /** 讓 class 重新播一次，ms 後（或動畫播完）拿掉；同元素同 class 再叫一次會從頭播 */
+    flash(el, cls, ms) {
+      if (!el) return;
+      let cancel = null;
+      const job = { stop: () => { if (cancel) cancel(); el.classList.remove(cls); done(); } };
+      const done = this.take(el, 'class:' + cls, job);
+      el.classList.remove(cls); void el.offsetWidth;
+      // 只等這個 class 帶出來的動畫，元素上原本就在跑的不算
+      const before = new Set(el.getAnimations ? el.getAnimations({ subtree: true }) : []);
+      el.classList.add(cls);
+      cancel = this.whenDone(el, ms, () => { el.classList.remove(cls); done(); }, before);
+    },
+    /** WAAPI 動畫；opts.slot 指定欄位（預設 main），opts.remove 播完移除元素 */
+    play(el, frames, opts) {
+      const o = { duration: 300, easing: EASE.out, ...opts };
+      const slot = o.slot || 'main', remove = o.remove;
+      delete o.slot; delete o.remove;
+      const a = el.animate(frames, o);
+      const job = { stop: () => a.cancel() };
+      const done = this.take(el, slot, job);
+      const end = () => { done(); if (remove) el.remove(); };
+      a.onfinish = end; a.oncancel = end;
+      return a;
+    },
+    clear() { for (const job of [...this.live]) job.stop(); this.live.clear(); },
+  };
   function clearFx() {
     for (const id of S.fxTimers) clearTimeout(id);
     S.fxTimers.clear();
+    Anim.clear();
     PFX.parts = [];
     S.react = {};
     const layer = document.getElementById('fxLayer');
     if (layer) layer.innerHTML = '';
-    document.querySelectorAll('.fx-time-ring, .fx-time-tag, .fx-bulb').forEach((e) => e.remove());
   }
   function resetGameUI() {
     clearFx();
@@ -423,7 +490,7 @@
     S.hideResult = false; S.resultHand = -1; S.resultKey = null;
     // 每張新牌桌的 handNo 都從 1 重算：上一場留下的局號記錄要清掉，不然擲骰動畫、手牌排序、紙花會被當成已經做過
     S.diceHand = undefined; S.myOrder = null; S.myOrderHand = undefined; S.confettiKey = null; S.huKey = null;
-    S.suggest = null; S.prevDealer = undefined; S.slamKey = undefined;
+    S.suggest = null; S.prevDealer = undefined; S.slamKey = undefined; S.drawKey = undefined;
     $('#result').classList.add('hidden');
     $('#logPanel').classList.add('hidden');
     $('#logList').innerHTML = '';
@@ -768,6 +835,68 @@
     store.set('mj_hints', S.hints ? '1' : '0');
     if (S.view) render();
   });
+
+  // ---------- 音效音量 ----------
+  const sfx = window.MJSfx || { play() {}, setVolume() {}, getVolume: () => 0 };
+  function showVol() {
+    const v = Math.round(sfx.getVolume() * 100);
+    $('#volRange').value = v;
+    $('#volVal').textContent = v ? v : '靜音';
+  }
+  showVol();
+  $('#volRange').addEventListener('input', (e) => { sfx.setVolume(e.target.value / 100); showVol(); });
+  $('#volTest').onclick = () => {
+    ['draw', 'discard', 'pong', 'hu'].forEach((n, i) => setTimeout(() => sfx.play(n), i * 380));
+  };
+
+  // ---------- 特效強度：full 完整／lite 精簡／off 關閉（系統要求減少動態效果時預設精簡） ----------
+  const reduceMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function fxDefault() { return reduceMQ && reduceMQ.matches ? 'lite' : 'full'; }
+  function setFxLevel(level, save) {
+    if (!['full', 'lite', 'off'].includes(level)) level = fxDefault();
+    S.fx = level;
+    if (save) store.set('mj_fx', level);
+    document.body.classList.toggle('fx-lite', level === 'lite');
+    document.body.classList.toggle('fx-off', level === 'off');
+    for (const b of document.querySelectorAll('#fxLevel button')) b.classList.toggle('on', b.dataset.fx === level);
+  }
+  setFxLevel(store.get('mj_fx'), false);
+  if (reduceMQ && reduceMQ.addEventListener) reduceMQ.addEventListener('change', () => { if (!store.get('mj_fx')) setFxLevel(null, false); });
+  $('#fxLevel').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-fx]');
+    if (b) setFxLevel(b.dataset.fx, true);
+  });
+  // ---------- 按壓回彈：按下縮一點，放開時彈過頭再回來（WAAPI 動 scale，不影響原本的 transform／transition） ----------
+  const PRESS_SEL = 'button, .btn, .tile, .mode-card, .act, .hot';
+  let pressed = null;
+  function pressTarget(e) {
+    const el = e.target.closest && e.target.closest(PRESS_SEL);
+    if (!el || el.disabled || el.classList.contains('disabled') || S.fx === 'off' || !el.animate) return null;
+    return el;
+  }
+  function pressRelease() {
+    const el = pressed;
+    pressed = null;
+    if (!el || !el.isConnected) return;
+    Anim.play(el, [{ scale: .93 }, { scale: 1.04, offset: .45 }, { scale: 1 }], { duration: 340, easing: 'linear', slot: 'press' });
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    const el = pressTarget(e);
+    if (!el) return;
+    pressed = el;
+    Anim.play(el, [{ scale: 1 }, { scale: .93 }], { duration: 90, easing: EASE.out, fill: 'forwards', slot: 'press' });
+  }, true);
+  document.addEventListener('pointerup', pressRelease, true);
+  document.addEventListener('pointercancel', pressRelease, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+    const el = pressTarget(e);
+    if (el) { pressed = el; pressRelease(); }
+  }, true);
+
+  /** 依特效強度調整數量：完整 1、精簡約 1/3、關閉 0 */
+  function fxScale(n) { return S.fx === 'off' ? 0 : S.fx === 'lite' ? Math.max(1, Math.round(n * 0.35)) : n; }
 
   // ---------- 背包商城 ----------
   const ITEMS = {
@@ -1156,9 +1285,8 @@
     tag.className = 'fx-time-tag';
     tag.innerHTML = `${SVG.alarm}<span>+15 秒</span>`;
     tag.style.left = `${x}px`; tag.style.top = `${y}px`;
-    document.body.append(ring, tag);
-    setTimeout(() => { ring.remove(); tag.remove(); }, 1700);
-    if (cd) { cd.classList.remove('cd-boost'); void cd.offsetWidth; cd.classList.add('cd-boost'); setTimeout(() => cd.classList.remove('cd-boost'), 1300); }
+    if (S.fx !== 'off') { Anim.spawn(ring, null, 1700); Anim.spawn(tag, null, 1700); }
+    if (cd) Anim.flash(cd, 'cd-boost', 1300);
   }
   // 提示卡：建議的那張牌上方亮起燈泡，四周放光
   function hintFx() {
@@ -1172,8 +1300,7 @@
     el.innerHTML = '<svg viewBox="0 0 64 64"><g class="rays"><path d="M32 2v8M8 12l6 6M56 12l-6 6M2 34h8M62 34h-8"/></g>'
       + '<path class="glass" d="M32 14a16 16 0 0 0-9 29c2 1.6 3 3.6 3 6h12c0-2.4 1-4.4 3-6a16 16 0 0 0-9-29z"/>'
       + '<path class="base" d="M26 52h12M27 57h10"/><path class="shine" d="M25 26a8 8 0 0 1 6-5"/></svg>';
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 1900);
+    Anim.spawn(el, null, 1900);
   }
   function playFx(id, from) {
     const v = S.view;
@@ -1192,13 +1319,12 @@
       const img = flyer(`/img/shop/${id}.webp`, '', size);
       const h = -Math.max(80, Math.abs(b.x - a.x) * .35);
       const half = size / 2;
-      const anim = img.animate([
+      Anim.play(img, [
         { transform: `translate(${a.x - half}px, ${a.y - half}px) scale(.6) rotate(0deg)`, opacity: 0 },
         { transform: `translate(${(a.x + b.x) / 2 - half}px, ${(a.y + b.y) / 2 - half + h}px) scale(1.2) rotate(180deg)`, opacity: 1, offset: .5 },
         { transform: `translate(${b.x - half}px, ${b.y - half}px) scale(1) rotate(360deg)`, opacity: 1, offset: .82 },
         { transform: `translate(${b.x - half}px, ${b.y - half}px) scale(1.7)`, opacity: 0 },
-      ], { duration: 1100, delay: i * 120, easing: 'ease-in-out', fill: 'backwards' });
-      anim.onfinish = () => img.remove();
+      ], { duration: S.fx === 'off' ? 1 : 1100, delay: i * 120, easing: EASE.inOut, fill: 'backwards', remove: true });
     });
     const verb = { paw: '拍了大家一下貓掌', fish: '送大家小魚乾', yarn: '丟出毛線球', heart: '送大家愛心', can: '請大家吃貓罐頭' }[id] || '使用了道具';
     addFeed(`🐾 ${esc(name)} ${verb}！`);
@@ -1259,7 +1385,7 @@
     else { PFX.running = false; ctx.clearRect(0, 0, PFX.cv.width, PFX.cv.height); }
   }
   function burst(x, y, color) {
-    const n = 70, out = [];
+    const n = S.fx === 'lite' ? 30 : 70, out = [];
     for (let i = 0; i < n; i++) {
       const ang = (i / n) * Math.PI * 2, sp = 2.2 + Math.random() * 3.2;
       out.push({ type: 'spark', x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: .045, drag: .975, life: 70 + Math.random() * 30, max: 100, size: 2.6, color: Math.random() < .25 ? '#fff' : color });
@@ -1268,7 +1394,9 @@
   }
   function confetti(x, y, n) {
     const list = [];
-    for (let i = 0; i < (n || 110); i++) {
+    const count = fxScale(n || 110);
+    if (!count) return;
+    for (let i = 0; i < count; i++) {
       const ang = -Math.PI / 2 + (Math.random() - .5) * 2.2, sp = 5 + Math.random() * 9;
       list.push({ type: 'confetti', x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: .22, drag: .985, rot: Math.random() * 6, vr: (Math.random() - .5) * .4,
         w: 6 + Math.random() * 6, h: 9 + Math.random() * 8, life: 150 + Math.random() * 60, max: 210, color: PCOLORS[(Math.random() * 6) | 0] });
@@ -1277,7 +1405,7 @@
   }
   function fireworks() {
     const W = innerWidth, H = innerHeight;
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < fxScale(7); i++) {
       later(() => {
         const tx = W * (.15 + Math.random() * .7), ty = H * (.12 + Math.random() * .35);
         const sx = tx + (Math.random() - .5) * 120;
@@ -1321,6 +1449,7 @@
           const m = v.players[seat].melds[n - 1];
           const kind = m.type === 'chi' ? 'chi' : m.type === 'pong' ? 'pong' : 'kong';
           later(() => { react(seat, kind, 1300); spawnCallout(seat, kind); }, 0);
+          sfx.play(kind);
           // 被吃碰槓的那一家（打出那張牌的人）氣噗噗
           if (m.from != null && m.from !== seat) later(() => react(m.from, 'mad', 1400), 150);
         }
@@ -1331,7 +1460,7 @@
     // 胡牌：贏家那一側的桌面跳出「胡」字卡（每局一次）
     if (v.phase === 'end' && v.result && v.result.type !== 'draw') {
       const wk = `${v.handNo}-${v.scores.join()}`;
-      if (S.huKey !== wk) { S.huKey = wk; later(() => spawnCallout(v.result.winner, 'hu'), 0); }
+      if (S.huKey !== wk) { S.huKey = wk; later(() => spawnCallout(v.result.winner, 'hu'), 0); sfx.play('hu'); }
     }
     if (v.phase === 'play' && v.handNo !== S.diceHand) {
       const fresh = S.diceHand !== undefined || v.players.every((p) => !p.discards.length);
@@ -1341,9 +1470,14 @@
     }
     if (v.lastDiscard) {
       const dk = `${v.handNo}-${v.lastDiscard.seat}-${v.players[v.lastDiscard.seat].discards.length}`;
-      if (S.slamKey !== undefined && dk !== S.slamKey) later(() => pawSlam(v.lastDiscard.seat), 0);
+      if (S.slamKey !== undefined && dk !== S.slamKey) { later(() => pawSlam(v.lastDiscard.seat), 0); sfx.play('discard'); }
       S.slamKey = dk;
     } else if (S.slamKey === undefined) S.slamKey = '';
+    // 自己摸牌：輕輕的摸牌聲（重新整理接回時不響）
+    const mine = v.players[v.mySeat];
+    const drawK = mine && mine.hasDrawn && v.phase === 'play' ? `${v.handNo}-${mine.hand.length}-${mine.melds.length}-${(mine.flowers || []).length}-${v.wallLeft != null ? v.wallLeft : ''}` : '';
+    if (drawK && S.drawKey !== undefined && drawK !== S.drawKey) sfx.play('draw');
+    S.drawKey = drawK;
     // 記住最近一張打出的牌（摸牌後引擎會清掉，但畫面要繼續顯示到下一張打出）
     if (!S.recent || S.recent.hand !== v.handNo) S.recent = null;
     if (v.lastDiscard) S.recent = { ...v.lastDiscard, hand: v.handNo };
@@ -1386,8 +1520,7 @@
     const el = document.createElement('div');
     el.className = 'big-call';
     el.textContent = word;
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 950);
+    Anim.spawn(el, null, 950);
   }
 
   function seatName(v, s) { return v.seats[s] ? v.seats[s].name : `玩家${s + 1}`; }
@@ -1528,12 +1661,11 @@
     const el = document.createElement('i');
     el.className = `fxs-once ${cls}`;
     el.style.cssText = `left:${box.x}px;top:${box.y}px;width:${box.w}px;aspect-ratio:${w}/${h};--n:${n};--sx:${(n / (n - 1) * 100).toFixed(3)}%;background-image:url(/img/fx/${name}.webp)`;
-    fxLayer().appendChild(el);
-    setTimeout(() => el.remove(), ms);
+    Anim.spawn(el, fxLayer(), ms);
   }
   function rollDice() {
     const c = $('#centerInfo');
-    if (!c || !c.offsetWidth || document.hidden) return;
+    if (!c || !c.offsetWidth || document.hidden || S.fx === 'off') return;
     const r = layerRect(c), w = Math.min(r.w * .7, 220), h = w * SPR.dice[2] / SPR.dice[1];
     spawnSprite('dice', 'fx-dice', { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w }, 1900);
   }
@@ -1571,11 +1703,7 @@
   }
   function seatEl(v, seat) { return document.querySelector(`.seat[data-rel="${(seat - v.mySeat + 4) % 4}"]`); }
   function seatFlash(v, seat, cls, ms) {
-    const el = seatEl(v, seat);
-    if (!el) return;
-    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
-    clearTimeout(el['_t' + cls]);
-    el['_t' + cls] = setTimeout(() => el.classList.remove(cls), ms);
+    Anim.flash(seatEl(v, seat), cls, ms);
   }
   function seatCount(v, seat, n, ms) {
     const plate = seatEl(v, seat)?.querySelector('.pplate');
@@ -1585,8 +1713,7 @@
     b.className = 'fx-count';
     b.textContent = n;
     b.style.cssText = `left:${r.x + r.w / 2}px;top:${r.y}px`;
-    fxLayer().appendChild(b);
-    setTimeout(() => b.remove(), ms);
+    Anim.spawn(b, fxLayer(), ms);
   }
   function fxLabel(text, ms) {
     const c = $('#centerInfo');
@@ -1596,8 +1723,7 @@
     b.className = 'fx-label';
     b.textContent = text;
     b.style.cssText = `left:${r.x + r.w / 2}px;top:${r.y + r.h + 6}px`;
-    fxLayer().appendChild(b);
-    setTimeout(() => b.remove(), ms);
+    Anim.spawn(b, fxLayer(), ms);
   }
   function fxBanner(text) {
     const c = $('#centerInfo');
@@ -1607,8 +1733,7 @@
     b.className = 'fx-banner';
     b.textContent = text;
     b.style.cssText = `left:${r.x + r.w / 2}px;top:${r.y + r.h / 2}px`;
-    fxLayer().appendChild(b);
-    setTimeout(() => b.remove(), 1900);
+    Anim.spawn(b, fxLayer(), 1900);
   }
   // 吃、碰、槓、胡的字卡（動作按鈕的圖）：跳在那一家的牌河上，不蓋到貓咪
   function spawnCallout(seat, kind) {
@@ -1641,11 +1766,11 @@
       else x = Math.max(x, b.x + b.w + w / 2 + gap);
     }
     img.style.cssText = `left:${x}px;top:${y}px`;
-    setTimeout(() => img.remove(), kind === 'hu' ? 2000 : 1400);
+    Anim.spawn(img, fxLayer(), kind === 'hu' ? 2000 : 1400);
   }
   // 出牌：出牌那隻貓旁邊，貓掌把牌拍下去
   function pawSlam(seat) {
-    if (!S.view || document.hidden) return;
+    if (!S.view || document.hidden || S.fx === 'off') return;
     // 有出牌動畫的貓：自己把牌拍下去（8 格從頭像開始、拍完回到頭像）
     if (EXPR.slam.includes((S.view.seats[seat] || {}).avatar)) { react(seat, 'slam', 950); return; }
     const rel = (seat - S.view.mySeat + 4) % 4;

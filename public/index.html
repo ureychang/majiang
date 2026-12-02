@@ -56,6 +56,15 @@
         <span>帳號（金幣與道具）</span>
         <div class="acct-box" id="acctBox"></div>
       </div>
+      <div class="field">
+        <span>音效音量</span>
+        <div class="vol-row"><input type="range" id="volRange" min="0" max="100" step="5" aria-label="音效音量"><b id="volVal">70</b><button class="btn small" id="volTest" type="button">試聽</button></div>
+      </div>
+      <div class="field">
+        <span>特效強度</span>
+        <div class="seg" id="fxLevel"><button data-fx="full">完整</button><button data-fx="lite">精簡</button><button data-fx="off">關閉</button></div>
+        <small class="field-note">精簡：紙花、煙火減量；關閉：不播裝飾特效、動畫只播一次。系統開啟「減少動態效果」時預設精簡。</small>
+      </div>
       <label class="toggle-row"><input type="checkbox" id="hintToggle" checked><span>出牌提示（最新打出的牌、聽牌、手牌組成）</span></label>
       <details class="rules">
         <summary>規則說明</summary>
@@ -247,6 +256,7 @@
   <script src="/shared/mahjong.js"></script>
   <script src="/shared/table.js"></script>
   <script src="/shared/shop.js"></script>
+  <script src="sfx.js"></script>
   <script src="video.js"></script>
   <script src="app.js"></script>
 </body>
