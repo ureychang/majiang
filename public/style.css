@@ -677,8 +677,8 @@ body.wide:not(.tall) .lobby-stage {
 .ls-friends { left: 848px; top: 300px; width: 524px; height: 428px; }
 .ls-bag { left: 1430px; top: 40px; width: 102px; height: 104px; border-radius: 50%; }
 .ls-settings { left: 1544px; top: 40px; width: 102px; height: 104px; border-radius: 50%; }
-/* 設定鈕：用獨立的按鈕圖蓋在背景上 */
-.ls-settings img { position: absolute; left: -6px; top: -6px; width: 114px; height: 116px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(90,50,30,.3)); pointer-events: none; }
+/* 設定鈕：用獨立的按鈕圖整個蓋住背景原本畫的圓鈕（含陰影），背景不做修補 */
+.ls-settings img { position: absolute; left: -13px; top: -11px; width: 128px; height: 131px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(90,50,30,.3)); pointer-events: none; }
 .ls-settings:hover { background: transparent; }
 .ls-bag span { position: absolute; left: 0; right: 0; top: 66px; text-align: center; font-size: 25px; line-height: 1; font-weight: 900; color: #3a1f10; letter-spacing: 1px; }
 
