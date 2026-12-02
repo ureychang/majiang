@@ -292,6 +292,34 @@
       return v;
     }
 
+    /** 存檔（休閒場存進瀏覽器，重新整理後接回同一局）：牌局狀態都是純資料，亂數函式不存 */
+    snapshot() {
+      const game = this.game ? Object.assign({}, this.game) : null;
+      if (game) delete game.rng;
+      return {
+        v: 1, seats: this.seats, scores: this.scores, dealer: this.dealer, firstDealer: this.firstDealer, roundWind: this.roundWind,
+        lian: this.lian, handNo: this.handNo, history: this.history, aiLevel: this.aiLevel, timeUses: this.timeUses || null, game,
+      };
+    }
+
+    /** 從 snapshot() 接回牌局；資料不對就回傳 null */
+    static restore(opts, data) {
+      if (!data || data.v !== 1 || !data.game || !Array.isArray(data.seats) || data.seats.length !== 4) return null;
+      const t = new Table(Object.assign({}, opts, { players: data.seats.map((x) => ({ name: x.name, avatar: x.avatar, ai: !x.human })) }));
+      t.seats = data.seats.map((x) => Object.assign({}, x));
+      for (const k of ['scores', 'dealer', 'firstDealer', 'roundWind', 'lian', 'handNo', 'history', 'aiLevel']) t[k] = data[k];
+      if (data.timeUses) t.timeUses = data.timeUses;
+      t.game = Object.assign(Object.create(MJ.Game.prototype), data.game, { rng: Math.random });
+      t.settled = t.game.phase === 'end';
+      return t;
+    }
+
+    /** 接回後重新排程（電腦出牌、倒數）並通知畫面 */
+    resume() {
+      this.schedule();
+      this.onUpdate();
+    }
+
     destroy() {
       this.destroyed = true;
       clearTimeout(this.aiTimer);

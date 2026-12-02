@@ -50,15 +50,12 @@ const server = http.createServer((req, res) => {
   try { url = new URL(req.url, 'http://x'); pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end(); return; } // 不合法的 % 編碼不能讓整台伺服器當掉
   if (pathname === '/healthz') { res.writeHead(200); res.end('ok'); return; }
   if (pathname === '/api/create' && req.method === 'POST') {
-    // 好友對戰開房；body 帶 { solo: true, level } 則是休閒場（一個人對三隻電腦，也在伺服器上打）
-    readBody(req, 1024, (raw) => {
-      let b = {};
-      try { b = JSON.parse(raw || '{}') || {}; } catch (e) { b = {}; }
+    readBody(req, 1024, () => {
       if (!createLimit.allow(req.socket.remoteAddress)) { sendJSON(res, { error: '開房太頻繁，請稍後再試' }, 429); return; }
       const code = rooms.size < MAX_ROOMS ? newCode() : null;
       if (!code) { sendJSON(res, { error: '伺服器忙碌中' }, 503); return; }
       rooms.set(code, new Room(code, () => rooms.delete(code), {
-        onRecord: (records, level, mode) => stats.record(mode, level, records), account: roomAccount, solo: !!b.solo, level: b.level,
+        onRecord: (records, level, mode) => stats.record(mode, level, records), account: roomAccount,
       }));
       sendJSON(res, { code });
     });

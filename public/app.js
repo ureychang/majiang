@@ -347,44 +347,11 @@
     else sendWS({ t: 'ready' });
   }
 
-  // 休閒場：在伺服器上開一間只有自己的房間（對三隻電腦），成績和金幣由伺服器認定
-  async function startSolo() {
-    myName();
-    if (S.soloBusy) return;
-    if (location.protocol === 'file:') { startLocalSolo(); return; }
-    S.soloBusy = true;
-    let code = null;
-    try {
-      const r = await fetch('/api/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ solo: true, level: S.level }) });
-      if (r.status === 429) { toast('開局太頻繁，請稍等幾秒再試'); return; }
-      if (r.ok) code = (await r.json()).code;
-    } catch { code = null; } finally { S.soloBusy = false; }
-    if (!code) { startLocalSolo(); return; }
-    stopSolo();
-    closeSocket();
-    S.roomCode = code;
-    S.mode = 'solo';
-    closePanels();
-    resetGameUI();
-    show('game');
-    $('#chatForm').classList.add('hidden');
-    setConn('連線中…');
-    connect();
-  }
-  // 連不到伺服器時的備案：牌局在瀏覽器裡跑，不記戰績、不發金幣
-  function startLocalSolo() {
-    const name = myName();
-    stopSolo();
-    closeSocket();
-    S.roomCode = null;
-    S.mode = 'solo';
-    resetGameUI();
-    toast('連不到伺服器：改用離線模式，這場不記戰績、不發金幣');
-    S.table = new MJTable({
-      players: (() => {
-        const cats = MJTable.pickAvatars([S.avatar], 3);
-        return [{ name, avatar: S.avatar }, ...['阿福', '小美', '老王'].map((n, i) => ({ name: `${n}(電腦)`, avatar: cats[i], ai: true }))];
-      })(),
+  // 休閒場：牌局在瀏覽器裡跑（不佔伺服器），是練習模式：不記戰績、不發金幣
+  // 每次狀態改變都存進 sessionStorage，重新整理後接回同一局
+  const tableName = () => (S.acct.token && S.acct.username ? S.acct.username : myName()); // 登入後牌桌顯示帳號名稱，和排行榜一致
+  function soloOpts() {
+    return {
       aiDelay: 650,
       aiLevel: S.level,
       // 休閒場平常不限時；聽牌之後才開始倒數（出牌 15 秒、吃碰胡 10 秒，逾時自動摸打／略過，能胡就胡）
@@ -392,15 +359,47 @@
       introDelay: { first: 4800, next: 2000 }, // 第一局隨機定莊（擲骰動畫），之後照規則輪莊
       onUpdate: () => {
         if (S.mode !== 'solo' || !S.table) return;
+        try { ss.set('mj_solo', JSON.stringify(S.table.snapshot())); } catch { /* 存不了就算了 */ }
         onView(S.table.view(0));
       },
-    });
+    };
+  }
+  function enterSolo() {
+    closeSocket();
+    S.roomCode = null;
+    S.mode = 'solo';
+    closePanels();
+    resetGameUI();
     show('game');
     $('#chatForm').classList.add('hidden');
+  }
+  function startSolo() {
+    myName();
+    const name = tableName();
+    stopSolo();
+    enterSolo();
+    if (!S.soloNoted) { S.soloNoted = true; toast('休閒場是練習模式：不記戰績、不發金幣'); }
+    const cats = MJTable.pickAvatars([S.avatar], 3);
+    S.table = new MJTable({
+      ...soloOpts(),
+      players: [{ name, avatar: S.avatar }, ...['阿福', '小美', '老王'].map((n, i) => ({ name: `${n}(電腦)`, avatar: cats[i], ai: true }))],
+    });
     S.table.startHand();
+  }
+  function resumeSolo(raw) {
+    let data = null;
+    try { data = JSON.parse(raw); } catch { data = null; }
+    const t = MJTable.restore(soloOpts(), data);
+    if (!t) { ss.del('mj_solo'); return false; }
+    enterSolo();
+    S.level = t.aiLevel;
+    S.table = t;
+    t.resume();
+    return true;
   }
   function stopSolo() {
     if (S.table) { S.table.destroy(); S.table = null; }
+    ss.del('mj_solo');
   }
   // 牌局特效的延遲動作都經過 later()：離開牌局時一次取消，不會在大廳或下一場冒出上一場的特效
   S.fxTimers = new Set();
@@ -433,7 +432,6 @@
   function exitGame() {
     if (S.mode === 'solo') {
       if (!confirm('確定要離開這場遊戲嗎？')) return;
-      if (!S.table) { leaveOnline(); return; } // 伺服器上的休閒場：離開就收掉房間
       stopSolo();
       S.mode = null; S.view = null;
       clearFx();
@@ -706,7 +704,7 @@
     const clear = () => { for (const k of ['#spHands', '#spWins', '#spRate', '#spPoints', '#spBest']) $(k).textContent = '—'; $('#spPoints').classList.remove('neg'); };
     if (!S.acct.token) {
       clear();
-      $('#spList').innerHTML = '<p class="sp-empty">戰績跟著帳號累計：登入後打的每一局（好友對戰、休閒場）都會記在這裡，也才會上排行榜。<br><button class="btn small primary" type="button" id="spLogin">登入／註冊</button></p>';
+      $('#spList').innerHTML = '<p class="sp-empty">戰績跟著帳號累計：登入後打的每一局好友對戰都會記在這裡，也才會上排行榜（休閒場是練習模式，不記戰績）。<br><button class="btn small primary" type="button" id="spLogin">登入／註冊</button></p>';
       $('#spLogin').onclick = () => { openPanel('#settingsPanel'); setTimeout(() => { const i = $('#acctForm [name=username]'); if (i) i.focus(); }, 50); };
       return;
     }
@@ -735,7 +733,7 @@
         <span>${m ? `${m.hands} 局`
           : '尚無紀錄'}</span>${m ? `<span>胡 ${m.wins}（自摸 ${m.tsumo}）</span><span>放槍 ${m.dealin}</span><span class="sp-delta ${m.points < 0 ? 'neg' : 'pos'}">${signed(m.points)}</span>` : ''}</div>`;
       const by = (mode) => d.modes.find((m) => m.mode === mode);
-      $('#spList').innerHTML = line('全部', sum.hands ? sum : null) + line('好友對戰', by('online')) + line('休閒場', by('solo'));
+      $('#spList').innerHTML = line('好友對戰', by('online')) + '<p class="sp-empty">休閒場是練習模式，不記戰績。</p>';
       return;
     }
     if (!d.recent.length) { $('#spList').innerHTML = '<p class="sp-empty">還沒有紀錄，打完一局就會出現在這裡。</p>'; return; }
@@ -845,7 +843,7 @@
       return;
     }
     const m = S.acct.mode;
-    box.innerHTML = `<p class="acct-note">登入後才能領金幣、買道具、記錄戰績和上排行榜；這些都存在帳號裡，換裝置登入也還在。帳號只用來登入，和上面的暱稱分開。</p>
+    box.innerHTML = `<p class="acct-note">登入後才能領金幣、買道具、記錄戰績和上排行榜（都來自好友對戰），牌桌上也會顯示帳號名稱；這些都存在帳號裡，換裝置登入也還在。帳號只用來登入，和上面的暱稱分開。</p>
       <div class="seg acct-tabs">${Object.entries(ACCT_MODES).map(([k, t]) => `<button type="button" data-am="${k}" class="${k === m ? 'on' : ''}">${t}</button>`).join('')}</div>
       <form class="acct-form" id="acctForm" novalidate>
         <input name="username" maxlength="16" placeholder="帳號（3～16 字：中英文、數字、底線）" autocomplete="username" aria-label="帳號">
@@ -2232,4 +2230,5 @@
   // 重新整理後自動回到原本的房間
   const savedRoom = ss.get('mj_room');
   if (savedRoom) openRoom(savedRoom);
+  else if (ss.get('mj_solo')) resumeSolo(ss.get('mj_solo')); // 休閒場重新整理：接回同一局
 })();

@@ -21,13 +21,9 @@ export default {
       // 開房頻率限制記在 StatsDO（全站只有一個實例，計數才準）
       const lim = await statsStub(env).fetch('https://stats/create-allow', { method: 'POST', headers: { 'x-solo-ip': request.headers.get('CF-Connecting-IP') || '?' } });
       if (!lim.ok) return json({ error: '開房太頻繁，請稍後再試' }, 429);
-      // body 帶 { solo: true, level } 是休閒場（一個人對三隻電腦，也在伺服器上打）
-      let b = {};
-      try { const raw = await request.text(); if (raw.length <= 1024) b = JSON.parse(raw || '{}') || {}; } catch (e) { b = {}; }
-      const extra = b.solo ? `&solo=1&level=${encodeURIComponent(String(b.level || ''))}` : '';
       for (let i = 0; i < 10; i++) {
         const code = newCode();
-        const r = await roomStub(env, code).fetch(`https://room/init?code=${code}${extra}`, { method: 'POST' });
+        const r = await roomStub(env, code).fetch(`https://room/init?code=${code}`, { method: 'POST' });
         if (r.ok) return Response.json({ code });
       }
       return new Response('busy', { status: 503 });
@@ -89,8 +85,6 @@ export class RoomDO {
       };
       this.room = new Room(url.searchParams.get('code'), () => { this.room = null; }, {
         account,
-        solo: url.searchParams.get('solo') === '1',
-        level: url.searchParams.get('level'),
         onRecord: (records, level, mode) => {
           const batch = sanitizeBatch(mode, level, records);
           if (!batch) return;

@@ -68,8 +68,8 @@
           <li>吃碰槓胡過出現時，按鈕上方的牌框會顯示要組成的牌；有多種吃法時，點橘色牌組選擇。</li>
           <li>出牌提示：中央框顯示最新打出的牌；手牌標示順子、對子、搭子；標「聽」的牌打出後就能聽牌。</li>
           <li>好友對戰出牌限時 25 秒、吃碰胡 12 秒；空位由電腦補上，斷線時電腦代打，重新連線可接回。</li>
-          <li>戰績與排行榜依帳號累計（只記登入的玩家），排行榜顯示帳號名稱；休閒場和好友對戰都在伺服器上打，成績由伺服器認定。</li>
-          <li>背包商城（牌桌右上角）：登入帳號後，用金幣買道具，牌局中在「快捷道具」使用。每打完一局得 20 金幣，胡牌再得 100（要親自打完，斷線由電腦代打的局不算）。</li>
+          <li>戰績與排行榜只記好友對戰（在伺服器上打，成績由伺服器認定），依帳號累計，只記登入的玩家；登入後牌桌和排行榜都顯示帳號名稱。休閒場是練習模式，不記戰績、不發金幣。</li>
+          <li>背包商城（牌桌右上角）：登入帳號後，用金幣買道具，牌局中在「快捷道具」使用。好友對戰每打完一局得 20 金幣，胡牌再得 100（要親自打完，斷線由電腦代打的局不算）。</li>
         </ul>
       </details>
       <button class="btn big" id="btnRankS">🏆 排行榜／我的戰績</button>
@@ -80,7 +80,7 @@
   <!-- 排行榜（照設計圖） -->
   <div id="rankPanel" class="modal panel dp-modal hidden" role="dialog" aria-modal="true" aria-label="排行榜">
     <div class="dpanel rank-dp">
-      <div class="rank-tabs" id="rankMode"><button data-mode="all">全部</button><button data-mode="online">好友</button><button data-mode="solo">休閒</button></div>
+      <div class="rank-tabs" id="rankMode"><button data-mode="all">全部</button><button data-mode="online">好友</button></div>
       <div class="rank-head"><button class="hot dp-x rank-x" data-close aria-label="關閉"></button><img class="rank-head-img" src="/img/m/rank-head.webp" alt=""><div id="podium"></div></div>
       <div id="rankRows"></div>
       <p class="rank-empty hidden" id="rankEmpty">還沒有人上榜，快來打一局！</p>

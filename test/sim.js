@@ -88,12 +88,12 @@ for (let g = 0; g < N; g++) {
   const st = new MemoryStats();
   assert(!st.record('online', 'normal', [{ name: '冒名', delta: 9999, win: true, tai: 5 }]), '沒有帳號的成績不記');
   st.record('online', 'normal', [{ sub: 'kitty', name: 'Kitty', delta: 300, win: true, tai: 3 }, { sub: 'dog', name: 'Dog', delta: -300, dealin: true }]);
-  st.record('solo', 'hard', [{ sub: 'kitty', name: 'Kitty', delta: 50, win: true, tai: 0 }]);
+  assert(!st.record('solo', 'hard', [{ sub: 'kitty', name: 'Kitty', delta: 50, win: true, tai: 0 }]), '休閒場是練習模式，不記戰績');
+  st.record('online', 'hard', [{ sub: 'kitty', name: 'Kitty', delta: 50, win: true, tai: 0 }]);
   const top = st.top('all');
   assert.deepStrictEqual(top.map((r) => [r.name, r.hands, r.points]), [['Kitty', 2, 350], ['Dog', 1, -300]]);
-  assert.strictEqual(st.top('solo').length, 1);
   const me = st.player('kitty', 'Kitty');
-  assert.strictEqual(me.modes.length, 2); assert.strictEqual(me.recent.length, 2);
+  assert.strictEqual(me.modes.length, 1); assert.strictEqual(me.recent.length, 2);
   assert(!('sub' in me.modes[0]), '戰績不外露帳號鍵值');
   assert.strictEqual(st.player('nobody', 'x').recent.length, 0);
 }
@@ -203,6 +203,30 @@ const names = (g) => g.result.items.map(([n, t]) => n + t).join(' ');
     room.destroy();
   } finally { global.setTimeout = realST; global.clearTimeout = realCT; }
 }
+// 休閒場在瀏覽器裡跑：存檔後接回同一局（手牌、分數、局數都一樣，還能繼續打）
+{
+  const Table = require('../public/shared/table');
+  const t = new Table({ players: [{ name: 'A' }, { name: 'B', ai: true }, { name: 'C', ai: true }, { name: 'D', ai: true }], aiDelay: 0, dealer: 0 });
+  t.startHand();
+  clearTimeout(t.aiTimer);
+  t.scores = [100, -50, -50, 0];
+  const snap = JSON.parse(JSON.stringify(t.snapshot()));
+  t.destroy();
+  let updates = 0;
+  const r = Table.restore({ aiDelay: 0, onUpdate: () => { updates++; } }, snap);
+  assert.deepStrictEqual(r.game.view(0).players[0].hand, t.game.view(0).players[0].hand);
+  assert.deepStrictEqual(r.scores, [100, -50, -50, 0]);
+  assert.strictEqual(r.handNo, 1);
+  r.resume();
+  assert(updates >= 1);
+  const opt = r.game.optionsFor(0);
+  assert(opt && opt.kind === 'turn', '莊家接回後輪到自己出牌');
+  const tile = r.game.players[0].hand.find((x) => x < 34);
+  assert(r.handleAction(0, { type: 'discard', tile }).ok, '接回後能繼續打');
+  r.destroy();
+  assert.strictEqual(Table.restore({}, { v: 1, seats: [] }), null, '壞掉的存檔不接');
+}
+
 // 帳號與錢包（非同步）：註冊、登入、鎖帳號、救援碼重設、購買／使用、發金幣限制、房間扣道具
 const asyncTests = (async () => {
   const { Accounts, MemoryAccountStore, handleAccountApi } = require('../lib/account');
@@ -323,43 +347,54 @@ const asyncTests = (async () => {
   assert.strictEqual(acc.wallet('player2').coins, c0 + Shop.COIN_PER_HAND, '電腦代打的局不發金幣');
   room.destroy();
 
-  // 休閒場也在伺服器上打：只收一個人、進房就開局、不能聊天；成績記成 solo
-  const solo = new Room('SOLO', () => {}, { account, solo: true, level: 'hard', onRecord: (list, level, mode) => recs.push({ list, level, mode }) });
-  const s1 = ws(), s2 = ws();
-  solo.onMessage(s1, JSON.stringify({ t: 'hello', id: 's1', name: '甲', token: tok2 }));
-  assert(solo.table && solo.table.seats.filter((x) => x.human).length === 1, '休閒場進房就開局，其他三家是電腦');
-  assert.strictEqual(solo.aiLevel, 'hard', '休閒場用大廳選的難度');
-  solo.onMessage(s2, JSON.stringify({ t: 'hello', id: 's2', name: '乙' }));
-  assert(s2.sent.some((m) => m.t === 'lobby'), '別人進不了休閒場');
-  solo.onMessage(s1, JSON.stringify({ t: 'chat', text: 'hi' }));
-  assert(!s1.sent.some((m) => m.t === 'chat'), '休閒場沒有聊天');
+  // 登入的玩家在牌桌上顯示帳號名稱
+  const nm = new Room('NAME', () => {}, { account });
+  const n1 = ws();
+  nm.onMessage(n1, JSON.stringify({ t: 'hello', id: 'n1', name: '暱稱甲', token: tok2 }));
   await new Promise((res) => setTimeout(res, 20));
-  const c1 = acc.wallet('player2').coins;
-  solo.table.onHandEnd([{ seat: 0, name: '甲', delta: 300, win: true, tai: 2 }]);
-  await new Promise((res) => setTimeout(res, 20));
-  assert.strictEqual(recs[recs.length - 1].mode, 'solo');
-  assert.strictEqual(recs[recs.length - 1].level, 'hard');
-  assert(acc.wallet('player2').coins >= c1 + Shop.COIN_PER_HAND + Shop.COIN_PER_WIN, '休閒場胡牌由伺服器發金幣');
-  solo.onMessage(s1, JSON.stringify({ t: 'leave' }));
-  assert(solo.closed, '離開休閒場就收掉房間');
+  assert.strictEqual(nm.members[0].name, 'player2', '登入後用帳號名稱');
+  nm.onMessage(n1, JSON.stringify({ t: 'start' }));
+  assert.strictEqual(nm.table.seats[nm.members[0].seat].name, 'player2');
+  nm.destroy();
+  // 休閒場的 API 已移除：開房不能再指定成單人房
+  const legacy = new Room('LGCY', () => {}, { account, solo: true });
+  legacy.onMessage(ws(), JSON.stringify({ t: 'hello', id: 'z', name: '甲', token: tok2 }));
+  assert(!legacy.table, '房間不會自動開局（沒有伺服器休閒場了）');
+  legacy.destroy();
 
-  // 開局後所有人都斷線：2 分鐘後收掉房間，不讓電腦一直打；有人回來就取消
+  // 開局後所有人都斷線：2 分鐘後收掉房間；10 分鐘沒人操作也關房送回大廳
   const realST = global.setTimeout, realCT = global.clearTimeout;
   const timers = [];
-  global.setTimeout = (fn, ms) => { if (ms === 120000) { const h = { fn }; timers.push(h); return h; } return realST(fn, ms); };
+  global.setTimeout = (fn, ms) => { if (ms === 120000 || ms === 600000) { const h = { fn, ms }; timers.push(h); return h; } return realST(fn, ms); };
   global.clearTimeout = (h) => { const i = timers.indexOf(h); if (i >= 0) timers.splice(i, 1); else realCT(h); };
+  const only = (ms) => timers.filter((x) => x.ms === ms);
   try {
-    const idle = new Room('IDLE', () => {}, { solo: true });
+    const idle = new Room('IDLE', () => {});
     const w1 = ws();
     idle.onMessage(w1, JSON.stringify({ t: 'hello', id: 'x', name: '甲' }));
+    idle.onMessage(w1, JSON.stringify({ t: 'start' }));
     idle.onClose(w1);
-    assert.strictEqual(timers.length, 1);
+    assert.strictEqual(only(120000).length, 1);
     const w2 = ws();
     idle.onMessage(w2, JSON.stringify({ t: 'hello', id: 'x', name: '甲' }));
-    assert.strictEqual(timers.length, 0, '重連就取消');
+    assert.strictEqual(only(120000).length, 0, '重連就取消');
     idle.onClose(w2);
-    timers[0].fn();
+    only(120000)[0].fn();
     assert(idle.closed, '沒人回來就收掉');
+
+    const lazy = new Room('LAZY', () => {});
+    const w3 = ws();
+    lazy.onMessage(w3, JSON.stringify({ t: 'hello', id: 'y', name: '乙' }));
+    lazy.onMessage(w3, JSON.stringify({ t: 'start' }));
+    assert.strictEqual(only(600000).length, 1);
+    lazy.onMessage(w3, JSON.stringify({ t: 'ping' }));
+    assert.strictEqual(only(600000).length, 1, '心跳不重新計時');
+    const first = only(600000)[0];
+    lazy.onMessage(w3, JSON.stringify({ t: 'ready' }));
+    assert(!timers.includes(first) && only(600000).length === 1, '有操作就重新計時');
+    only(600000)[0].fn();
+    assert(lazy.closed, '10 分鐘沒操作就關房');
+    assert(w3.sent.some((m) => m.t === 'lobby') && w3.sent.some((m) => m.t === 'error' && /太久/.test(m.msg)), '通知玩家並送回大廳');
   } finally { global.setTimeout = realST; global.clearTimeout = realCT; }
 })();
 asyncTests.catch((e) => { console.error(e); process.exit(1); });
