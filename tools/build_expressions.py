@@ -4,7 +4,9 @@
 用法：python3 tools/build_expressions.py [c01 c02 …]（不給代號就全部重做）
 """
 import glob, os, re, sys
+import numpy as np
 from PIL import Image
+from scipy import ndimage
 from orange_tiles import recolor
 
 SRC = '素材/expressions'
@@ -13,6 +15,22 @@ COLS, ROWS = 4, 2
 FRAME = 240  # 每格輸出成 240×240 正方形（貓等比縮放、置中靠下）
 FIT_HEIGHT = {'c02', 'c14'}  # 這些貓依高度填滿格子
 TILE_CATS = {'c01', 'c15', 'c24'}  # 手拿綠底麻將牌的貓：輸出後把牌的綠底改成橘色（tools/orange_tiles.py）
+
+
+def drop_edge_bits(cell):
+    """鄰格的蒸氣、符號畫超過格線時，會在這格邊緣留下小碎片：碰到邊緣又很小的區塊直接清掉"""
+    a = np.array(cell.getchannel('A'))
+    lab, n = ndimage.label(a > 16)
+    if n < 2:
+        return cell
+    sizes = ndimage.sum(np.ones_like(a), lab, range(1, n + 1))
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    kill = [i for i in edge if sizes[i - 1] < a.size * 0.004]
+    if kill:
+        a[np.isin(lab, kill)] = 0
+        cell.putalpha(Image.fromarray(a))
+    return cell
+
 
 done = {}
 for path in sorted(glob.glob(os.path.join(SRC, 'c??-*.webp'))):
@@ -24,7 +42,7 @@ for path in sorted(glob.glob(os.path.join(SRC, 'c??-*.webp'))):
         continue
     im = Image.open(path).convert('RGBA')
     cw, ch = im.width / COLS, im.height / ROWS
-    cells = [im.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
+    cells = [drop_edge_bits(im.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch))))
              for r in range(ROWS) for c in range(COLS)]
     # 所有格子的不透明範圍取聯集，裁切時共用同一個框，貓才不會亂跳
     boxes = [c.getchannel('A').point(lambda v: 255 if v > 16 else 0).getbbox() for c in cells]
