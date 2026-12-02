@@ -8,6 +8,7 @@
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* 無痕模式 */ } },
+    del(k) { try { localStorage.removeItem(k); } catch { /* ignore */ } },
   };
 
   const S = {
@@ -350,7 +351,7 @@
     stopSolo();
     S.mode = 'solo';
     resetGameUI();
-    S.coinHand = null; // 新的一場休閒場：局號重算，金幣記錄也重來（好友對戰不清，避免重進同一房間又領一次）
+    S.coinHand = null; // 新的一場休閒場：局號重算，領金幣的記錄也重來
     S.table = new MJTable({
       players: (() => {
         const cats = MJTable.pickAvatars([S.avatar], 3);
@@ -482,7 +483,7 @@
     ws.onopen = () => {
       retry = 0;
       setConn('');
-      ws.send(JSON.stringify({ t: 'hello', id: S.id, name: myName(), avatar: S.avatar }));
+      ws.send(JSON.stringify({ t: 'hello', id: S.id, name: myName(), avatar: S.avatar, token: S.acct.token || undefined }));
       const q = S.queue; S.queue = [];
       q.forEach((m) => ws.send(JSON.stringify(m)));
     };
@@ -541,10 +542,15 @@
         if (S.mode === 'online') MJVideo.signal(msg.from, msg.d);
         break;
       case 'itemResult':
+        if (msg.wallet) setWallet(msg.wallet);
         if (msg.item === 'time') {
-          if (msg.ok) { useUp('time'); closePanels(); timeFx(); toast('⏰ 已延長 15 秒！'); renderShop(); }
+          if (msg.ok) { closePanels(); timeFx(); toast('⏰ 已延長 15 秒！'); }
           else toast('現在不能加時（每次決定限用一張、每局最多 3 張），加時卡沒有用掉');
         }
+        break;
+      case 'wallet': // 伺服器錢包更新：每局金幣、用掉的道具
+        if (S.acct.token) setWallet(msg.wallet);
+        if (msg.gain) setTimeout(() => toast(`🪙 獲得 ${msg.gain} 金幣${msg.win ? '（胡牌獎勵）' : ''}`), 1200);
         break;
       case 'chat':
         addChat(msg);
@@ -736,42 +742,100 @@
 
   // ---------- 背包商城 ----------
   const ITEMS = {
-    hint: { name: '提示卡', price: 300, cat: 'assist', quick: true, desc: '提供建議出牌一次。', long: '提供一次建議出牌，幫助你更容易胡牌！' },
-    time: { name: '加時卡', price: 400, cat: 'assist', quick: true, desc: '延長出牌思考時間 15 秒。', long: '好友對戰輪到你時、或休閒場聽牌後倒數時使用，這次出牌多 15 秒思考時間！' },
-    paw: { name: '貓掌拍擊', price: 200, cat: 'fx', quick: true, desc: '對其他玩家播放貓掌特效。', long: '對其他玩家拍一下貓掌，大家都看得到！' },
-    fish: { name: '小魚乾', price: 100, cat: 'fx', quick: true, desc: '贈送其他玩家小魚乾。', long: '送其他玩家一包小魚乾，表達友好！' },
-    firework: { name: '慶祝煙火', price: 500, cat: 'fx', quick: false, desc: '胡牌時播放專屬煙火特效。', long: '持有時，你胡牌會自動施放專屬煙火（用掉一個）！' },
+    hint: { name: '提示卡', price: MJShop.PRICES.hint, cat: 'assist', quick: true, desc: '提供建議出牌一次。', long: '提供一次建議出牌，幫助你更容易胡牌！' },
+    time: { name: '加時卡', price: MJShop.PRICES.time, cat: 'assist', quick: true, desc: '延長出牌思考時間 15 秒。', long: '好友對戰輪到你時、或休閒場聽牌後倒數時使用，這次出牌多 15 秒思考時間！' },
+    paw: { name: '貓掌拍擊', price: MJShop.PRICES.paw, cat: 'fx', quick: true, desc: '對其他玩家播放貓掌特效。', long: '對其他玩家拍一下貓掌，大家都看得到！' },
+    fish: { name: '小魚乾', price: MJShop.PRICES.fish, cat: 'fx', quick: true, desc: '贈送其他玩家小魚乾。', long: '送其他玩家一包小魚乾，表達友好！' },
+    firework: { name: '慶祝煙火', price: MJShop.PRICES.firework, cat: 'fx', quick: false, desc: '胡牌時播放專屬煙火特效。', long: '持有時，你胡牌會自動施放專屬煙火（用掉一個）！' },
     yarn: { name: '毛線球', cat: 'fx', quick: true, long: '丟一顆毛線球給其他玩家玩！' },
     heart: { name: '愛心', cat: 'fx', quick: true, long: '送其他玩家一顆愛心！' },
     can: { name: '貓咪罐頭', cat: 'fx', quick: true, long: '請其他玩家吃貓咪罐頭！' },
   };
   const BAG_ORDER = ['hint', 'time', 'paw', 'yarn', 'fish', 'heart', 'firework', 'can'];
   const SHOP_CATS = { rec: ['hint', 'time', 'paw', 'fish', 'firework'], fx: ['paw', 'fish', 'firework'], assist: ['hint', 'time'], boost: [] };
-  const COIN_PER_HAND = 20, COIN_PER_WIN = 100;
-  // 錢包存在這台裝置的瀏覽器：一開始送 2000 金幣和規格裡的道具
-  function loadWallet() {
-    let w = null;
-    try { w = JSON.parse(store.get('mj_wallet') || 'null'); } catch { w = null; }
-    if (!w || typeof w !== 'object' || typeof w.coins !== 'number' || !w.items) {
-      w = { coins: 2000, items: { hint: 3, time: 1, paw: 2, yarn: 3, fish: 5, heart: 1, firework: 1, can: 2 } };
-    }
-    // 資料可能被改壞：金幣和每樣道具都整理成 0 以上的整數，items 一定是一般物件
-    const num = (v) => Math.max(0, Math.floor(Number(v)) || 0);
-    const items = {};
-    if (w.items && typeof w.items === 'object' && !Array.isArray(w.items)) for (const [k, v] of Object.entries(w.items)) items[k] = num(v);
-    return { coins: num(w.coins), items };
+  // 錢包存在伺服器、跟著 Google 帳號走（瀏覽器改不到）；沒登入就沒有金幣和道具
+  store.del('mj_wallet'); // 舊版存在瀏覽器裡的錢包作廢
+  S.wallet = null;
+  S.acct = { clientId: '', token: store.get('mj_token') || null, gsi: null };
+  const owned = (id) => (S.wallet && S.wallet.items[id]) || 0;
+  async function api(path, body) {
+    const opt = { method: body ? 'POST' : 'GET', cache: 'no-store', headers: {} };
+    if (S.acct.token) opt.headers.Authorization = `Bearer ${S.acct.token}`;
+    if (body) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    const r = await fetch(path, opt);
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401 && path !== '/api/login') signedOut();
+    if (d && d.wallet) setWallet(d.wallet);
+    return { ok: r.ok, status: r.status, data: d };
   }
-  S.wallet = loadWallet();
-  const saveWallet = () => store.set('mj_wallet', JSON.stringify(S.wallet));
-  saveWallet();
-  // 開了兩個分頁：另一頁改了錢包就重讀，避免舊資料把對方剛買的東西蓋掉
-  addEventListener('storage', (e) => {
-    if (e.key !== 'mj_wallet') return;
-    S.wallet = loadWallet();
+  function setWallet(w) {
+    S.wallet = w;
     if (!$('#shopPanel').classList.contains('hidden')) renderShop();
-  });
-  const owned = (id) => S.wallet.items[id] || 0;
-  function useUp(id) { S.wallet.items[id] = Math.max(0, owned(id) - 1); saveWallet(); }
+  }
+  function signedOut() {
+    S.acct.token = null; store.del('mj_token');
+    S.wallet = null;
+    renderAcct();
+    if (!$('#shopPanel').classList.contains('hidden')) renderShop();
+  }
+  // 設定裡的帳號區塊、商城的登入提示
+  function renderAcct() {
+    const box = $('#acctBox');
+    if (!S.acct.clientId) { box.innerHTML = '<p class="acct-note">登入功能尚未開放，暫時無法使用金幣與道具。</p>'; return; }
+    if (S.acct.token) {
+      box.innerHTML = `<p class="acct-note">已登入 Google 帳號${S.wallet ? `・持有 ${fmt(S.wallet.coins)} 金幣` : ''}</p><button class="btn small" id="btnLogout">登出</button>`;
+      $('#btnLogout').onclick = logout;
+      return;
+    }
+    box.innerHTML = '<p class="acct-note">登入後才能領金幣、買道具；金幣和道具存在帳號裡，換裝置也在。</p><div class="gsi-btn" id="gsiSettings"></div>';
+    gsiButton($('#gsiSettings'));
+  }
+  // Google 登入按鈕（Google Identity Services）：要用時才載入
+  function loadGsi() {
+    if (S.acct.gsi) return S.acct.gsi;
+    S.acct.gsi = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client';
+      sc.async = true;
+      sc.onload = () => {
+        window.google.accounts.id.initialize({ client_id: S.acct.clientId, callback: onCredential, ux_mode: 'popup', auto_select: false });
+        resolve(window.google);
+      };
+      sc.onerror = () => { S.acct.gsi = null; reject(new Error('gsi')); };
+      document.head.appendChild(sc);
+    });
+    return S.acct.gsi;
+  }
+  function gsiButton(el) {
+    if (!el || !S.acct.clientId) return;
+    loadGsi().then((g) => {
+      if (!el.isConnected) return;
+      g.accounts.id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'zh-TW' });
+    }).catch(() => { el.textContent = '無法載入 Google 登入，請檢查網路後重新整理'; });
+  }
+  async function onCredential(resp) {
+    const r = await api('/api/login', { credential: resp && resp.credential }).catch(() => null);
+    if (!r || !r.ok) { toast((r && r.data && r.data.error) || '登入失敗，請再試一次'); return; }
+    S.acct.token = r.data.token;
+    store.set('mj_token', S.acct.token);
+    toast('已登入，金幣與道具已同步');
+    renderAcct();
+    if (!$('#shopPanel').classList.contains('hidden')) renderShop();
+    // 好友對戰中登入：重新打招呼，讓房間認得這個帳號（之後的每局金幣、道具都算進帳號）
+    if (S.mode === 'online' && S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ t: 'hello', id: S.id, name: myName(), avatar: S.avatar, token: S.acct.token }));
+  }
+  async function logout() {
+    await api('/api/logout', {}).catch(() => {});
+    try { window.google && window.google.accounts.id.disableAutoSelect(); } catch { /* ignore */ }
+    signedOut();
+    toast('已登出');
+  }
+  async function initAccount() {
+    if (location.protocol === 'file:') { renderAcct(); return; }
+    try { S.acct.clientId = (await getJSON('/api/config')).googleClientId || ''; } catch { S.acct.clientId = ''; }
+    if (S.acct.token) await api('/api/wallet').catch(() => {});
+    renderAcct();
+  }
   const fmt = (n) => n.toLocaleString('en-US');
   S.shop = { cat: 'rec', tab: 'bag', sel: 'hint', qty: 1 };
 
@@ -823,17 +887,29 @@
     $('#sdUse').disabled = !(it.quick && owned(sh.sel) > 0);
     $('#sdUse').textContent = it.quick ? (inGame() ? `使用（剩 ${owned(sh.sel)}）` : '進入牌局後可使用') : '胡牌時自動施放';
     if (!inGame() && it.quick) $('#sdUse').disabled = true;
-    $('#sdCoins').innerHTML = `<img src="/img/shop/coin.webp" alt="">持有 <b>${fmt(S.wallet.coins)}</b> 金幣`;
+    $('#sdCoins').innerHTML = S.wallet ? `<img src="/img/shop/coin.webp" alt="">持有 <b>${fmt(S.wallet.coins)}</b> 金幣` : '尚未登入';
+    // 沒登入：蓋一層登入提示
+    const lg = $('#shopLogin');
+    lg.classList.toggle('hidden', !!S.wallet);
+    if (!S.wallet) {
+      $('#shopLoginText').textContent = S.acct.clientId ? '登入 Google 帳號後，就能領金幣、買道具' : '登入功能尚未開放，暫時無法使用金幣與道具';
+      const gb = $('#shopGsi');
+      if (S.acct.clientId && S.acct.token) gb.textContent = '讀取錢包中…';
+      else if (S.acct.clientId && !gb.firstChild) gsiButton(gb);
+    }
   }
-  function buy(id, qty) {
+  async function buy(id, qty) {
     const it = ITEMS[id];
     if (!it.price) return;
+    if (!S.wallet) { toast('請先登入 Google 帳號'); return; }
     const cost = it.price * qty;
     if (S.wallet.coins < cost) { toast(`金幣不足（需要 ${fmt(cost)}，持有 ${fmt(S.wallet.coins)}）`); return; }
-    S.wallet.coins -= cost;
-    S.wallet.items[id] = owned(id) + qty;
-    saveWallet();
-    toast(`購買成功：${it.name} ×${qty}`);
+    if (S.buying) return;
+    S.buying = true;
+    try {
+      const r = await api('/api/buy', { id, qty });
+      toast(r.ok ? `購買成功：${it.name} ×${qty}` : (r.data.error || '購買失敗，請稍後再試'));
+    } catch { toast('購買失敗，請檢查網路'); } finally { S.buying = false; }
     renderShop();
   }
   $('#shopCats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) { S.shop.cat = b.dataset.cat; renderShop(); } });
@@ -851,33 +927,40 @@
   $('#sdUse').onclick = () => useItem(S.shop.sel);
 
   // ---------- 道具效果 ----------
-  function useItem(id) {
+  // 道具數量以伺服器為準：先請伺服器扣掉，成功了才產生效果
+  const spend = async (id) => {
+    try { const r = await api('/api/use', { id }); if (!r.ok) toast(r.data.error || '道具不足'); return r.ok; } catch { toast('無法使用道具，請檢查網路'); return false; }
+  };
+  async function useItem(id) {
     const v = S.view;
-    if (!inGame() || owned(id) <= 0) return;
+    if (!S.wallet) { toast('請先登入 Google 帳號'); return; }
+    if (!inGame() || owned(id) <= 0 || S.usingItem) return;
+    S.usingItem = true;
+    try { await useItemNow(id, v); } finally { S.usingItem = false; }
+  }
+  async function useItemNow(id, v) {
     if (id === 'hint') {
       if (!(v.options && v.options.kind === 'turn')) { toast('輪到你出牌時才能用提示卡'); return; }
       const t = suggestDiscard(v);
-      if (t == null) return;
-      useUp('hint');
+      if (t == null || !(await spend('hint'))) return;
       S.suggest = { key: S.selKey, tile: t };
-      closePanels(); render();
+      closePanels(); if (S.view) render();
       hintFx();
       toast(`💡 建議打出：${tname(t)}`);
       return;
     }
     if (id === 'time') {
       if (!v.deadline || !v.options) { toast(S.mode === 'online' ? '輪到你做決定時才能用加時卡' : '休閒場聽牌後開始倒數，倒數中才能用加時卡'); return; }
-      if (S.mode === 'online') { sendWS({ t: 'item', item: 'time' }); return; }
-      if (S.table.extendTime(0, 15000)) { useUp('time'); closePanels(); timeFx(); toast('⏰ 已延長 15 秒！'); renderShop(); }
-      else toast('現在不能加時（每次決定限用一張、每局最多 3 張），加時卡沒有用掉');
+      if (S.mode === 'online') { sendWS({ t: 'item', item: 'time' }); return; } // 伺服器確認能加時才扣
+      if (!S.table.canExtendTime(0)) { toast('現在不能加時（每次決定限用一張、每局最多 3 張），加時卡沒有用掉'); return; }
+      if (!(await spend('time'))) return;
+      if (S.table && S.table.extendTime(0, 15000)) { closePanels(); timeFx(); toast('⏰ 已延長 15 秒！'); }
       return;
     }
     if (!ITEMS[id].quick) return;
-    useUp(id);
     closePanels();
-    if (S.mode === 'online') sendWS({ t: 'fx', item: id });
-    else playFx(id, v.mySeat);
-    renderShop();
+    if (S.mode === 'online') { sendWS({ t: 'fx', item: id }); return; } // 伺服器扣道具後廣播
+    if (await spend(id)) playFx(id, v.mySeat);
   }
   /** 建議出牌：打出後向聽數最少、進張最多的那張 */
   function suggestDiscard(v) {
@@ -1074,26 +1157,20 @@
     }, 250);
   }
 
-  // 每局結束：發金幣；自己胡牌且持有煙火時自動施放
-  function onHandEndRewards(v) {
-    // 好友對戰重新整理（F5）後 S 會清空：已領過的局號另存 sessionStorage，避免同一局再領一次金幣、再放一次煙火
-    const key = `${S.mode}-${S.mode === 'online' ? S.roomCode : ''}-${v.handNo}-${v.seats.map((x) => x.name).join()}`;
+  // 每局結束發金幣：好友對戰由伺服器自己發（收到 'wallet' 訊息），休閒場向伺服器領；自己胡牌且持有煙火時自動施放
+  async function onHandEndRewards(v) {
+    if (S.mode !== 'solo' || !S.wallet) return;
+    const key = `${v.handNo}-${v.seats.map((x) => x.name).join()}`;
     if (S.coinHand === key) return;
     S.coinHand = key;
-    if (S.mode === 'online') {
-      if (ss.get('mj-coin-hand') === key) return;
-      ss.set('mj-coin-hand', key);
-    }
     const r = v.result;
-    const win = r && r.type === 'win' && r.winner === v.mySeat;
-    const gain = COIN_PER_HAND + (win ? COIN_PER_WIN : 0);
-    S.wallet.coins += gain;
-    saveWallet();
-    setTimeout(() => toast(`🪙 獲得 ${gain} 金幣${win ? '（胡牌獎勵）' : ''}`), 1200);
-    if (win && owned('firework') > 0) {
-      useUp('firework');
-      if (S.mode === 'online') sendWS({ t: 'fx', item: 'firework' }); else playFx('firework', v.mySeat);
-    }
+    const win = !!(r && r.type === 'win' && r.winner === v.mySeat);
+    try {
+      const res = await api('/api/solo-reward', { win });
+      if (res.ok) later(() => toast(`🪙 獲得 ${res.data.gain} 金幣${res.data.win ? '（胡牌獎勵）' : ''}`), 1200);
+      else if (res.data.error && res.data.error !== 'rate') later(() => toast(res.data.error), 1200);
+    } catch { /* 離線時不發 */ }
+    if (win && owned('firework') > 0 && S.mode === 'solo' && (await spend('firework'))) playFx('firework', v.mySeat);
   }
 
   // ---------- 遊戲畫面 ----------
@@ -1977,6 +2054,7 @@
   }
 
   // ---------- 事件 ----------
+  initAccount();
   // Esc：關掉最上層的面板（設定、排行榜、商店…），其次是聊天視窗
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;

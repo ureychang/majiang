@@ -194,8 +194,91 @@ const names = (g) => g.result.items.map(([n, t]) => n + t).join(' ');
     room.destroy();
   } finally { global.setTimeout = realST; global.clearTimeout = realCT; }
 }
+// 帳號與錢包（非同步）：Google token 驗證、購買／使用、發金幣限制、房間扣道具
+const asyncTests = (async () => {
+  const { verifyGoogleToken, Accounts, MemoryAccountStore, handleAccountApi, SOLO_PER_DAY, SOLO_WINS_PER_DAY } = require('../lib/account');
+  const Shop = require('../public/shared/shop');
+  const subtle = globalThis.crypto.subtle;
+  const kp = await subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const jwk = await subtle.exportKey('jwk', kp.publicKey);
+  const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
+  const sign = async (payload, kid = 'k1') => {
+    const head = `${b64({ alg: 'RS256', kid, typ: 'JWT' })}.${b64(payload)}`;
+    const sig = new Uint8Array(await subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(head)));
+    return `${head}.${Buffer.from(sig).toString('base64url')}`;
+  };
+  const fetchFn = async () => ({ ok: true, headers: { get: () => 'public, max-age=3600' }, json: async () => ({ keys: [{ ...jwk, kid: 'k1' }] }) });
+  const now = Date.now();
+  const good = { iss: 'https://accounts.google.com', aud: 'CID', sub: 'u1', exp: now / 1000 + 600, iat: now / 1000 };
+  assert.deepStrictEqual(await verifyGoogleToken(await sign(good), 'CID', { fetchFn }), { sub: 'u1' });
+  const bad = async (p, kid) => { try { await verifyGoogleToken(await sign(p, kid), 'CID', { fetchFn }); return false; } catch (e) { return true; } };
+  assert(await bad({ ...good, aud: 'OTHER' }), '別的網站的 token 不能用');
+  assert(await bad({ ...good, exp: now / 1000 - 3600 }), '過期');
+  assert(await bad({ ...good, iss: 'evil' }), '發行者不對');
+  assert(await bad(good, 'nokey'), '不認識的金鑰');
+  const tampered = (await sign(good)).split('.'); tampered[1] = b64({ ...good, sub: 'admin' });
+  await assert.rejects(verifyGoogleToken(tampered.join('.'), 'CID', { fetchFn }), '竄改內容後簽章不符');
+
+  let clock = now;
+  const acc = new Accounts(new MemoryAccountStore(), { clientId: 'CID', verify: (c) => verifyGoogleToken(c, 'CID', { fetchFn }), now: () => clock });
+  const call = (path, body, token, method = body ? 'POST' : 'GET') => handleAccountApi(acc, { method, path, auth: token ? `Bearer ${token}` : '', body: body ? JSON.stringify(body) : '', ip: '1.1.1.1' });
+  assert.strictEqual((await call('/api/wallet')).status, 401, '沒登入不能看錢包');
+  const lg = await call('/api/login', { credential: await sign(good) });
+  assert.strictEqual(lg.status, 200);
+  const tok = lg.body.token;
+  assert.deepStrictEqual(lg.body.wallet, { coins: Shop.START.coins, items: Shop.START.items }, '新帳號拿到起始金幣和道具');
+  let r = await call('/api/buy', { id: 'firework', qty: 2 }, tok);
+  assert(r.body.ok && r.body.wallet.coins === Shop.START.coins - 2 * Shop.PRICES.firework && r.body.wallet.items.firework === Shop.START.items.firework + 2);
+  assert(!(await call('/api/buy', { id: 'yarn', qty: 1 }, tok)).body.ok, '非賣品不能買');
+  assert(!(await call('/api/buy', { id: 'hint', qty: -5 }, tok)).body.ok, '數量不能是負的');
+  assert(!(await call('/api/buy', { id: 'hint', qty: 99 }, tok)).body.ok, '金幣不夠');
+  for (let i = 0; i < Shop.START.items.heart; i++) assert((await call('/api/use', { id: 'heart' }, tok)).body.ok);
+  assert(!(await call('/api/use', { id: 'heart' }, tok)).body.ok, '用完就不能再用');
+  // 休閒場領金幣：間隔與每日上限（從台灣時間凌晨 1 點開始，測試中不會跨日）
+  clock = Math.floor((now + 8 * 3600000) / 86400000) * 86400000 - 8 * 3600000 + 3600000;
+  const before = (await call('/api/wallet', null, tok)).body.wallet.coins;
+  r = await call('/api/solo-reward', { win: true }, tok);
+  assert(r.body.ok && r.body.gain === Shop.COIN_PER_HAND + Shop.COIN_PER_WIN && r.body.wallet.coins === before + r.body.gain);
+  assert.strictEqual((await call('/api/solo-reward', { win: true }, tok)).status, 429, '太快再領要被擋');
+  let wins = 1, count = 1;
+  for (let i = 0; i < SOLO_PER_DAY + 5; i++) { clock += 30000; r = await call('/api/solo-reward', { win: true }, tok); if (r.body.ok) { count++; if (r.body.win) wins++; } }
+  assert.strictEqual(count, SOLO_PER_DAY); assert.strictEqual(wins, SOLO_WINS_PER_DAY);
+  await call('/api/logout', {}, tok);
+  assert.strictEqual((await call('/api/wallet', null, tok)).status, 401, '登出後憑證失效');
+
+  // 好友對戰：沒登入不能用特效；登入後伺服器扣道具、每局發金幣
+  const Room = require('../lib/room');
+  const lg2 = await handleAccountApi(acc, { method: 'POST', path: '/api/login', body: JSON.stringify({ credential: await sign({ ...good, sub: 'u2' }) }), ip: '2.2.2.2' });
+  assert.strictEqual((await call('/api/login', { credential: await sign(good) })).status, 429, '同一個 IP 連續登入要限流');
+  clock += 2000;
+  const tok2 = lg2.body.token;
+  const room = new Room('WXYZ', () => {}, { account: {
+    resolve: (t) => acc.session(t), award: async (s2, w) => acc.award(s2, w), use: async (s2, id) => acc.use(s2, id), grant: async (s2, id) => acc.grant(s2, id),
+  } });
+  const ws = () => ({ readyState: 1, sent: [], send(m) { this.sent.push(JSON.parse(m)); }, close() {} });
+  const a = ws(), b = ws();
+  room.onMessage(a, JSON.stringify({ t: 'hello', id: 'a', name: '甲', token: tok2 }));
+  room.onMessage(b, JSON.stringify({ t: 'hello', id: 'b', name: '乙' }));
+  await new Promise((res) => setTimeout(res, 20));
+  room.onMessage(a, JSON.stringify({ t: 'start' }));
+  room.onMessage(b, JSON.stringify({ t: 'fx', item: 'paw' }));
+  assert(b.sent.some((m) => m.t === 'error' && /登入/.test(m.msg)), '沒登入不能用道具');
+  room.onMessage(a, JSON.stringify({ t: 'fx', item: 'paw' }));
+  await new Promise((res) => setTimeout(res, 20));
+  assert(b.sent.some((m) => m.t === 'fx' && m.item === 'paw'), '扣完道具才廣播');
+  assert.strictEqual(acc.wallet('u2').items.paw, Shop.START.items.paw - 1);
+  room.onMessage(a, JSON.stringify({ t: 'fx', item: 'firework' }));
+  assert.strictEqual(acc.wallet('u2').items.firework, Shop.START.items.firework, '煙火不能手動施放');
+  const c0 = acc.wallet('u2').coins;
+  await room.rewardHand([{ seat: room.members[0].seat, win: false }, { seat: room.members[1].seat, win: true }]);
+  assert.strictEqual(acc.wallet('u2').coins, c0 + Shop.COIN_PER_HAND, '每局發金幣給登入的玩家');
+  assert(a.sent.some((m) => m.t === 'wallet' && m.gain === Shop.COIN_PER_HAND));
+  room.destroy();
+})();
+asyncTests.catch((e) => { console.error(e); process.exit(1); });
+
 const ms = Date.now() - t0;
 console.log(`對局 ${N}：胡 ${wins}（自摸 ${tsumo}）、流局 ${draws}、最大台數 ${maxTai}`);
 console.log(`平均每局 ${(ms / N).toFixed(1)} ms，每個動作 ${(ms / totalActs).toFixed(2)} ms`);
 console.log('台型出現次數：', taiCount);
-console.log(`全部測試通過 ✅（SEED=${SEED}）`);
+asyncTests.then(() => console.log(`全部測試通過 ✅（SEED=${SEED}）`));

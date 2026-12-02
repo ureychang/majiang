@@ -6,6 +6,7 @@ const path = require('path');
 const { WebSocketServer } = require('ws');
 const Room = require('./lib/room');
 const { MemoryStats, sanitizeSolo, RateLimiter } = require('./lib/stats');
+const { Accounts, MemoryAccountStore, handleAccountApi } = require('./lib/account');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -19,6 +20,20 @@ const ROOM_IDLE_MS = 10 * 60 * 1000;
 const rooms = new Map(); // code -> Room
 const stats = new MemoryStats(); // Node 版戰績只存在記憶體
 const soloLimit = new RateLimiter();
+// 帳號與錢包（Node 版存在記憶體）；GOOGLE_CLIENT_ID 沒設定時登入功能關閉
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+const accounts = new Accounts(new MemoryAccountStore(), { clientId: GOOGLE_CLIENT_ID });
+const roomAccount = {
+  resolve: (token) => accounts.session(token),
+  award: async (sub, win) => accounts.award(sub, win),
+  use: async (sub, id) => accounts.use(sub, id),
+  grant: async (sub, id) => accounts.grant(sub, id),
+};
+function readBody(req, max, cb) {
+  let raw = '', over = false;
+  req.on('data', (c) => { raw += c; if (raw.length > max) { over = true; req.destroy(); } });
+  req.on('end', () => { if (!over) cb(raw); });
+}
 const sendJSON = (res, data, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
 
 const createLimit = new RateLimiter({ minGap: 2000, perHour: 60 }); // 開房：每個 IP 兩次至少隔 2 秒、每小時 60 間
@@ -40,9 +55,18 @@ const server = http.createServer((req, res) => {
     if (!createLimit.allow(req.socket.remoteAddress)) { sendJSON(res, { error: '開房太頻繁，請稍後再試' }, 429); return; }
     const code = rooms.size < MAX_ROOMS ? newCode() : null;
     if (!code) { sendJSON(res, { error: '伺服器忙碌中' }, 503); return; }
-    rooms.set(code, new Room(code, () => rooms.delete(code), { onRecord: (records, level) => stats.record('online', level, records) }));
+    rooms.set(code, new Room(code, () => rooms.delete(code), { onRecord: (records, level) => stats.record('online', level, records), account: roomAccount }));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ code }));
+    return;
+  }
+  if (pathname === '/api/config') { sendJSON(res, { googleClientId: GOOGLE_CLIENT_ID }); return; }
+  if (['/api/login', '/api/logout', '/api/wallet', '/api/buy', '/api/use', '/api/solo-reward'].includes(pathname)) {
+    readBody(req, 8192, (body) => {
+      handleAccountApi(accounts, { method: req.method, path: pathname, auth: req.headers.authorization, body, ip: req.socket.remoteAddress })
+        .then((r) => (r ? sendJSON(res, r.body, r.status) : sendJSON(res, { error: 'Method Not Allowed' }, 405)))
+        .catch(() => sendJSON(res, { error: '伺服器錯誤' }, 500));
+    });
     return;
   }
   if (pathname === '/api/leaderboard') { sendJSON(res, { mode: url.searchParams.get('mode') || 'all', rows: stats.top(url.searchParams.get('mode')) }); return; }

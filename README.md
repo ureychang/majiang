@@ -35,7 +35,12 @@
 | 貓掌拍擊、小魚乾、毛線球、愛心、貓咪罐頭 | 從你的名牌飛向其他玩家的名牌；好友對戰時全房間都看得到 |
 | 慶祝煙火 | 持有時，你胡牌會自動施放煙火（用掉一個） |
 
-金幣與背包存在玩家自己的瀏覽器（`localStorage`）：一開始送 2,000 金幣和 8 種道具（共 18 個），每打完一局 +20、胡牌再 +100。毛線球、愛心、貓咪罐頭是非賣品，只有初始贈送。換裝置或清除瀏覽資料會重來；開兩個分頁時會互相同步。
+金幣與背包存在伺服器、跟著 Google 帳號走（瀏覽器改不到數字，換裝置也還在）。沒登入也能玩，只是沒有金幣和道具。新帳號送 2,000 金幣和 8 種道具（共 18 個），每打完一局 +20、胡牌再 +100。毛線球、愛心、貓咪罐頭是非賣品，只有初始贈送。
+
+- 好友對戰：每局結束由伺服器直接發金幣；特效道具、加時卡由伺服器先扣再生效；贏家持有慶祝煙火時由伺服器自動施放。
+- 休閒場：牌局在瀏覽器裡跑，伺服器無法驗證輸贏，所以限量：兩次領金幣至少隔 25 秒、每天最多 150 局，其中胡牌獎勵每天最多 40 次（台灣時間換日）。
+- 伺服器只存 Google 帳號的編號（`sub`），不存 Email、姓名或頭像；登入狀態保留 30 天。
+- 改版前存在瀏覽器裡的舊錢包已作廢，所有人從新帳號的起始金幣重新開始。
 
 ### 角色反應動畫
 
@@ -122,7 +127,7 @@
 | 電腦難度強弱 | `public/shared/mahjong.js` 的 `AI_LEVELS` |
 | 好友對戰限時 | `lib/room.js` 的 `TURN_TIMEOUT`、`CLAIM_TIMEOUT`、`END_TIMEOUT`；打牌後固定等待 `claimHold` |
 | 流局張數 | `public/shared/mahjong.js` 的 `WALL_KEEP` |
-| 道具價格、每局金幣 | `public/app.js` 的 `ITEMS`、`COIN_PER_HAND`、`COIN_PER_WIN` |
+| 道具價格、起始金幣與道具、每局金幣 | `public/shared/shop.js`（前後端共用，伺服器以這份為準） |
 | 開局動畫等待 | `lib/room.js` 的 `introDelay` |
 | 休閒場聽牌後限時 | `public/app.js` 的 `startSolo`（`turnTimeout`、`claimTimeout`、`tenpaiOnly`） |
 
@@ -156,7 +161,7 @@
 
 ## 本機執行
 
-- `npm start`（Node.js 版伺服器）：Node.js 18 以上。
+- `npm start`（Node.js 版伺服器）：Node.js 20 以上。
 - `npm run dev`、`npm run deploy`（Cloudflare 工具 wrangler 4）：Node.js 22.12 以上。
 
 ```bash
@@ -186,6 +191,8 @@ npm test
 
 **自動部署**：Cloudflare 後台已連結 GitHub repo，推送到 `main` 分支約 1 分鐘後自動重新部署。
 
+**Google 登入設定**：登入用的 OAuth 用戶端 ID 寫在 `wrangler.jsonc` 的 `vars.GOOGLE_CLIENT_ID`（這串 ID 是公開的，不是密鑰）；Node 版用環境變數 `GOOGLE_CLIENT_ID`。沒設定時登入按鈕不出現，金幣與道具無法使用。用戶端 ID 在 Google Cloud Console 的「API 和服務 → 憑證」建立（類型選「網頁應用程式」），「已授權的 JavaScript 來源」要加上 `https://majiang.ureychang.workers.dev`（本機測試再加 `http://localhost:3000`）。
+
 手動部署：
 
 ```bash
@@ -199,7 +206,7 @@ npm run deploy
 
 手動部署會把工作區裡還沒 commit 的檔案一起上傳；平常一律用 push 觸發的自動部署，手動部署前先確認 `git status` 乾淨。
 
-> `server.js` 是 Node.js 版伺服器，可部署到任何 Node 主機（附 `Dockerfile`，`.dockerignore` 排除素材與工具），戰績只存在記憶體。放在反向代理後面時，限流看到的 IP 會是代理的 IP。兩個版本共用 `lib/room.js` 和 `lib/stats.js`。
+> `server.js` 是 Node.js 版伺服器，可部署到任何 Node 主機（附 `Dockerfile`，`.dockerignore` 排除素材與工具），戰績與錢包只存在記憶體（重開就清空）。放在反向代理後面時，限流看到的 IP 會是代理的 IP。兩個版本共用 `lib/room.js`、`lib/stats.js` 和 `lib/account.js`。
 
 ## API
 
@@ -211,6 +218,13 @@ npm run deploy
 | GET | `/api/leaderboard?mode=all\|online\|solo` | 排行榜前 50 名（依累積分數） |
 | GET | `/api/player?name=暱稱` | 個人戰績與最近 20 局 |
 | POST | `/api/record` | 休閒場每局結束時由前端回報成績（伺服器檢查輸贏方向與分數是否合理，每個 IP 間隔至少 15 秒、每小時最多 40 筆） |
+| GET | `/api/config` | 前端設定：`{ googleClientId }` |
+| POST | `/api/login` | `{ credential }`（Google 登入按鈕給的 ID token）→ `{ token, wallet }`；每個 IP 兩次至少隔 1 秒、每小時最多 60 次 |
+| POST | `/api/logout` | 讓登入憑證失效 |
+| GET | `/api/wallet` | 錢包 `{ coins, items }`（以下都要 `Authorization: Bearer <token>`） |
+| POST | `/api/buy` | `{ id, qty }` 購買道具 |
+| POST | `/api/use` | `{ id }` 用掉一個道具（休閒場、提示卡） |
+| POST | `/api/solo-reward` | `{ win }` 休閒場每局領金幣（有頻率與每日上限） |
 
 ## 專案結構
 
@@ -220,6 +234,8 @@ wrangler.jsonc           Cloudflare 設定
 server.js                Node.js 版伺服器
 lib/room.js              房間邏輯：成員、角色、難度、開局、斷線重連（兩種伺服器共用）
 lib/stats.js             戰績資料檢查；Node 版的記憶體戰績
+lib/account.js           Google 登入驗證、錢包（購買、使用、發金幣）；Node 版的記憶體儲存
+public/shared/shop.js    道具價格、起始金幣與道具、每局金幣（前後端共用）
 public/shared/mahjong.js 規則引擎、台數計算、電腦 AI（前後端共用）
 public/shared/table.js   牌桌控制：多局、分數、莊家輪替、電腦出牌、逾時、角色清單
 public/app.js            前端：畫面、提示、排行榜／戰績面板

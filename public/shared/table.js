@@ -94,7 +94,7 @@
           if (!st.human) return;
           const win = r.type === 'win' && r.winner === i;
           records.push({
-            name: st.name, delta: r.delta[i], win, tsumo: win && !!r.selfDraw,
+            seat: i, name: st.name, delta: r.delta[i], win, tsumo: win && !!r.selfDraw,
             dealin: r.type === 'win' && !r.selfDraw && r.from === i, tai: win ? Math.max(r.tai, ...(r.payments || []).map((p) => p.tai)) : 0, // 含莊家、連莊台，和結算畫面實收的台數一致
           });
         });
@@ -250,16 +250,23 @@
     }
 
     /** 加時卡：目前輪到這位真人做決定時，延長倒數 ms 毫秒 */
-    extendTime(s, ms) {
+    /** 現在能不能用加時卡（每次決定限用一張、每局每人最多 3 張） */
+    canExtendTime(s) {
       const g = this.game;
       if (!g || g.phase !== 'play' || !this.deadline || !this.humanTimer) return false;
       if (this.seats[s].ai || !g.optionsFor(s)) return false;
-      // 道具庫存在玩家瀏覽器裡，伺服器無法核對：至少限制每次決定只能加一次、每局每人最多 3 次
+      const u = (this.timeUses || {})[s];
+      if (!u || u.hand !== this.handNo) return true;
+      return u.last !== `${this.handNo}:${g.seq}` && u.count < 3;
+    }
+
+    extendTime(s, ms) {
+      if (!this.canExtendTime(s)) return false;
+      const g = this.game;
       const key = `${this.handNo}:${g.seq}`;
       this.timeUses = this.timeUses || {};
       const u = this.timeUses[s] || { hand: -1, count: 0, last: '' };
       if (u.hand !== this.handNo) { u.hand = this.handNo; u.count = 0; u.last = ''; }
-      if (u.last === key || u.count >= 3) return false;
       u.last = key; u.count++;
       this.timeUses[s] = u;
       clearTimeout(this.humanTimer);

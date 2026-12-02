@@ -2,6 +2,9 @@
 // 靜態網頁（public/）由 Workers Static Assets 直接提供。
 import Room from '../lib/room.js';
 import { sanitizeBatch, sanitizeSolo, RateLimiter, normMode, cleanName, RECENT_KEEP } from '../lib/stats.js';
+import { Accounts, handleAccountApi } from '../lib/account.js';
+
+const ACCOUNT_PATHS = ['/api/login', '/api/logout', '/api/wallet', '/api/buy', '/api/use', '/api/solo-reward'];
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
@@ -26,6 +29,17 @@ export default {
         if (r.ok) return Response.json({ code });
       }
       return new Response('busy', { status: 503 });
+    }
+
+    // 登入與錢包：全部交給 StatsDO（全站只有一個實例，金幣不會算錯）
+    if (url.pathname === '/api/config') return json({ googleClientId: env.GOOGLE_CLIENT_ID || '' });
+    if (ACCOUNT_PATHS.includes(url.pathname)) {
+      const body = request.method === 'POST' ? await request.text() : '';
+      if (body.length > 8192) return json({ error: 'too large' }, 413);
+      const headers = { 'x-solo-ip': request.headers.get('CF-Connecting-IP') || '?' };
+      const auth = request.headers.get('Authorization');
+      if (auth) headers.Authorization = auth;
+      return statsStub(env).fetch(`https://stats${url.pathname}`, { method: request.method, headers, body: request.method === 'POST' ? body : undefined });
     }
 
     // 戰績／排行榜
@@ -75,7 +89,19 @@ export class RoomDO {
     if (url.pathname === '/init') {
       if (this.room && !this.room.closed) return new Response('taken', { status: 409 });
       const env = this.env;
+      // 房間裡的錢包操作（發金幣、扣道具）也交給 StatsDO；這些 /internal 路徑外面連不到
+      const internal = async (path, data) => {
+        const r = await statsStub(env).fetch(`https://stats/internal/${path}`, { method: 'POST', body: JSON.stringify(data) });
+        return r.json();
+      };
+      const account = {
+        resolve: async (token) => (await internal('resolve', { token })).sub || null,
+        award: (sub, win) => internal('award', { sub, win }),
+        use: (sub, id) => internal('use', { sub, id }),
+        grant: (sub, id) => internal('grant', { sub, id }),
+      };
       this.room = new Room(url.searchParams.get('code'), () => { this.room = null; }, {
+        account,
         onRecord: (records, level) => {
           const batch = sanitizeBatch('online', level, records);
           if (!batch) return;
@@ -111,8 +137,22 @@ export class RoomDO {
 
 // 戰績資料庫：全站只有一個（idFromName('global')），存在 SQLite
 export class StatsDO {
-  constructor(state) {
+  constructor(state, env) {
     this.sql = state.storage.sql;
+    // 帳號：只存 Google 的 sub；錢包整包存成 JSON
+    this.sql.exec('CREATE TABLE IF NOT EXISTS users (sub TEXT PRIMARY KEY, data TEXT NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, sub TEXT NOT NULL, exp INTEGER NOT NULL)');
+    const sql = this.sql;
+    this.accounts = new Accounts({
+      getUser(sub) { const r = sql.exec('SELECT data FROM users WHERE sub = ?', sub).toArray()[0]; return r ? JSON.parse(r.data) : null; },
+      putUser(u) { sql.exec('INSERT INTO users (sub, data) VALUES (?, ?) ON CONFLICT (sub) DO UPDATE SET data = excluded.data', u.sub, JSON.stringify(u)); },
+      getSession(hash) { return sql.exec('SELECT sub, exp FROM sessions WHERE hash = ?', hash).toArray()[0] || null; },
+      putSession(hash, sub, exp) {
+        sql.exec('DELETE FROM sessions WHERE exp < ?', Date.now());
+        sql.exec('INSERT OR REPLACE INTO sessions (hash, sub, exp) VALUES (?, ?, ?)', hash, sub, exp);
+      },
+      delSession(hash) { sql.exec('DELETE FROM sessions WHERE hash = ?', hash); },
+    }, { clientId: (env && env.GOOGLE_CLIENT_ID) || '' });
     this.sql.exec(`CREATE TABLE IF NOT EXISTS stats (
       name TEXT NOT NULL, mode TEXT NOT NULL,
       hands INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, tsumo INTEGER NOT NULL DEFAULT 0,
@@ -137,6 +177,24 @@ export class StatsDO {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (ACCOUNT_PATHS.includes(url.pathname)) {
+      const r = await handleAccountApi(this.accounts, {
+        method: request.method, path: url.pathname, auth: request.headers.get('Authorization'),
+        body: request.method === 'POST' ? await request.text() : '', ip: request.headers.get('x-solo-ip'),
+      });
+      return r ? json(r.body, r.status) : new Response('Method Not Allowed', { status: 405 });
+    }
+    if (url.pathname.startsWith('/internal/') && request.method === 'POST') {
+      const b = await request.json().catch(() => ({}));
+      const a = this.accounts;
+      const p = url.pathname.slice(10);
+      if (p === 'resolve') return json({ sub: await a.session(b.token) });
+      if (typeof b.sub !== 'string' || !b.sub) return json({ ok: false }, 400);
+      if (p === 'award') return json(a.award(b.sub, !!b.win));
+      if (p === 'use') return json(a.use(b.sub, b.id));
+      if (p === 'grant') return json(a.grant(b.sub, b.id));
+      return new Response('Not Found', { status: 404 });
+    }
     if (url.pathname === '/create-allow' && request.method === 'POST') {
       if (!this.createLimit) this.createLimit = new RateLimiter({ minGap: 2000, perHour: 60 });
       return this.createLimit.allow(request.headers.get('x-solo-ip') || '?') ? json({ ok: true }) : json({ ok: false }, 429);
