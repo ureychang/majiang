@@ -1,16 +1,18 @@
 """把 素材/expressions/cXX-<表情>.webp（4×2 共 8 格）轉成遊戲用的橫向精靈圖。
 
 輸出：public/img/cats/<表情>/cXX.webp（8 格橫排，每格同樣大小、貓在格子裡的位置不變）
-用法：python3 tools/build_expressions.py
+用法：python3 tools/build_expressions.py [c01 c02 …]（不給代號就全部重做）
 """
-import glob, os, re
+import glob, os, re, sys
 from PIL import Image
+from orange_tiles import recolor
 
 SRC = '素材/expressions'
 OUT = 'public/img/cats'
 COLS, ROWS = 4, 2
 FRAME = 240  # 每格輸出成 240×240 正方形（貓等比縮放、置中靠下）
 FIT_HEIGHT = {'c02', 'c14'}  # 這些貓依高度填滿格子
+TILE_CATS = {'c01', 'c15', 'c24'}  # 手拿綠底麻將牌的貓：輸出後把牌的綠底改成橘色（tools/orange_tiles.py）
 
 done = {}
 for path in sorted(glob.glob(os.path.join(SRC, 'c??-*.webp'))):
@@ -18,6 +20,8 @@ for path in sorted(glob.glob(os.path.join(SRC, 'c??-*.webp'))):
     if not m:
         continue
     cat, expr = m.groups()
+    if sys.argv[1:] and cat not in sys.argv[1:]:
+        continue
     im = Image.open(path).convert('RGBA')
     cw, ch = im.width / COLS, im.height / ROWS
     cells = [im.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
@@ -36,7 +40,10 @@ for path in sorted(glob.glob(os.path.join(SRC, 'c??-*.webp'))):
             t = t.crop(((fw - FRAME) // 2, 0, (fw - FRAME) // 2 + FRAME, fh))
         strip.paste(t, (i * FRAME + (FRAME - t.width) // 2, FRAME - fh))
     os.makedirs(os.path.join(OUT, expr), exist_ok=True)
-    strip.save(os.path.join(OUT, expr, cat + '.webp'), quality=88, method=6)
+    out = os.path.join(OUT, expr, cat + '.webp')
+    strip.save(out, quality=88, method=6)
+    if cat in TILE_CATS:
+        recolor(out, True)
     done.setdefault(expr, []).append((cat, fw, fh))
 
 for expr, items in done.items():
