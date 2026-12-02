@@ -32,6 +32,8 @@
       this.claimTimeout = opts.claimTimeout || 0;
       this.endTimeout = opts.endTimeout || 0;
       this.tenpaiOnly = !!opts.tenpaiOnly;
+      // claimHold：每張牌打出後固定等這麼久（ms）再讓下一家摸牌，沒人能吃碰也一樣；0 = 不等（休閒場）
+      this.claimHold = opts.claimHold || 0;
       this.endTimer = null;
       this.endDeadline = null;
       // 開局動畫（擲骰定莊、換莊提示）的時間：這段時間內電腦先不動作 { first: 第一局, next: 之後每局 }
@@ -62,7 +64,7 @@
       this.endDeadline = null;
       this.game = new MJ.Game({
         dealer: this.dealer, roundWind: this.roundWind, lian: this.lian,
-        names: this.seats.map((s) => s.name),
+        names: this.seats.map((s) => s.name), claimWindow: this.claimHold > 0,
       });
       this.handNo++;
       this.holdUntil = Date.now() + (this.handNo === 1 ? this.introDelay.first : this.introDelay.next);
@@ -93,7 +95,7 @@
           const win = r.type === 'win' && r.winner === i;
           records.push({
             name: st.name, delta: r.delta[i], win, tsumo: win && !!r.selfDraw,
-            dealin: r.type === 'win' && !r.selfDraw && r.from === i, tai: win ? r.tai : 0,
+            dealin: r.type === 'win' && !r.selfDraw && r.from === i, tai: win ? Math.max(r.tai, ...(r.payments || []).map((p) => p.tai)) : 0, // 含莊家、連莊台，和結算畫面實收的台數一致
           });
         });
         try { if (records.length) this.onHandEnd(records); } catch (e) { /* 戰績失敗不影響遊戲 */ }
@@ -128,6 +130,16 @@
       const need = [0, 1, 2, 3].filter((s) => g.optionsFor(s));
       const ai = need.filter((s) => this.seats[s].ai);
       const hu = need.filter((s) => !this.seats[s].ai);
+      if (!need.length && g.pending && g.pending.kind === 'claim') { // 沒人能吃碰：等一段和電腦考慮差不多的時間再往下
+        clearTimeout(this.humanTimer);
+        this.humanTimer = null; this.deadline = null; this.deadlineSeq = -1;
+        this.aiTimer = setTimeout(() => {
+          this.aiTimer = null;
+          if (this.game !== g || this.destroyed) return;
+          if (g.closeClaimWindow()) this.changed();
+        }, Math.max(this.claimHold, this.holdUntil - Date.now()));
+        return;
+      }
       if (ai.length) {
         const delay = Math.max(g.pending.kind === 'turn' ? this.aiDelay : Math.min(350, this.aiDelay), this.holdUntil - Date.now());
         this.aiTimer = setTimeout(() => {
@@ -146,8 +158,11 @@
         if (this.deadlineSeq !== g.seq) {
           clearTimeout(this.humanTimer);
           this.deadlineSeq = g.seq;
-          this.deadline = Date.now() + t;
-          this.humanTimer = setTimeout(() => this.onTimeout(g), t);
+          // 同一個決定的期限只算一次：斷線交給電腦再秒連回來，不能重新拿到完整的倒數
+          const sd = this.seqDeadline;
+          if (sd && sd.game === g && sd.seq === g.seq) this.deadline = Math.max(sd.at, Date.now() + 300);
+          else { this.deadline = Date.now() + t; this.seqDeadline = { game: g, seq: g.seq, at: this.deadline }; }
+          this.humanTimer = setTimeout(() => this.onTimeout(g), this.deadline - Date.now());
         }
       } else {
         clearTimeout(this.humanTimer);
@@ -174,8 +189,10 @@
     onTimeout(g) {
       this.humanTimer = null;
       if (this.game !== g || this.destroyed || g.phase !== 'play') return;
+      const seq = g.seq; // 只處理這一次逾時的決定；牌局往下走（輪到下一家）就停，不要順手幫下一位真人出牌
       for (let s = 0; s < 4; s++) {
-        if (g.phase !== 'play' || this.seats[s].ai) continue;
+        if (g.seq !== seq || g.phase !== 'play') break;
+        if (this.seats[s].ai) continue;
         if (this.tenpaiOnly && !this.isTenpai(s)) continue;
         const opt = g.optionsFor(s);
         if (!opt) continue;
@@ -246,6 +263,7 @@
       this.timeUses[s] = u;
       clearTimeout(this.humanTimer);
       this.deadline += ms;
+      if (this.seqDeadline && this.seqDeadline.game === g) this.seqDeadline.at = this.deadline;
       this.humanTimer = setTimeout(() => this.onTimeout(g), Math.max(0, this.deadline - Date.now()));
       this.onUpdate();
       return true;

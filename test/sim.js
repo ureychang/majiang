@@ -58,6 +58,46 @@ for (let g = 0; g < N; g++) {
     assert(MJ.isComplete(MJ.countsOf(p.hand)), '胡牌手牌不完整');
   }
 }
+// 平胡只算兩面聽
+{
+  const base = { melds: [], flowers: [], selfDraw: false, seatWind: 1, roundWind: 0, lastTile: false, kongDraw: false, robKong: false };
+  const h = [0, 1, 2, 3, 4, 5, 15, 16, 17, 19, 20, 21, 23, 24, 25, 13, 13];
+  const has = (w) => MJ.scoreHand({ ...base, hand: h, winTile: w }).items.some(([n]) => n === '平胡');
+  assert.strictEqual(has(3), true, '兩面聽應算平胡');
+  assert.strictEqual(has(4), false, '嵌張不算平胡');
+  assert.strictEqual(has(2), false, '邊張不算平胡');
+  assert.strictEqual(has(13), false, '單吊不算平胡');
+}
+
+// 休閒場戰績：胡 0 台也要收
+{
+  const { sanitizeSolo } = require('../lib/stats');
+  assert(sanitizeSolo({ name: 'A', delta: 50, win: true, tai: 0 }), '0 台胡應該通過');
+  assert(!sanitizeSolo({ name: 'A', delta: -50, win: true, tai: 0 }), '胡牌卻扣分應該擋掉');
+}
+
+// 逾時只處理逾時的那一位，不能順手幫下一位真人出牌；斷線重連不重新計時
+{
+  const Table = require('../public/shared/table');
+  const t = new Table({ players: [{ name: 'A' }, { name: 'B', ai: true }, { name: 'C', ai: true }, { name: 'D' }], dealer: 2, turnTimeout: 25000, claimTimeout: 12000, aiDelay: 0 });
+  t.startHand();
+  const g = t.game;
+  clearTimeout(t.aiTimer); clearTimeout(t.humanTimer);
+  const tile = g.players[2].hand.find((x) => x < 27);
+  g.players[0].hand = g.players[0].hand.filter((x) => x !== tile).slice(0, 14).concat([tile, tile]);
+  g.players[1].hand = g.players[1].hand.filter((x) => x !== tile);
+  g.players[3].hand = [27, 27, 28, 28, 29, 29, 30, 30, 31, 31, 32, 32, 33, 33, 27, 28].filter((x) => x !== tile);
+  g.act(2, { type: 'discard', tile });
+  assert.strictEqual(g.pending.kind, 'claim');
+  t.onTimeout(g);
+  assert.strictEqual(g.players[3].discards.length, 0, '下一位真人不該被自動出牌');
+  assert.strictEqual(g.pending.seat, 3);
+  t.holdUntil = 0; t.deadlineSeq = -1; t.changed();
+  const d1 = t.deadline;
+  t.setAI(3, true); t.setAI(3, false, 'D');
+  assert.strictEqual(t.deadline, d1, '斷線重連不應重新計時');
+  t.destroy();
+}
 const ms = Date.now() - t0;
 console.log(`對局 ${N}：胡 ${wins}（自摸 ${tsumo}）、流局 ${draws}、最大台數 ${maxTai}`);
 console.log(`平均每局 ${(ms / N).toFixed(1)} ms，每個動作 ${(ms / totalActs).toFixed(2)} ms`);

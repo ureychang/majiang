@@ -21,19 +21,25 @@ const stats = new MemoryStats(); // Node 版戰績只存在記憶體
 const soloLimit = new RateLimiter();
 const sendJSON = (res, data, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
 
+const createLimit = new RateLimiter({ minGap: 2000, perHour: 60 }); // 開房：每個 IP 兩次至少隔 2 秒、每小時 60 間
+const MAX_ROOMS = 2000;
 function newCode() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let c;
-  do { c = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); } while (rooms.has(c));
-  return c;
+  for (let i = 0; i < 50; i++) {
+    const c = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
+    if (!rooms.has(c)) return c;
+  }
+  return null;
 }
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x');
-  let pathname = decodeURIComponent(url.pathname);
+  let url, pathname;
+  try { url = new URL(req.url, 'http://x'); pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end(); return; } // 不合法的 % 編碼不能讓整台伺服器當掉
   if (pathname === '/healthz') { res.writeHead(200); res.end('ok'); return; }
   if (pathname === '/api/create' && req.method === 'POST') {
-    const code = newCode();
+    if (!createLimit.allow(req.socket.remoteAddress)) { sendJSON(res, { error: '開房太頻繁，請稍後再試' }, 429); return; }
+    const code = rooms.size < MAX_ROOMS ? newCode() : null;
+    if (!code) { sendJSON(res, { error: '伺服器忙碌中' }, 503); return; }
     rooms.set(code, new Room(code, () => rooms.delete(code), { onRecord: (records, level) => stats.record('online', level, records) }));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ code }));
@@ -57,7 +63,7 @@ const server = http.createServer((req, res) => {
   }
   if (pathname === '/') pathname = '/index.html';
   const file = path.normalize(path.join(PUBLIC, pathname));
-  if (!file.startsWith(PUBLIC)) { res.writeHead(403); res.end(); return; }
+  if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); res.end(); return; }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('找不到頁面'); return; }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });

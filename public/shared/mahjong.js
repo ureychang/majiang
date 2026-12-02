@@ -241,6 +241,8 @@
       sets.push({ k: s.k, t: s.t, concealed });
     }
 
+    // 平胡要聽兩面：胡的那張在順子的一端，而且另一端也能胡（單吊、嵌張、邊張都不算）
+    const twoSided = d.sets.some((s) => s.k === 'chow' && ((ctx.winTile === s.t && s.t % 9 <= 5) || (ctx.winTile === s.t + 2 && s.t % 9 >= 1)));
     if (ctx.selfDraw && menqing) add('門清自摸', 3);
     else if (ctx.selfDraw) add('自摸', 1);
     else if (menqing) add('門清', 1);
@@ -276,7 +278,7 @@
     else if (suits.size === 1 && !honors) add('清一色', 8);
     else if (suits.size === 1) add('混一色', 4);
 
-    if (pungs.length === 0 && !honors && ctx.flowers.length === 0 && !ctx.selfDraw && waits.length >= 2) add('平胡', 2);
+    if (pungs.length === 0 && !honors && ctx.flowers.length === 0 && !ctx.selfDraw && twoSided) add('平胡', 2);
     if (open.length === 5 && !ctx.selfDraw) add('全求人', 2);
     if (waits.length === 1) add('獨聽', 1);
 
@@ -299,6 +301,9 @@
       this.lian = opts.lian || 0;
       this.names = opts.names || ['玩家1', '玩家2', '玩家3', '玩家4'];
       this.rng = opts.rng || Math.random;
+      // claimWindow：每張打出的牌都先進入等吃碰階段（沒人能吃碰也一樣），由外部呼叫 closeClaimWindow 結束。
+      // 好友對戰用，讓別人沒辦法從「有沒有停頓」看出有人能吃碰胡
+      this.claimWindow = !!opts.claimWindow;
       this.wall = newWall(this.rng);
       this.players = [0, 1, 2, 3].map(() => ({ hand: [], melds: [], flowers: [], discards: [], drawn: null }));
       this.turn = this.dealer;
@@ -376,7 +381,7 @@
       c[t]++;
       if (isComplete(c)) opts.push({ type: 'hu' });
       c[t]--;
-      if (robOnly) return opts;
+      if (robOnly || this.wall.length <= WALL_KEEP) return opts; // 海底那張打出後只能胡，不能吃碰槓
       if (c[t] >= 2) opts.push({ type: 'pong' });
       if (c[t] >= 3 && this.wall.length > WALL_KEEP) opts.push({ type: 'kong' });
       if (o === (from + 1) % 4 && t < 27) {
@@ -458,13 +463,21 @@
         const op = this.claimOptions(o, t, s, false);
         if (op.length) options[o] = op;
       }
-      if (Object.keys(options).length === 0) {
+      if (Object.keys(options).length === 0 && !this.claimWindow) {
         this.drawTile((s + 1) % 4, false);
       } else {
         this.pending = { kind: 'claim', tile: t, from: s, options, responses: {}, rob: false };
         this.seq++;
       }
       return { ok: true };
+    }
+
+    /** 結束沒有人能吃碰的等待（claimWindow 模式） */
+    closeClaimWindow() {
+      const pd = this.pending;
+      if (this.phase !== 'play' || !pd || pd.kind !== 'claim' || Object.keys(pd.options).length) return false;
+      this.tryResolve();
+      return true;
     }
 
     tryResolve() {
