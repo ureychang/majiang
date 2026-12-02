@@ -1339,6 +1339,13 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
   animation: spr8 .9s steps(8, jump-none) infinite; animation-delay: var(--rxd, 0ms); transform: none; filter: none;
 }
 @keyframes spr8 { to { background-position-x: 100%; } }
+/* 生氣：第 1～4 格是開心→生氣的過渡，只播一次；接著第 5～8 格循環 */
+.pcard .pcat .pcat-spr.spr-shock, .pcard .pcat .pcat-spr.spr-mad {
+  animation: spr-in .8s steps(4, jump-none) both, spr-loop .7s steps(4, jump-none) infinite;
+  animation-delay: var(--rxd, 0ms), calc(var(--rxd, 0ms) + .8s);
+}
+@keyframes spr-in { from { background-position-x: 0%; } to { background-position-x: 42.857%; } }
+@keyframes spr-loop { from { background-position-x: 57.143%; } to { background-position-x: 100%; } }
 /* 流局：打瞌睡 */
 .pcard.rx-sleep .pcat-img { animation: rx-sleep 2.4s ease-in-out infinite; filter: brightness(.9); }
 @keyframes rx-sleep { 0%, 100% { transform: rotate(-6deg) scale(1, .97); } 50% { transform: rotate(-9deg) scale(1.02, .99); } }
