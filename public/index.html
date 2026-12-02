@@ -224,9 +224,11 @@
     </footer>
     </div>
     <aside id="logPanel" class="log-panel hidden">
+      <button type="button" id="logClose" class="log-close" aria-label="關閉聊天視窗" title="關閉">✕</button>
       <div class="log-list" id="logList"></div>
       <form id="chatForm" class="chat-form">
         <input id="chatInput" maxlength="80" placeholder="聊天…" autocomplete="off">
+        <button type="button" id="chatMic" class="chat-mic hidden" aria-pressed="false" title="語音輸入（說話轉文字）"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
         <button class="btn small">送出</button>
       </form>
     </aside>

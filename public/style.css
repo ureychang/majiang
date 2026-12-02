@@ -1832,3 +1832,16 @@ body.wide .pcat .cam-video { width: 52%; top: 40%; border-width: 6px; box-shadow
 /* 計時器放大（使用者要求再大一點） */
 body.wide .countdown { font-size: 40px; padding: 8px 24px; border-width: 4px; top: -88px; right: 30px; /* 右緣對齊右側角色名牌 */ box-shadow: 0 4px 10px rgba(74,38,20,.3); }
 body.wide.tall .countdown { font-size: 36px; padding: 6px 20px; right: -4px; top: -62px; } /* 右緣對齊右側角色名牌 */
+/* 聊天視窗的語音輸入鈕 */
+.chat-mic { flex: none; width: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+  background: linear-gradient(180deg, #fffaf2, #f6dfc2); border: 2px solid #e2b98c; aspect-ratio: 1; align-self: center; }
+.chat-mic.hidden { display: none; }
+.chat-mic svg { width: 22px; height: 22px; fill: none; stroke: #8b5a3c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chat-mic.on { background: linear-gradient(180deg, #ff8a7a, #e2574c); border-color: #fff3d6; animation: mic-pulse 1.2s ease-in-out infinite; }
+.chat-mic.on svg { stroke: #fff; }
+@keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(226,87,76,.5); } 50% { box-shadow: 0 0 0 7px rgba(226,87,76,0); } }
+/* 聊天視窗右上角的關閉鈕 */
+.log-close { position: absolute; top: -12px; right: -12px; width: 34px; height: 34px; border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer; z-index: 1;
+  font-size: 16px; font-weight: 900; line-height: 1; color: #fff; background: linear-gradient(180deg, #ff9a7a, #e2574c); border: 3px solid #fff; box-shadow: 0 3px 6px rgba(74,38,20,.35); }
+.log-close:active { transform: translateY(1px); }
+.log-list { padding-right: 18px; }

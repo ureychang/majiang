@@ -1816,6 +1816,7 @@
     p.classList.toggle('hidden');
     $('#logList').scrollTop = 1e9;
   };
+  $('#logClose').onclick = () => $('#logPanel').classList.add('hidden');
   $('#chatForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const text = $('#chatInput').value.trim();
@@ -1823,6 +1824,37 @@
     sendWS({ t: 'chat', text });
     $('#chatInput').value = '';
   });
+  // 語音輸入：用瀏覽器內建的語音辨識（Web Speech API，免費、不需金鑰），說完的字放進聊天框，可以修改後再送出。
+  // Firefox 等不支援的瀏覽器不顯示麥克風鈕。
+  (function setupVoiceChat() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const btn = $('#chatMic');
+    if (!SR || !btn) return;
+    btn.classList.remove('hidden');
+    let rec = null;
+    let base = '';
+    const setOn = (on) => { btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); btn.title = on ? '停止語音輸入' : '語音輸入（說話轉文字）'; };
+    btn.onclick = () => {
+      if (rec) { rec.stop(); return; }
+      rec = new SR();
+      rec.lang = 'zh-TW';
+      rec.interimResults = true;
+      rec.continuous = false;
+      base = $('#chatInput').value;
+      rec.onresult = (e) => {
+        let said = '';
+        for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript;
+        $('#chatInput').value = (base + said).slice(0, 80);
+      };
+      rec.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('無法使用麥克風：請確認瀏覽器已允許使用麥克風');
+        else if (e.error === 'no-speech') toast('沒有聽到聲音，再試一次');
+        else if (e.error !== 'aborted') toast('語音辨識失敗，請再試一次');
+      };
+      rec.onend = () => { rec = null; setOn(false); $('#chatInput').focus(); };
+      try { rec.start(); setOn(true); } catch { rec = null; setOn(false); }
+    };
+  })();
 
   // 重新整理後自動回到原本的房間
   const savedRoom = ss.get('mj_room');
