@@ -1791,3 +1791,8 @@ body.wide.tall .fx-callout { width: 200px; }
   background: radial-gradient(circle, rgba(220,190,255,.95), rgba(160,100,255,.55) 35%, rgba(130,70,230,0) 68%);
   animation: zap-flash 1.2s ease-out both; animation-delay: var(--rxd, 0ms); }
 @keyframes zap-flash { 0%, 12% { opacity: 0; transform: translate(-50%, -50%) scale(.3); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 30% { opacity: .5; } 38% { opacity: .9; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.2); } }
+/* 排行榜頭像：開心表情 8 格精靈圖連續播放（本身就有動作，所以不再套頒獎台的跳動） */
+.rk-spr { display: block; width: 104%; aspect-ratio: 1; margin: 2% 0 0 -2%; background-repeat: no-repeat; background-size: 800% 100%; background-position: 0 0; animation: spr8 .9s steps(8, jump-none) infinite; }
+#podium .pod.p2 .rk-spr { animation-delay: -.3s; } #podium .pod.p3 .rk-spr { animation-delay: -.6s; }
+.rrow:nth-child(2n) .rk-spr { animation-delay: -.45s; }
+body.tall .rr-cat .rk-spr { position: absolute; left: 12%; top: 16%; width: 76%; margin: 0; border-radius: 50%; background-color: #fff6ea; z-index: 1; }

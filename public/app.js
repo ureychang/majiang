@@ -63,6 +63,10 @@
     if (ex && EXPR[ex].includes(a)) return `<i class="pcat-img pcat-spr spr-${kind}" style="background-image:url(/img/cats/${ex}/${a}.webp)"></i>`;
     return catImg(a, 'pcat-img');
   };
+  // 排行榜頭像：有開心表情的貓播 8 格連續動畫，沒有的用靜態圖
+  const rankCat = (a) => (EXPR.happy.includes(a)
+    ? `<i class="rk-spr" style="background-image:url(/img/cats/happy/${a}.webp)"></i>`
+    : `<img src="${catSrc(a)}" alt="">`);
   function openPanel(id) { document.querySelectorAll('.modal.panel').forEach((m) => m.classList.add('hidden')); $(id).classList.remove('hidden'); }
   function closePanels() { document.querySelectorAll('.modal.panel').forEach((m) => m.classList.add('hidden')); }
   function esc(s) {
@@ -563,7 +567,7 @@
     if (!rows.length) { $('#rankEmpty').textContent = '還沒有人上榜，快來打一局！'; $('#rankEmpty').classList.remove('hidden'); return; }
     $('#podium').innerHTML = rows.slice(0, 3).map((r, i) => {
       const [x, y, rad] = PODIUM[i];
-      return `<div class="pod p${i + 1}" style="left:${x - rad}px;top:${y - rad}px;width:${rad * 2}px;height:${rad * 2}px" title="${esc(r.name)}"><img src="${catSrc(catFor(r.name))}" alt=""></div>
+      return `<div class="pod p${i + 1}" style="left:${x - rad}px;top:${y - rad}px;width:${rad * 2}px;height:${rad * 2}px" title="${esc(r.name)}">${rankCat(catFor(r.name))}</div>
         <div class="pod-name" style="left:${x - 80}px;top:${y + rad - 40}px">${esc(r.name)}</div>`;
     }).join('');
     const show = rows.slice(0, 5);
@@ -573,7 +577,7 @@
       const y = ROW_Y[i];
       return `<div class="rrow ${r.name === me ? 'me' : ''}" style="top:${y - 40}px">
         <span class="rr-num ${i < 3 ? 'baked' : ''}">${r.rank}</span>
-        <span class="rr-cat"><img src="${catSrc(catFor(r.name))}" alt=""></span>
+        <span class="rr-cat">${rankCat(catFor(r.name))}</span>
         <span class="rr-name">${esc(r.name)}</span>
         <span class="rr-pts ${r.points < 0 ? 'neg' : ''}">${signed(r.points)}</span>
         <span class="rr-win">胡 ${r.wins}・${pct(r.wins, r.hands)}%</span>
