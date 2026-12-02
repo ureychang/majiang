@@ -333,8 +333,9 @@
   const GROUP_NAMES = { chow: '順子', pung: '刻子', pair: '對子', part: '搭子', single: '單張' };
 
   // ---------- 控制器 ----------
+  // S.table 只在「離線休閒場」才有（牌局在瀏覽器裡跑）；其他情況都在伺服器上打，動作走 WebSocket
   function act(a) {
-    if (S.mode === 'solo') {
+    if (S.table) {
       const r = S.table.handleAction(0, a);
       if (!r.ok) toast(r.error);
     } else {
@@ -342,16 +343,43 @@
     }
   }
   function ready() {
-    if (S.mode === 'solo') S.table.ready(0);
+    if (S.table) S.table.ready(0);
     else sendWS({ t: 'ready' });
   }
 
-  function startSolo() {
+  // 休閒場：在伺服器上開一間只有自己的房間（對三隻電腦），成績和金幣由伺服器認定
+  async function startSolo() {
+    myName();
+    if (S.soloBusy) return;
+    if (location.protocol === 'file:') { startLocalSolo(); return; }
+    S.soloBusy = true;
+    let code = null;
+    try {
+      const r = await fetch('/api/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ solo: true, level: S.level }) });
+      if (r.status === 429) { toast('開局太頻繁，請稍等幾秒再試'); return; }
+      if (r.ok) code = (await r.json()).code;
+    } catch { code = null; } finally { S.soloBusy = false; }
+    if (!code) { startLocalSolo(); return; }
+    stopSolo();
+    closeSocket();
+    S.roomCode = code;
+    S.mode = 'solo';
+    closePanels();
+    resetGameUI();
+    show('game');
+    $('#chatForm').classList.add('hidden');
+    setConn('連線中…');
+    connect();
+  }
+  // 連不到伺服器時的備案：牌局在瀏覽器裡跑，不記戰績、不發金幣
+  function startLocalSolo() {
     const name = myName();
     stopSolo();
+    closeSocket();
+    S.roomCode = null;
     S.mode = 'solo';
     resetGameUI();
-    S.coinHand = null; // 新的一場休閒場：局號重算，領金幣的記錄也重來
+    toast('連不到伺服器：改用離線模式，這場不記戰績、不發金幣');
     S.table = new MJTable({
       players: (() => {
         const cats = MJTable.pickAvatars([S.avatar], 3);
@@ -362,14 +390,6 @@
       // 休閒場平常不限時；聽牌之後才開始倒數（出牌 15 秒、吃碰胡 10 秒，逾時自動摸打／略過，能胡就胡）
       turnTimeout: 15000, claimTimeout: 10000, tenpaiOnly: true,
       introDelay: { first: 4800, next: 2000 }, // 第一局隨機定莊（擲骰動畫），之後照規則輪莊
-      onHandEnd: (records) => {
-        if (location.protocol === 'file:') return;
-        const rec = records[0];
-        fetch('/api/record', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...rec, level: S.level }),
-        }).catch(() => { /* 離線時不記錄 */ });
-      },
       onUpdate: () => {
         if (S.mode !== 'solo' || !S.table) return;
         onView(S.table.view(0));
@@ -413,6 +433,7 @@
   function exitGame() {
     if (S.mode === 'solo') {
       if (!confirm('確定要離開這場遊戲嗎？')) return;
+      if (!S.table) { leaveOnline(); return; } // 伺服器上的休閒場：離開就收掉房間
       stopSolo();
       S.mode = null; S.view = null;
       clearFx();
@@ -490,7 +511,7 @@
     ws.onclose = () => {
       if (S.ws !== ws) return;
       S.ws = null;
-      if (S.mode !== 'online' || !S.roomCode) return;
+      if (!S.roomCode || (S.mode !== 'online' && S.mode !== 'solo')) return;
       retry++;
       if (retry === 2) toast('連線中斷，重新連線中…');
       if (retry > 12) { toast('無法連線伺服器，請稍後再試'); backToLobby(); return; }
@@ -514,11 +535,10 @@
   function onMessage(msg) {
     switch (msg.t) {
       case 'lobby':
-        if (S.mode === 'online') backToLobby();
+        if (S.roomCode) backToLobby();
         break;
       case 'room':
-        if (S.mode === 'solo') return;
-        if (S.mode !== 'online') return;
+        if (S.mode !== 'online') return; // 休閒場不用房間畫面
         S.room = msg;
         // 房主剛進房時，把大廳選的難度帶進房間
         if (msg.isHost && !msg.started && S.levelSynced !== msg.code) {
@@ -530,9 +550,9 @@
         else { show('game'); $('#chatForm').classList.remove('hidden'); }
         break;
       case 'state':
-        if (S.mode !== 'online') return;
+        if (!S.roomCode) return;
         show('game');
-        MJVideo.sync(msg.view);
+        if (S.mode === 'online') MJVideo.sync(msg.view);
         onView(msg.view);
         break;
       case 'fx':
@@ -652,7 +672,7 @@
     let d;
     try { d = await getJSON(`/api/leaderboard?mode=${mode}`); } catch { $('#rankEmpty').textContent = '讀取失敗，請稍後再試'; $('#rankEmpty').classList.remove('hidden'); return; }
     if (S.rankMode !== mode) return;
-    const me = myName();
+    const me = S.acct.token ? S.acct.username : null; // 排行榜依帳號累計，顯示帳號名稱
     const rows = d.rows.map((r, i) => ({ ...r, rank: i + 1 }));
     if (!rows.length) { $('#rankEmpty').textContent = '還沒有人上榜，快來打一局！'; $('#rankEmpty').classList.remove('hidden'); return; }
     $('#podium').innerHTML = rows.slice(0, 3).map((r, i) => {
@@ -677,17 +697,28 @@
   // 戰績
   S.spTab = 'recent';
   async function loadMe() {
-    const name = myName();
     $('#spCat').src = catSrc(S.avatar);
-    $('#spName').textContent = name;
+    $('#spName').textContent = S.acct.token ? S.acct.username || myName() : myName();
     for (const b of document.querySelectorAll('.sp-tab')) b.classList.toggle('on', b.dataset.tab === S.spTab);
-    $('#spList').innerHTML = '<p class="sp-empty">讀取中…</p>';
     // 快速切換分頁時，較慢回來的舊請求不能蓋掉新分頁的內容
     const req = S.meReq = (S.meReq || 0) + 1;
     const tab = S.spTab;
+    const clear = () => { for (const k of ['#spHands', '#spWins', '#spRate', '#spPoints', '#spBest']) $(k).textContent = '—'; $('#spPoints').classList.remove('neg'); };
+    if (!S.acct.token) {
+      clear();
+      $('#spList').innerHTML = '<p class="sp-empty">戰績跟著帳號累計：登入後打的每一局（好友對戰、休閒場）都會記在這裡，也才會上排行榜。<br><button class="btn small primary" type="button" id="spLogin">登入／註冊</button></p>';
+      $('#spLogin').onclick = () => { openPanel('#settingsPanel'); setTimeout(() => { const i = $('#acctForm [name=username]'); if (i) i.focus(); }, 50); };
+      return;
+    }
+    $('#spList').innerHTML = '<p class="sp-empty">讀取中…</p>';
     let d;
-    try { d = await getJSON(`/api/player?name=${encodeURIComponent(name)}`); } catch { if (req === S.meReq) $('#spList').innerHTML = '<p class="sp-empty">讀取失敗，請稍後再試</p>'; return; }
+    try {
+      const r = await api('/api/player');
+      if (!r.ok) throw new Error(String(r.status));
+      d = r.data;
+    } catch { if (req === S.meReq) { if (!S.acct.token) loadMe(); else $('#spList').innerHTML = '<p class="sp-empty">讀取失敗，請稍後再試</p>'; } return; }
     if (req !== S.meReq || tab !== S.spTab) return;
+    if (d.name) $('#spName').textContent = d.name;
     const sum = { hands: 0, wins: 0, tsumo: 0, dealin: 0, points: 0, best_tai: 0 };
     for (const m of d.modes) {
       for (const k of ['hands', 'wins', 'tsumo', 'dealin', 'points']) sum[k] += m[k];
@@ -756,7 +787,7 @@
   // 錢包存在伺服器、跟著帳號走（瀏覽器改不到）；沒登入就沒有金幣和道具
   store.del('mj_wallet'); // 舊版存在瀏覽器裡的錢包作廢
   S.wallet = null;
-  S.acct = { token: store.get('mj_token') || null, username: '', mode: 'login', recovery: null, busy: false };
+  S.acct = { token: store.get('mj_token') || null, username: '', mode: 'login', recovery: null, busy: false, edit: null };
   const owned = (id) => (S.wallet && S.wallet.items[id]) || 0;
   async function api(path, body) {
     const opt = { method: body ? 'POST' : 'GET', cache: 'no-store', headers: {} };
@@ -774,7 +805,7 @@
     if (!$('#shopPanel').classList.contains('hidden')) renderShop();
   }
   function signedOut() {
-    S.acct.token = null; S.acct.username = ''; S.acct.mode = 'login'; store.del('mj_token');
+    S.acct.token = null; S.acct.username = ''; S.acct.mode = 'login'; S.acct.edit = null; store.del('mj_token');
     S.wallet = null;
     renderAcct();
     if (!$('#shopPanel').classList.contains('hidden')) renderShop();
@@ -789,8 +820,24 @@
         <div class="acct-row"><button class="btn small" id="btnRcCopy" type="button">複製</button><button class="btn small primary" id="btnRcDone" type="button">我已保存</button></div></div>`
       : '';
     if (S.acct.token) {
-      box.innerHTML = `${rc}<p class="acct-note">已登入：<b>${esc(S.acct.username || '')}</b>${S.wallet ? `・持有 ${fmt(S.wallet.coins)} 金幣` : ''}</p><button class="btn small" id="btnLogout" type="button">登出</button>`;
-      $('#btnLogout').onclick = logout;
+      const ed = S.acct.edit; // 'password' | 'recovery' | null：登入中修改密碼／產生新救援碼
+      const form = ed ? `<form class="acct-form" id="acctEdit" novalidate>
+          <input name="old" type="password" maxlength="64" placeholder="目前的密碼" autocomplete="current-password" aria-label="目前的密碼">
+          ${ed === 'password' ? `<input name="password" type="password" maxlength="64" placeholder="新密碼（至少 6 字）" autocomplete="new-password" aria-label="新密碼">
+          <input name="password2" type="password" maxlength="64" placeholder="再輸入一次新密碼" autocomplete="new-password" aria-label="再輸入一次新密碼">` : '<p class="acct-note">產生後舊的救援碼立刻失效。</p>'}
+          <div class="acct-row"><button class="btn small" type="button" id="btnEditCancel">取消</button><button class="btn small primary" type="submit">${ed === 'password' ? '修改密碼' : '產生新救援碼'}</button></div>
+          <p class="acct-err" id="acctErr" aria-live="polite"></p></form>` : '';
+      box.innerHTML = `${rc}<p class="acct-note">已登入：<b>${esc(S.acct.username || '')}</b>${S.wallet ? `・持有 ${fmt(S.wallet.coins)} 金幣` : ''}</p>
+        ${form || `<div class="acct-row"><button class="btn small" id="btnPw" type="button">修改密碼</button><button class="btn small" id="btnNewRc" type="button">產生新救援碼</button><button class="btn small" id="btnLogout" type="button">登出</button></div>`}`;
+      if (form) {
+        $('#btnEditCancel').onclick = () => { S.acct.edit = null; renderAcct(); };
+        $('#acctEdit').addEventListener('submit', (e) => { e.preventDefault(); submitEdit(e.target); });
+        $('#acctEdit [name=old]').focus();
+      } else {
+        $('#btnLogout').onclick = logout;
+        $('#btnPw').onclick = () => { S.acct.edit = 'password'; renderAcct(); };
+        $('#btnNewRc').onclick = () => { S.acct.edit = 'recovery'; renderAcct(); };
+      }
       if (rc) {
         $('#btnRcCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(S.acct.recovery).then(() => toast('已複製救援碼'), () => toast('無法複製，請自己抄下來')); };
         $('#btnRcDone').onclick = () => { S.acct.recovery = null; renderAcct(); };
@@ -798,7 +845,7 @@
       return;
     }
     const m = S.acct.mode;
-    box.innerHTML = `<p class="acct-note">登入後才能領金幣、買道具；金幣和道具存在帳號裡，換裝置登入也還在。帳號只用來登入，和上面的暱稱分開。</p>
+    box.innerHTML = `<p class="acct-note">登入後才能領金幣、買道具、記錄戰績和上排行榜；這些都存在帳號裡，換裝置登入也還在。帳號只用來登入，和上面的暱稱分開。</p>
       <div class="seg acct-tabs">${Object.entries(ACCT_MODES).map(([k, t]) => `<button type="button" data-am="${k}" class="${k === m ? 'on' : ''}">${t}</button>`).join('')}</div>
       <form class="acct-form" id="acctForm" novalidate>
         <input name="username" maxlength="16" placeholder="帳號（3～16 字：中英文、數字、底線）" autocomplete="username" aria-label="帳號">
@@ -832,7 +879,35 @@
     renderAcct();
     if (!$('#shopPanel').classList.contains('hidden')) renderShop();
     // 好友對戰中登入：重新打招呼，讓房間認得這個帳號（之後的每局金幣、道具都算進帳號）
-    if (S.mode === 'online' && S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ t: 'hello', id: S.id, name: myName(), avatar: S.avatar, token: S.acct.token }));
+    if (S.roomCode && S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ t: 'hello', id: S.id, name: myName(), avatar: S.avatar, token: S.acct.token }));
+  }
+  async function submitEdit(form) {
+    if (S.acct.busy) return;
+    const f = Object.fromEntries(new FormData(form));
+    const err = (t) => { $('#acctErr').textContent = t; };
+    const ed = S.acct.edit;
+    if (!f.old) return err('請輸入目前的密碼');
+    if (ed === 'password') {
+      if (!f.password) return err('請輸入新密碼');
+      if (f.password !== f.password2) return err('兩次輸入的新密碼不一樣');
+    }
+    S.acct.busy = true;
+    err('處理中…');
+    let r = null;
+    try { r = await api(ed === 'password' ? '/api/password' : '/api/recovery', ed === 'password' ? { old: f.old, password: f.password } : { password: f.old }); } catch { r = null; }
+    S.acct.busy = false;
+    if (!r || !r.ok) { if (S.acct.token) err((r && r.data && r.data.error) || '連線失敗，請稍後再試'); return; }
+    S.acct.edit = null;
+    if (ed === 'password') {
+      // 改密碼後其他裝置都被登出，這台換用新的登入憑證
+      S.acct.token = r.data.token;
+      store.set('mj_token', S.acct.token);
+      toast('密碼已修改，其他裝置需要重新登入');
+    } else {
+      S.acct.recovery = r.data.recovery;
+      toast('已產生新的救援碼，請保存');
+    }
+    renderAcct();
   }
   async function logout() {
     await api('/api/logout', {}).catch(() => {});
@@ -962,7 +1037,7 @@
     }
     if (id === 'time') {
       if (!v.deadline || !v.options) { toast(S.mode === 'online' ? '輪到你做決定時才能用加時卡' : '休閒場聽牌後開始倒數，倒數中才能用加時卡'); return; }
-      if (S.mode === 'online') { sendWS({ t: 'item', item: 'time' }); return; } // 伺服器確認能加時才扣
+      if (!S.table) { sendWS({ t: 'item', item: 'time' }); return; } // 伺服器確認能加時才扣
       if (!S.table.canExtendTime(0)) { toast('現在不能加時（每次決定限用一張、每局最多 3 張），加時卡沒有用掉'); return; }
       if (!(await spend('time'))) return;
       if (S.table && S.table.extendTime(0, 15000)) { closePanels(); timeFx(); toast('⏰ 已延長 15 秒！'); }
@@ -970,7 +1045,7 @@
     }
     if (!ITEMS[id].quick) return;
     closePanels();
-    if (S.mode === 'online') { sendWS({ t: 'fx', item: id }); return; } // 伺服器扣道具後廣播
+    if (!S.table) { sendWS({ t: 'fx', item: id }); return; } // 伺服器扣道具後廣播
     if (await spend(id)) playFx(id, v.mySeat);
   }
   /** 建議出牌：打出後向聽數最少、進張最多的那張 */
@@ -1166,22 +1241,6 @@
       if (a) confetti(a.x, a.y, 120);
       confetti(innerWidth / 2, innerHeight * .25, 80);
     }, 250);
-  }
-
-  // 每局結束發金幣：好友對戰由伺服器自己發（收到 'wallet' 訊息），休閒場向伺服器領；自己胡牌且持有煙火時自動施放
-  async function onHandEndRewards(v) {
-    if (S.mode !== 'solo' || !S.wallet) return;
-    const key = `${v.handNo}-${v.seats.map((x) => x.name).join()}`;
-    if (S.coinHand === key) return;
-    S.coinHand = key;
-    const r = v.result;
-    const win = !!(r && r.type === 'win' && r.winner === v.mySeat);
-    try {
-      const res = await api('/api/solo-reward', { win });
-      if (res.ok) later(() => toast(`🪙 獲得 ${res.data.gain} 金幣${res.data.win ? '（胡牌獎勵）' : ''}`), 1200);
-      else if (res.data.error && res.data.error !== 'rate') later(() => toast(res.data.error), 1200);
-    } catch { /* 離線時不發 */ }
-    if (win && owned('firework') > 0 && S.mode === 'solo' && (await spend('firework'))) playFx('firework', v.mySeat);
   }
 
   // ---------- 遊戲畫面 ----------
@@ -1968,7 +2027,6 @@
   function renderResult(v) {
     const box = $('#result');
     if (v.phase === 'end' && v.result) {
-      onHandEndRewards(v);
       if (v.result.type === 'win') winConfetti(v);
     }
     if (v.phase !== 'end' || !v.result || S.hideResult) { box.classList.add('hidden'); S.resultKey = null; return; }

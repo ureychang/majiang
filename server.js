@@ -5,8 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const Room = require('./lib/room');
-const { MemoryStats, sanitizeSolo, RateLimiter } = require('./lib/stats');
-const { Accounts, MemoryAccountStore, handleAccountApi, ACCOUNT_PATHS } = require('./lib/account');
+const { MemoryStats, RateLimiter } = require('./lib/stats');
+const { Accounts, MemoryAccountStore, handleAccountApi, ACCOUNT_PATHS, bearer } = require('./lib/account');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -19,11 +19,10 @@ const ROOM_IDLE_MS = 10 * 60 * 1000;
 
 const rooms = new Map(); // code -> Room
 const stats = new MemoryStats(); // Node 版戰績只存在記憶體
-const soloLimit = new RateLimiter();
 // 帳號與錢包（Node 版存在記憶體，重開就清空）
 const accounts = new Accounts(new MemoryAccountStore());
 const roomAccount = {
-  resolve: (token) => accounts.session(token),
+  resolve: async (token) => { const sub = await accounts.session(token); return sub ? { sub, username: accounts.username(sub) } : null; },
   award: async (sub, win) => accounts.award(sub, win),
   use: async (sub, id) => accounts.use(sub, id),
   grant: async (sub, id) => accounts.grant(sub, id),
@@ -51,12 +50,18 @@ const server = http.createServer((req, res) => {
   try { url = new URL(req.url, 'http://x'); pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end(); return; } // 不合法的 % 編碼不能讓整台伺服器當掉
   if (pathname === '/healthz') { res.writeHead(200); res.end('ok'); return; }
   if (pathname === '/api/create' && req.method === 'POST') {
-    if (!createLimit.allow(req.socket.remoteAddress)) { sendJSON(res, { error: '開房太頻繁，請稍後再試' }, 429); return; }
-    const code = rooms.size < MAX_ROOMS ? newCode() : null;
-    if (!code) { sendJSON(res, { error: '伺服器忙碌中' }, 503); return; }
-    rooms.set(code, new Room(code, () => rooms.delete(code), { onRecord: (records, level) => stats.record('online', level, records), account: roomAccount }));
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ code }));
+    // 好友對戰開房；body 帶 { solo: true, level } 則是休閒場（一個人對三隻電腦，也在伺服器上打）
+    readBody(req, 1024, (raw) => {
+      let b = {};
+      try { b = JSON.parse(raw || '{}') || {}; } catch (e) { b = {}; }
+      if (!createLimit.allow(req.socket.remoteAddress)) { sendJSON(res, { error: '開房太頻繁，請稍後再試' }, 429); return; }
+      const code = rooms.size < MAX_ROOMS ? newCode() : null;
+      if (!code) { sendJSON(res, { error: '伺服器忙碌中' }, 503); return; }
+      rooms.set(code, new Room(code, () => rooms.delete(code), {
+        onRecord: (records, level, mode) => stats.record(mode, level, records), account: roomAccount, solo: !!b.solo, level: b.level,
+      }));
+      sendJSON(res, { code });
+    });
     return;
   }
   if (ACCOUNT_PATHS.includes(pathname)) {
@@ -68,19 +73,11 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (pathname === '/api/leaderboard') { sendJSON(res, { mode: url.searchParams.get('mode') || 'all', rows: stats.top(url.searchParams.get('mode')) }); return; }
-  if (pathname === '/api/player') { sendJSON(res, stats.player(url.searchParams.get('name'))); return; }
-  if (pathname === '/api/record' && req.method === 'POST') {
-    let raw = '';
-    req.on('data', (c) => { raw += c; if (raw.length > 4096) req.destroy(); });
-    req.on('end', () => {
-      let body = null;
-      try { body = JSON.parse(raw); } catch (e) { /* ignore */ }
-      const batch = sanitizeSolo(body);
-      if (!batch) { sendJSON(res, { ok: false }, 400); return; }
-      if (!soloLimit.allow(req.socket.remoteAddress)) { sendJSON(res, { ok: false, error: 'rate' }, 429); return; }
-      const ok = stats.record(batch.mode, batch.level, batch.records);
-      sendJSON(res, { ok }, ok ? 200 : 400);
-    });
+  if (pathname === '/api/player') { // 自己的戰績：要登入
+    accounts.session(bearer(req.headers.authorization)).then((sub) => {
+      if (!sub || !accounts.store.getUser(sub)) { sendJSON(res, { error: '請先登入' }, 401); return; }
+      sendJSON(res, stats.player(sub, accounts.username(sub)));
+    }).catch(() => sendJSON(res, { error: '伺服器錯誤' }, 500));
     return;
   }
   if (pathname === '/') pathname = '/index.html';

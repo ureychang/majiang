@@ -82,11 +82,20 @@ for (let g = 0; g < N; g++) {
   assert.strictEqual(has(13), false, '單吊不算平胡');
 }
 
-// 休閒場戰績：胡 0 台也要收
+// 戰績依帳號累計：沒有帳號的不記；同名暱稱不會混在一起；排行榜顯示帳號名稱
 {
-  const { sanitizeSolo } = require('../lib/stats');
-  assert(sanitizeSolo({ name: 'A', delta: 50, win: true, tai: 0 }), '0 台胡應該通過');
-  assert(!sanitizeSolo({ name: 'A', delta: -50, win: true, tai: 0 }), '胡牌卻扣分應該擋掉');
+  const { MemoryStats } = require('../lib/stats');
+  const st = new MemoryStats();
+  assert(!st.record('online', 'normal', [{ name: '冒名', delta: 9999, win: true, tai: 5 }]), '沒有帳號的成績不記');
+  st.record('online', 'normal', [{ sub: 'kitty', name: 'Kitty', delta: 300, win: true, tai: 3 }, { sub: 'dog', name: 'Dog', delta: -300, dealin: true }]);
+  st.record('solo', 'hard', [{ sub: 'kitty', name: 'Kitty', delta: 50, win: true, tai: 0 }]);
+  const top = st.top('all');
+  assert.deepStrictEqual(top.map((r) => [r.name, r.hands, r.points]), [['Kitty', 2, 350], ['Dog', 1, -300]]);
+  assert.strictEqual(st.top('solo').length, 1);
+  const me = st.player('kitty', 'Kitty');
+  assert.strictEqual(me.modes.length, 2); assert.strictEqual(me.recent.length, 2);
+  assert(!('sub' in me.modes[0]), '戰績不外露帳號鍵值');
+  assert.strictEqual(st.player('nobody', 'x').recent.length, 0);
 }
 
 // 逾時只處理逾時的那一位，不能順手幫下一位真人出牌；斷線重連不重新計時
@@ -196,7 +205,7 @@ const names = (g) => g.result.items.map(([n, t]) => n + t).join(' ');
 }
 // 帳號與錢包（非同步）：註冊、登入、鎖帳號、救援碼重設、購買／使用、發金幣限制、房間扣道具
 const asyncTests = (async () => {
-  const { Accounts, MemoryAccountStore, handleAccountApi, SOLO_PER_DAY, SOLO_WINS_PER_DAY } = require('../lib/account');
+  const { Accounts, MemoryAccountStore, handleAccountApi } = require('../lib/account');
   const Shop = require('../public/shared/shop');
   const now = Date.now();
   let clock = now;
@@ -248,25 +257,41 @@ const asyncTests = (async () => {
   assert(!(await call('/api/buy', { id: 'hint', qty: 99 }, tok)).body.ok, '金幣不夠');
   for (let i = 0; i < Shop.START.items.heart; i++) assert((await call('/api/use', { id: 'heart' }, tok)).body.ok);
   assert(!(await call('/api/use', { id: 'heart' }, tok)).body.ok, '用完就不能再用');
-  // 休閒場領金幣：間隔與每日上限（從台灣時間凌晨 1 點開始，測試中不會跨日）
-  clock = Math.floor((clock + 8 * 3600000) / 86400000) * 86400000 - 8 * 3600000 + 3600000 + 86400000;
-  const before = (await call('/api/wallet', null, tok)).body.wallet.coins;
-  r = await call('/api/solo-reward', { win: true }, tok);
-  assert(r.body.ok && r.body.gain === Shop.COIN_PER_HAND + Shop.COIN_PER_WIN && r.body.wallet.coins === before + r.body.gain);
-  assert.strictEqual((await call('/api/solo-reward', { win: true }, tok)).status, 429, '太快再領要被擋');
-  let wins = 1, count = 1;
-  for (let i = 0; i < SOLO_PER_DAY + 5; i++) { clock += 30000; r = await call('/api/solo-reward', { win: true }, tok); if (r.body.ok) { count++; if (r.body.win) wins++; } }
-  assert.strictEqual(count, SOLO_PER_DAY); assert.strictEqual(wins, SOLO_WINS_PER_DAY);
-  await call('/api/logout', {}, tok);
-  assert.strictEqual((await call('/api/wallet', null, tok)).status, 401, '登出後憑證失效');
+  assert.strictEqual((await call('/api/solo-reward', { win: true }, tok)), null, '瀏覽器自己回報領金幣的 API 已移除');
+  // 登入中產生新救援碼：要目前的密碼；舊救援碼立刻失效
+  assert.strictEqual((await call('/api/recovery', { password: 'wrong!!' }, tok)).status, 403, '密碼錯不能換救援碼（403，不是被登出）');
+  assert.strictEqual((await call('/api/recovery', { password: 'newpass' })).status, 401, '沒登入不能換救援碼');
+  const rc2 = await call('/api/recovery', { password: 'newpass' }, tok);
+  assert(rc2.body.ok && rc2.body.recovery && rc2.body.recovery !== rs.body.recovery);
+  assert.strictEqual((await call('/api/reset', { username: 'kitty_01', recovery: rs.body.recovery, password: 'again12' })).status, 401, '換新後舊救援碼失效');
+  // 登入中改密碼：要目前的密碼；改完其他裝置登出，這台拿到新憑證
+  const other = (await call('/api/login', { username: 'kitty_01', password: 'newpass' })).body.token;
+  assert.strictEqual((await call('/api/password', { old: 'nope!!', password: 'brandnew' }, tok)).status, 403);
+  assert.strictEqual((await call('/api/password', { old: 'newpass', password: '123' }, tok)).status, 400, '新密碼太短');
+  const pw = await call('/api/password', { old: 'newpass', password: 'brandnew' }, tok);
+  assert(pw.status === 200 && pw.body.token && pw.body.token !== tok);
+  assert.strictEqual((await call('/api/wallet', null, other)).status, 401, '改密碼後其他裝置被登出');
+  assert.strictEqual((await call('/api/wallet', null, tok)).status, 401, '舊憑證也失效');
+  assert.strictEqual((await call('/api/login', { username: 'kitty_01', password: 'newpass' })).status, 401, '舊密碼失效');
+  assert.strictEqual((await call('/api/login', { username: 'kitty_01', password: 'brandnew' })).status, 200);
+  const tok3 = pw.body.token;
+  // 打錯目前的密碼也算進鎖定
+  for (let i = 0; i < 5; i++) await call('/api/recovery', { password: 'bad' + i }, tok3);
+  assert.strictEqual((await call('/api/recovery', { password: 'brandnew' }, tok3)).status, 429, '打錯太多次要鎖住');
+  clock += 16 * 60000;
+  await call('/api/logout', {}, tok3);
+  assert.strictEqual((await call('/api/wallet', null, tok3)).status, 401, '登出後憑證失效');
 
   // 好友對戰：沒登入不能用特效；登入後伺服器扣道具、每局發金幣
   const Room = require('../lib/room');
   const lg2 = await call('/api/register', { username: 'player2', password: 'secret2' });
   const tok2 = lg2.body.token;
-  const room = new Room('WXYZ', () => {}, { account: {
-    resolve: (t) => acc.session(t), award: async (s2, w) => acc.award(s2, w), use: async (s2, id) => acc.use(s2, id), grant: async (s2, id) => acc.grant(s2, id),
-  } });
+  const account = {
+    resolve: async (t) => { const sub = await acc.session(t); return sub ? { sub, username: acc.username(sub) } : null; },
+    award: async (s2, w) => acc.award(s2, w), use: async (s2, id) => acc.use(s2, id), grant: async (s2, id) => acc.grant(s2, id),
+  };
+  const recs = [];
+  const room = new Room('WXYZ', () => {}, { account, onRecord: (list, level, mode) => recs.push({ list, level, mode }) });
   const ws = () => ({ readyState: 1, sent: [], send(m) { this.sent.push(JSON.parse(m)); }, close() {} });
   const a = ws(), b = ws();
   room.onMessage(a, JSON.stringify({ t: 'hello', id: 'a', name: '甲', token: tok2 }));
@@ -281,11 +306,61 @@ const asyncTests = (async () => {
   assert.strictEqual(acc.wallet('player2').items.paw, Shop.START.items.paw - 1);
   room.onMessage(a, JSON.stringify({ t: 'fx', item: 'firework' }));
   assert.strictEqual(acc.wallet('player2').items.firework, Shop.START.items.firework, '煙火不能手動施放');
+  // 一局結束：只記、只發給本人在打的登入玩家（訪客不記）；成績用帳號名稱
   const c0 = acc.wallet('player2').coins;
-  await room.rewardHand([{ seat: room.members[0].seat, win: false }, { seat: room.members[1].seat, win: true }]);
+  const sa = room.members[0].seat, sb = room.members[1].seat;
+  room.table.onHandEnd([{ seat: sa, name: '甲', delta: -100, win: false }, { seat: sb, name: '乙', delta: 100, win: true }]);
+  await new Promise((res) => setTimeout(res, 20));
   assert.strictEqual(acc.wallet('player2').coins, c0 + Shop.COIN_PER_HAND, '每局發金幣給登入的玩家');
   assert(a.sent.some((m) => m.t === 'wallet' && m.gain === Shop.COIN_PER_HAND));
+  assert.strictEqual(recs.length, 1); assert.strictEqual(recs[0].mode, 'online');
+  assert.deepStrictEqual(recs[0].list.map((x) => [x.sub, x.name, x.delta]), [['player2', 'player2', -100]], '戰績用帳號，不用暱稱');
+  // 斷線由電腦代打的局：不記戰績、不發金幣
+  room.table.seats[sa].ai = true;
+  room.table.onHandEnd([{ seat: sa, name: '甲', delta: 500, win: true }]);
+  await new Promise((res) => setTimeout(res, 20));
+  assert.strictEqual(recs.length, 1, '電腦代打的局不記');
+  assert.strictEqual(acc.wallet('player2').coins, c0 + Shop.COIN_PER_HAND, '電腦代打的局不發金幣');
   room.destroy();
+
+  // 休閒場也在伺服器上打：只收一個人、進房就開局、不能聊天；成績記成 solo
+  const solo = new Room('SOLO', () => {}, { account, solo: true, level: 'hard', onRecord: (list, level, mode) => recs.push({ list, level, mode }) });
+  const s1 = ws(), s2 = ws();
+  solo.onMessage(s1, JSON.stringify({ t: 'hello', id: 's1', name: '甲', token: tok2 }));
+  assert(solo.table && solo.table.seats.filter((x) => x.human).length === 1, '休閒場進房就開局，其他三家是電腦');
+  assert.strictEqual(solo.aiLevel, 'hard', '休閒場用大廳選的難度');
+  solo.onMessage(s2, JSON.stringify({ t: 'hello', id: 's2', name: '乙' }));
+  assert(s2.sent.some((m) => m.t === 'lobby'), '別人進不了休閒場');
+  solo.onMessage(s1, JSON.stringify({ t: 'chat', text: 'hi' }));
+  assert(!s1.sent.some((m) => m.t === 'chat'), '休閒場沒有聊天');
+  await new Promise((res) => setTimeout(res, 20));
+  const c1 = acc.wallet('player2').coins;
+  solo.table.onHandEnd([{ seat: 0, name: '甲', delta: 300, win: true, tai: 2 }]);
+  await new Promise((res) => setTimeout(res, 20));
+  assert.strictEqual(recs[recs.length - 1].mode, 'solo');
+  assert.strictEqual(recs[recs.length - 1].level, 'hard');
+  assert(acc.wallet('player2').coins >= c1 + Shop.COIN_PER_HAND + Shop.COIN_PER_WIN, '休閒場胡牌由伺服器發金幣');
+  solo.onMessage(s1, JSON.stringify({ t: 'leave' }));
+  assert(solo.closed, '離開休閒場就收掉房間');
+
+  // 開局後所有人都斷線：2 分鐘後收掉房間，不讓電腦一直打；有人回來就取消
+  const realST = global.setTimeout, realCT = global.clearTimeout;
+  const timers = [];
+  global.setTimeout = (fn, ms) => { if (ms === 120000) { const h = { fn }; timers.push(h); return h; } return realST(fn, ms); };
+  global.clearTimeout = (h) => { const i = timers.indexOf(h); if (i >= 0) timers.splice(i, 1); else realCT(h); };
+  try {
+    const idle = new Room('IDLE', () => {}, { solo: true });
+    const w1 = ws();
+    idle.onMessage(w1, JSON.stringify({ t: 'hello', id: 'x', name: '甲' }));
+    idle.onClose(w1);
+    assert.strictEqual(timers.length, 1);
+    const w2 = ws();
+    idle.onMessage(w2, JSON.stringify({ t: 'hello', id: 'x', name: '甲' }));
+    assert.strictEqual(timers.length, 0, '重連就取消');
+    idle.onClose(w2);
+    timers[0].fn();
+    assert(idle.closed, '沒人回來就收掉');
+  } finally { global.setTimeout = realST; global.clearTimeout = realCT; }
 })();
 asyncTests.catch((e) => { console.error(e); process.exit(1); });
 

@@ -1,8 +1,8 @@
 // Cloudflare Workers 版伺服器：每個房間是一個 Durable Object。
 // 靜態網頁（public/）由 Workers Static Assets 直接提供。
 import Room from '../lib/room.js';
-import { sanitizeBatch, sanitizeSolo, RateLimiter, normMode, cleanName, RECENT_KEEP } from '../lib/stats.js';
-import { Accounts, handleAccountApi, ACCOUNT_PATHS } from '../lib/account.js';
+import { sanitizeBatch, RateLimiter, normMode, RECENT_KEEP } from '../lib/stats.js';
+import { Accounts, handleAccountApi, ACCOUNT_PATHS, bearer } from '../lib/account.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
@@ -21,9 +21,13 @@ export default {
       // 開房頻率限制記在 StatsDO（全站只有一個實例，計數才準）
       const lim = await statsStub(env).fetch('https://stats/create-allow', { method: 'POST', headers: { 'x-solo-ip': request.headers.get('CF-Connecting-IP') || '?' } });
       if (!lim.ok) return json({ error: '開房太頻繁，請稍後再試' }, 429);
+      // body 帶 { solo: true, level } 是休閒場（一個人對三隻電腦，也在伺服器上打）
+      let b = {};
+      try { const raw = await request.text(); if (raw.length <= 1024) b = JSON.parse(raw || '{}') || {}; } catch (e) { b = {}; }
+      const extra = b.solo ? `&solo=1&level=${encodeURIComponent(String(b.level || ''))}` : '';
       for (let i = 0; i < 10; i++) {
         const code = newCode();
-        const r = await roomStub(env, code).fetch(`https://room/init?code=${code}`, { method: 'POST' });
+        const r = await roomStub(env, code).fetch(`https://room/init?code=${code}${extra}`, { method: 'POST' });
         if (r.ok) return Response.json({ code });
       }
       return new Response('busy', { status: 503 });
@@ -43,23 +47,9 @@ export default {
     if (url.pathname === '/api/leaderboard' && request.method === 'GET') {
       return statsStub(env).fetch(`https://stats/top?mode=${encodeURIComponent(url.searchParams.get('mode') || 'all')}`);
     }
-    if (url.pathname === '/api/player' && request.method === 'GET') {
-      return statsStub(env).fetch(`https://stats/player?name=${encodeURIComponent(url.searchParams.get('name') || '')}`);
-    }
-    if (url.pathname === '/api/record') {
-      // 休閒場（單機）在瀏覽器裡跑，每局結束由前端回報
-      if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
-      let body;
-      try {
-        const raw = await request.text();
-        if (raw.length > 4096) return json({ ok: false }, 413);
-        body = JSON.parse(raw);
-      } catch (e) { return json({ ok: false }, 400); }
-      const batch = sanitizeSolo(body);
-      if (!batch) return json({ ok: false }, 400);
-      // 頻率限制在 StatsDO 裡做（只有一個實例，計數才準）
-      const ip = request.headers.get('CF-Connecting-IP') || '?';
-      return statsStub(env).fetch('https://stats/record', { method: 'POST', headers: { 'x-solo-ip': ip }, body: JSON.stringify(batch) });
+    if (url.pathname === '/api/player' && request.method === 'GET') { // 自己的戰績：要登入
+      const auth = request.headers.get('Authorization');
+      return statsStub(env).fetch('https://stats/player', { headers: auth ? { Authorization: auth } : {} });
     }
 
     if (url.pathname === '/ws') {
@@ -92,15 +82,17 @@ export class RoomDO {
         return r.json();
       };
       const account = {
-        resolve: async (token) => (await internal('resolve', { token })).sub || null,
+        resolve: async (token) => { const r = await internal('resolve', { token }); return r.sub ? r : null; },
         award: (sub, win) => internal('award', { sub, win }),
         use: (sub, id) => internal('use', { sub, id }),
         grant: (sub, id) => internal('grant', { sub, id }),
       };
       this.room = new Room(url.searchParams.get('code'), () => { this.room = null; }, {
         account,
-        onRecord: (records, level) => {
-          const batch = sanitizeBatch('online', level, records);
+        solo: url.searchParams.get('solo') === '1',
+        level: url.searchParams.get('level'),
+        onRecord: (records, level, mode) => {
+          const batch = sanitizeBatch(mode, level, records);
           if (!batch) return;
           this.state.waitUntil(statsStub(env).fetch('https://stats/record', { method: 'POST', body: JSON.stringify(batch) }).catch(() => {}));
         },
@@ -149,6 +141,7 @@ export class StatsDO {
         sql.exec('INSERT OR REPLACE INTO sessions (hash, sub, exp) VALUES (?, ?, ?)', hash, sub, exp);
       },
       delSession(hash) { sql.exec('DELETE FROM sessions WHERE hash = ?', hash); },
+      delSessionsOf(sub) { sql.exec('DELETE FROM sessions WHERE sub = ?', sub); },
     });
     this.sql.exec(`CREATE TABLE IF NOT EXISTS stats (
       name TEXT NOT NULL, mode TEXT NOT NULL,
@@ -160,6 +153,17 @@ export class StatsDO {
       ts INTEGER NOT NULL, delta INTEGER NOT NULL, win INTEGER NOT NULL, tsumo INTEGER NOT NULL,
       dealin INTEGER NOT NULL, tai INTEGER NOT NULL)`);
     this.sql.exec('CREATE INDEX IF NOT EXISTS recent_name ON recent (name, id)');
+    // 依帳號累計的戰績（2026-12 起）。上面舊的 stats / recent 是依暱稱累計、任何人都能冒名，保留資料但不再讀寫
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS acct_stats (
+      sub TEXT NOT NULL, mode TEXT NOT NULL, name TEXT NOT NULL,
+      hands INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, tsumo INTEGER NOT NULL DEFAULT 0,
+      dealin INTEGER NOT NULL DEFAULT 0, points INTEGER NOT NULL DEFAULT 0, best_tai INTEGER NOT NULL DEFAULT 0,
+      updated INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (sub, mode))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS acct_recent (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, sub TEXT NOT NULL, mode TEXT NOT NULL, level TEXT NOT NULL,
+      ts INTEGER NOT NULL, delta INTEGER NOT NULL, win INTEGER NOT NULL, tsumo INTEGER NOT NULL,
+      dealin INTEGER NOT NULL, tai INTEGER NOT NULL)`);
+    this.sql.exec('CREATE INDEX IF NOT EXISTS acct_recent_sub ON acct_recent (sub, id)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)');
     // 一次性清理：上線測試時留下的資料（只跑一次，之後同名的真人玩家不受影響）
     const done = this.sql.exec("SELECT value FROM meta WHERE key = 'cleanup_test_v1'").toArray();
@@ -185,7 +189,7 @@ export class StatsDO {
       const b = await request.json().catch(() => ({}));
       const a = this.accounts;
       const p = url.pathname.slice(10);
-      if (p === 'resolve') return json({ sub: await a.session(b.token) });
+      if (p === 'resolve') { const sub = await a.session(b.token); return json(sub && a.store.getUser(sub) ? { sub, username: a.username(sub) } : { sub: null }); }
       if (typeof b.sub !== 'string' || !b.sub) return json({ ok: false }, 400);
       if (p === 'award') return json(a.award(b.sub, !!b.win));
       if (p === 'use') return json(a.use(b.sub, b.id));
@@ -197,28 +201,22 @@ export class StatsDO {
       return this.createLimit.allow(request.headers.get('x-solo-ip') || '?') ? json({ ok: true }) : json({ ok: false }, 429);
     }
     if (url.pathname === '/record' && request.method === 'POST') {
+      // 只有 RoomDO 會呼叫（外面連不到）：伺服器牌局產生的登入玩家成績
       const b = await request.json().catch(() => null);
-      // 再檢查一次（資料可能來自前端）
       const batch = b && sanitizeBatch(b.mode, b.level, b.records);
       if (!batch) return json({ ok: false }, 400);
-      if (batch.mode === 'solo') {
-        const ip = request.headers.get('x-solo-ip');
-        if (!ip || batch.records.length !== 1 || !sanitizeSolo(batch.records[0] && { ...batch.records[0], level: batch.level })) return json({ ok: false }, 400);
-        if (!this.soloLimit) this.soloLimit = new RateLimiter();
-        if (!this.soloLimit.allow(ip)) return json({ ok: false, error: 'rate' }, 429);
-      }
       const ts = Date.now();
       for (const r of batch.records) {
-        this.sql.exec(`INSERT INTO stats (name, mode, hands, wins, tsumo, dealin, points, best_tai, updated)
-          VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT (name, mode) DO UPDATE SET hands = hands + 1, wins = wins + excluded.wins,
+        this.sql.exec(`INSERT INTO acct_stats (sub, mode, name, hands, wins, tsumo, dealin, points, best_tai, updated)
+          VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT (sub, mode) DO UPDATE SET name = excluded.name, hands = hands + 1, wins = wins + excluded.wins,
             tsumo = tsumo + excluded.tsumo, dealin = dealin + excluded.dealin, points = points + excluded.points,
             best_tai = MAX(best_tai, excluded.best_tai), updated = excluded.updated`,
-        r.name, batch.mode, +r.win, +r.tsumo, +r.dealin, r.delta, r.tai, ts);
-        this.sql.exec('INSERT INTO recent (name, mode, level, ts, delta, win, tsumo, dealin, tai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          r.name, batch.mode, batch.level, ts, r.delta, +r.win, +r.tsumo, +r.dealin, r.tai);
-        this.sql.exec(`DELETE FROM recent WHERE name = ? AND id <= (
-          SELECT id FROM recent WHERE name = ? ORDER BY id DESC LIMIT 1 OFFSET ?)`, r.name, r.name, RECENT_KEEP);
+        r.sub, batch.mode, r.name, +r.win, +r.tsumo, +r.dealin, r.delta, r.tai, ts);
+        this.sql.exec('INSERT INTO acct_recent (sub, mode, level, ts, delta, win, tsumo, dealin, tai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          r.sub, batch.mode, batch.level, ts, r.delta, +r.win, +r.tsumo, +r.dealin, r.tai);
+        this.sql.exec(`DELETE FROM acct_recent WHERE sub = ? AND id <= (
+          SELECT id FROM acct_recent WHERE sub = ? ORDER BY id DESC LIMIT 1 OFFSET ?)`, r.sub, r.sub, RECENT_KEEP);
       }
       return json({ ok: true });
     }
@@ -226,16 +224,17 @@ export class StatsDO {
       const mode = normMode(url.searchParams.get('mode'));
       const where = mode === 'all' ? '' : 'WHERE mode = ?';
       const binds = mode === 'all' ? [] : [mode];
-      const rows = this.sql.exec(`SELECT name, SUM(hands) AS hands, SUM(wins) AS wins, SUM(points) AS points, MAX(best_tai) AS best_tai
-        FROM stats ${where} GROUP BY name ORDER BY points DESC, wins DESC LIMIT 50`, ...binds).toArray();
+      const rows = this.sql.exec(`SELECT MAX(name) AS name, SUM(hands) AS hands, SUM(wins) AS wins, SUM(points) AS points, MAX(best_tai) AS best_tai
+        FROM acct_stats ${where} GROUP BY sub ORDER BY points DESC, wins DESC LIMIT 50`, ...binds).toArray();
       return json({ mode, rows });
     }
     if (url.pathname === '/player') {
-      const name = cleanName(url.searchParams.get('name'));
-      const modes = this.sql.exec('SELECT name, mode, hands, wins, tsumo, dealin, points, best_tai FROM stats WHERE name = ?', name).toArray();
-      const recent = this.sql.exec('SELECT ts, mode, level, delta, win, tsumo, dealin, tai FROM recent WHERE name = ? ORDER BY id DESC LIMIT 20', name)
+      const sub = await this.accounts.session(bearer(request.headers.get('Authorization')));
+      if (!sub || !this.accounts.store.getUser(sub)) return json({ error: '請先登入' }, 401);
+      const modes = this.sql.exec('SELECT name, mode, hands, wins, tsumo, dealin, points, best_tai FROM acct_stats WHERE sub = ?', sub).toArray();
+      const recent = this.sql.exec('SELECT ts, mode, level, delta, win, tsumo, dealin, tai FROM acct_recent WHERE sub = ? ORDER BY id DESC LIMIT 20', sub)
         .toArray().map((r) => ({ ...r, win: !!r.win, tsumo: !!r.tsumo, dealin: !!r.dealin }));
-      return json({ name, modes, recent });
+      return json({ name: this.accounts.username(sub), modes, recent });
     }
     return new Response('Not Found', { status: 404 });
   }
