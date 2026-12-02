@@ -60,7 +60,7 @@
   const EXPR = Object.fromEntries(['happy', 'angry', 'sad', 'slam', 'think', 'nervous', 'scared', 'sleepy', 'play'].map((k) => [k, AVATARS]));
   // EXPR_ALT：有自己圖的貓用自己的表情，其他貓沿用 EXPR_OF（陸續補圖時用；好吃 yum 已經 24 隻都有）
   EXPR.yum = AVATARS;
-  EXPR.love = ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12']; // 被愛 love：陸續補圖中
+  EXPR.love = AVATARS;
   const EXPR_ALT = { yum: 'yum', love: 'love' };
   // 放槍（shock）、自己打出的牌被吃碰槓（mad）時播生氣動畫；一局結束沒胡的人（slump）播難過動畫；聽牌（tenpai）播開心動畫
   const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'happy', love: 'happy', tenpai: 'happy', shock: 'angry', mad: 'angry', slump: 'sad', slam: 'slam', think: 'think', hurry: 'nervous', flinch: 'scared', sleep: 'sleepy', off: 'sleepy', play: 'play' };
