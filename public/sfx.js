@@ -9,6 +9,7 @@
   };
   const saved = Number(store.get('mj_vol'));
   let volume = store.get('mj_vol') == null || !Number.isFinite(saved) ? 0.7 : Math.max(0, Math.min(1, saved));
+  let muted = store.get('mj_mute') === '1'; // 關閉音效：音量設定保留，打開時恢復
   let ctx = null, master = null, noiseBuf = null;
   const last = {};
 
@@ -30,7 +31,7 @@
   }
   // 瀏覽器要求使用者先互動過才能出聲：第一次點擊或按鍵時喚醒
   function unlock() {
-    if (volume > 0) audio();
+    if (volume > 0 && !muted) audio();
     root.removeEventListener('pointerdown', unlock, true);
     root.removeEventListener('keydown', unlock, true);
   }
@@ -102,7 +103,7 @@
 
   function play(name) {
     const fn = SOUNDS[name];
-    if (!fn || volume <= 0 || (root.document && root.document.hidden)) return;
+    if (!fn || muted || volume <= 0 || (root.document && root.document.hidden)) return;
     const a = audio();
     if (!a || a.state !== 'running') return;
     const now = a.currentTime;
@@ -118,5 +119,11 @@
     else if (volume > 0) audio();
   }
 
-  root.MJSfx = { play, setVolume, getVolume: () => volume, names: Object.keys(SOUNDS) };
+  function setMuted(on) {
+    muted = !!on;
+    store.set('mj_mute', muted ? '1' : '0');
+    if (!muted && volume > 0) audio();
+  }
+
+  root.MJSfx = { play, setVolume, getVolume: () => volume, setMuted, isMuted: () => muted, names: Object.keys(SOUNDS) };
 })(typeof window !== 'undefined' ? window : globalThis);

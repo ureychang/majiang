@@ -851,13 +851,28 @@
   });
 
   // ---------- 音效音量 ----------
-  const sfx = window.MJSfx || { play() {}, setVolume() {}, getVolume: () => 0 };
+  const sfx = window.MJSfx || { play() {}, setVolume() {}, getVolume: () => 0, setMuted() {}, isMuted: () => true };
   function showVol() {
     const v = Math.round(sfx.getVolume() * 100);
+    const off = sfx.isMuted();
     $('#volRange').value = v;
-    $('#volVal').textContent = v ? v : '靜音';
+    $('#volRange').disabled = off;
+    $('#volTest').disabled = off;
+    $('#volVal').textContent = off ? '關閉' : v ? v : '靜音';
+    const t = $('#sfxToggle');
+    t.textContent = off ? '🔇 關' : '🔊 開';
+    t.setAttribute('aria-pressed', String(!off));
+    t.setAttribute('aria-label', off ? '音效已關閉，點一下打開' : '音效已打開，點一下關閉');
+    t.classList.toggle('off', off);
   }
   showVol();
+  $('#sfxToggle').onclick = () => {
+    sfx.setMuted(!sfx.isMuted());
+    // 打開時音量是 0 就給個預設值，不然打開了還是沒聲音
+    if (!sfx.isMuted() && sfx.getVolume() === 0) sfx.setVolume(0.7);
+    showVol();
+    if (!sfx.isMuted()) sfx.play('discard');
+  };
   $('#volRange').addEventListener('input', (e) => { sfx.setVolume(e.target.value / 100); showVol(); });
   $('#volTest').onclick = () => {
     ['draw', 'discard', 'pong', 'hu'].forEach((n, i) => setTimeout(() => sfx.play(n), i * 380));
