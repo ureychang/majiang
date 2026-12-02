@@ -953,18 +953,13 @@
       });
     }
     S.prevMelds = meldKey; S.prevMeldHand = v.handNo;
-    // 開局擲骰子、出牌時貓掌拍牌（疊在牌桌上的一次性特效，不受重繪影響）
+    // 開局擲骰子（疊在牌桌上的一次性特效，不受重繪影響）
     if (v.phase === 'play' && v.handNo !== S.diceHand) {
       const fresh = S.diceHand !== undefined || v.players.every((p) => !p.discards.length);
       S.diceHand = v.handNo;
       if (fresh) setTimeout(() => handIntro(v), 60);
       else S.prevDealer = v.dealer;
     }
-    if (v.lastDiscard) {
-      const dk = `${v.handNo}-${v.lastDiscard.seat}-${v.players[v.lastDiscard.seat].discards.length}`;
-      if (S.slamKey !== undefined && dk !== S.slamKey) setTimeout(() => pawSlam(v.lastDiscard.seat), 0);
-      S.slamKey = dk;
-    } else if (S.slamKey === undefined) S.slamKey = '';
     // 記住最近一張打出的牌（摸牌後引擎會清掉，但畫面要繼續顯示到下一張打出）
     if (!S.recent || S.recent.hand !== v.handNo) S.recent = null;
     if (v.lastDiscard) S.recent = { ...v.lastDiscard, hand: v.handNo };
@@ -1053,26 +1048,20 @@
     yarn: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#ff8fbf" stroke="#a8204f" stroke-width="3"/><path d="M8 14c8 2 16 8 20 18M12 8c6 6 10 14 10 24M24 6c-2 8 2 16 10 20" fill="none" stroke="#a8204f" stroke-width="2"/><path d="M33 30c4 2 5 6 3 8" fill="none" stroke="#a8204f" stroke-width="2.5" stroke-linecap="round"/></svg>`,
   };
   const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
-  // 特效精靈圖（public/img/fx，由 tools/cut_fx.py 從素材切出）：[影格數, 寬, 高]
-  const SPR = { 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'dice': [5, 216, 208], 'paw-slam': [4, 117, 119], 'bubble': [4, 97, 88], 'question': [4, 106, 90] };
-  const spr = (name, cls, delay) => {
-    const [n, w, h] = SPR[name];
-    return `<i class="fxi fxs ${cls}" style="--d:${delay || 0}s;--n:${n};--sx:${(n / (n - 1) * 100).toFixed(3)}%;aspect-ratio:${w}/${h};background-image:url(/img/fx/${name}.webp)"></i>`;
-  };
+  // 開局擲骰子的精靈圖（public/img/fx/dice.webp，由 tools/cut_dice.py 切出）：[影格數, 寬, 高]
+  const SPR = { 'dice': [5, 216, 208] };
   const FX_HTML = {
     chi: '',
-    pong: spr('excl-yellow', 'fx-top', .15),
+    pong: '',
     kong: '',
-    shock: spr('excl-red', 'fx-top') + spr('drops', 'fx-sweat', .3),
-    slump: fxi('fx-gloom', SVG.gloom) + spr('drops', 'fx-sweat', .2),
+    shock: '',
+    slump: fxi('fx-gloom', SVG.gloom),
     sleep: fxi('fx-z z1', SVG.z) + fxi('fx-z z2', SVG.z, .8) + fxi('fx-z z3', SVG.z, 1.6),
     tenpai: '<b class="tenpai-bubble">聽</b><i class="fx-ring"></i>',
     hurry: fxi('fx-alarm', SVG.alarm),
     off: fxi('fx-cloud', SVG.cloud),
-    flinch: fxi('fx-impact', SVG.impact) + spr('anger', 'fx-corner', .25) + spr('puff', 'fx-puff'),
+    flinch: fxi('fx-impact', SVG.impact),
     yum: fxi('fx-spark s1', SVG.star, .2),
-    love: spr('hearts', 'fx-rise'),
-    think: spr('bubble', 'fx-think'),
     // 毛線球：從左邊滾進來（拖著毛線）→ 彈一下 → 被貓拍飛 → 落下淡出
     play: '<svg class="fx-thread" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 50C28 22 52 60 84 40S140 12 200 34"/></svg>'
       + '<i class="fxi fx-yarn-roll"><img src="/img/shop/yarn.webp" alt=""></i>' + fxi('fx-swat', SVG.star),
@@ -1108,7 +1097,7 @@
     yum: orbit(SVG.star, 3, 'pink', 15, 2),
   };
   delete FX_HTML.play;
-  // 牌桌上的一次性特效層：骰子、貓掌拍牌
+  // 牌桌上的一次性特效層：骰子
   function fxLayer() {
     let el = $('#fxLayer');
     if (!el) { el = document.createElement('div'); el.id = 'fxLayer'; $('#gameStage').appendChild(el); }
@@ -1206,14 +1195,6 @@
     b.style.cssText = `left:${r.x + r.w / 2}px;top:${r.y + r.h / 2}px`;
     fxLayer().appendChild(b);
     setTimeout(() => b.remove(), 1900);
-  }
-  function pawSlam(seat) {
-    if (!S.view || document.hidden) return;
-    const rel = (seat - S.view.mySeat + 4) % 4;
-    const cat = document.querySelector(`.seat[data-rel="${rel}"] .pcat`);
-    if (!cat || !cat.offsetWidth) return;
-    const r = layerRect(cat), w = r.w * .62;
-    spawnSprite('paw-slam', 'fx-slam' + (rel === 1 ? ' flip' : ''), { x: r.x + (rel === 1 ? -w * .1 : r.w - w * .9), y: r.y + r.h * .42, w }, 900);
   }
   function react(seat, kind, ms) {
     const start = performance.now();
