@@ -1218,7 +1218,7 @@ body.wide:not(.tall) .shop-dp { transform: translate(-50%, -50%) scale(var(--sk,
 .sd-coins b { color: #c07a0c; font-size: 24px; }
 
 /* 手牌拖曳換位置 */
-.hand .tile { touch-action: none; }
+.hand .tile { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .hand .tile.dragging { z-index: 20; transition: none !important; filter: drop-shadow(0 10px 12px rgba(0,0,0,.35)); pointer-events: none; }
 .hand .tile.drop-before { box-shadow: -6px 0 0 -1px #ffd24a; }
 .hand .tile.drop-after { box-shadow: 6px 0 0 -1px #ffd24a; }
