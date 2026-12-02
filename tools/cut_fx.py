@@ -12,7 +12,7 @@ R8, R9 = (798, 897), (900, 1002)
 FX = {
     'tile-zhong': (C1, (8, 124), 4), 'tile-fa': (C2, (2, 126), 4), 'tile-paw': (C3, (6, 124), 4),
     'tile-circle': (C1, (128, 240), 4), 'tile-bamboo': (C2, (134, 236), 4), 'sakura': (C3, (130, 232), 4),
-    'dice': (C1, (252, 354), 5), 'paw-slam': (C2, (236, 356), 4), 'paw-push': (C3, (238, 357), 4),
+    'paw-slam': (C2, (236, 356), 4), 'paw-push': (C3, (238, 357), 4),
     'tile-glow': (C1, (364, 472), 4), 'tile-stack': (C2, (360, 466), 4), 'tile-fan': (C3, (355, 461), 3),
     'puff': ((8, 410), R8, 4), 'excl-yellow': ((440, 720), R8, 3), 'excl-red': ((750, 1062), R8, 3), 'question': ((1110, 1490), R8, 4),
     'hearts': ((8, 380), R9, 4), 'anger': ((400, 700), R9, 3), 'drops': ((740, 1062), R9, 4), 'bubble': ((1095, 1470), R9, 4),
@@ -83,6 +83,7 @@ def cut_by_blobs(name, xr, yr, splits):
         strip.alpha_composite(f, (i * cw + (cw - f.width) // 2, ch - 4 - f.height))
     strip.save(f'{OUT}/{name}.webp', 'WEBP', quality=88, method=6)
     meta[name] = {'n': n, 'w': int(cw), 'h': int(ch)}
-cut_by_blobs('dice', (8, 480), (246, 362), [106, 205, 295, 385])
+# 骰子改用 素材/dice-sheet.webp，由 tools/cut_dice.py 產生；這裡保留它在 fx.json 的資料
+meta['dice'] = json.load(open(f'{OUT}/fx.json'))['dice']
 json.dump(meta, open(f'{OUT}/fx.json', 'w'), indent=0)
 print(json.dumps(meta))

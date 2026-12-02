@@ -1054,7 +1054,7 @@
   };
   const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
   // 特效精靈圖（public/img/fx，由 tools/cut_fx.py 從素材切出）：[影格數, 寬, 高]
-  const SPR = { 'sakura': [4, 136, 94], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'dice': [5, 112, 91], 'paw-slam': [4, 117, 119], 'bubble': [4, 97, 88], 'question': [4, 106, 90] };
+  const SPR = { 'sakura': [4, 136, 94], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'dice': [5, 216, 208], 'paw-slam': [4, 117, 119], 'bubble': [4, 97, 88], 'question': [4, 106, 90] };
   const spr = (name, cls, delay) => {
     const [n, w, h] = SPR[name];
     return `<i class="fxi fxs ${cls}" style="--d:${delay || 0}s;--n:${n};--sx:${(n / (n - 1) * 100).toFixed(3)}%;aspect-ratio:${w}/${h};background-image:url(/img/fx/${name}.webp)"></i>`;
@@ -1132,8 +1132,8 @@
   function rollDice() {
     const c = $('#centerInfo');
     if (!c || !c.offsetWidth || document.hidden) return;
-    const r = layerRect(c), w = Math.min(r.w * .82, 260);
-    spawnSprite('dice', 'fx-dice', { x: r.x + (r.w - w) / 2, y: r.y + r.h / 2 - w * .5, w }, 1900);
+    const r = layerRect(c), w = Math.min(r.w * .7, 220), h = w * SPR.dice[2] / SPR.dice[1];
+    spawnSprite('dice', 'fx-dice', { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w }, 1900);
   }
   // 開局：擲骰子；第一局依點數從起骰的人開始逆時針數，數到的人坐莊；之後每局提示換莊或連莊
   function handIntro(v) {

@@ -39,7 +39,7 @@
 
 ### 角色反應動畫
 
-貓咪會依情境做出反應。特效以精靈圖逐格動畫（`public/img/fx/`，從 `素材/fx-sheet.png` 用 `tools/cut_fx.py` 切出）為主，搭配程式自繪的向量圖（SVG）與粒子動畫（Canvas）：
+貓咪會依情境做出反應。特效以精靈圖逐格動畫（`public/img/fx/`，從 `素材/fx-sheet.png` 用 `tools/cut_fx.py` 切出；開局骰子從 `素材/dice-sheet.webp` 用 `tools/cut_dice.py` 切出）為主，搭配程式自繪的向量圖（SVG）與粒子動畫（Canvas）：
 
 吃、碰、槓、胡、愛心、好吃這幾種反應會「環繞」角色：星星與愛心沿著貓咪身體的橢圓軌道繞圈，轉到後半圈時 `z-index` 變負、鑽到貓咪身後。
 
