@@ -709,7 +709,7 @@ body.wide .sq-btn, body.wide .foot-btn { position: absolute; background: none; b
 body.wide .sq-btn > :not(.sq-img), body.wide .foot-btn > :not(.fb-img) { display: none; }
 body.wide .sq-btn .sq-img, body.wide .foot-btn .fb-img { display: block; width: 100%; height: auto; object-fit: contain; }
 body.wide #btnRankG { left: 1413px; top: 76px; width: 121px; }
-body.wide #btnBagG { left: 1534px; top: 76px; width: 120px; }
+body.wide #btnBagG { left: 1538px; top: 76px; width: 111px; }
 body.wide #btnLog { left: 11px; top: 848px; width: 255px; }
 body.wide #btnStats { left: 1393px; top: 846px; width: 267px; }
 body.wide .sq-btn:active, body.wide .foot-btn:active { transform: translateY(3px); }
@@ -1050,7 +1050,7 @@ body.wide.tall .wall, body.wide.tall .deco { display: none; }
 body.wide.tall .g-logo { left: 8px; top: 4px; width: 210px; }
 body.wide.tall .mode-pill { left: 18px; top: 108px; width: 160px; height: 56px; font-size: 28px; display: flex; flex-direction: row; }
 body.wide.tall #btnRankG { left: 548px; top: 12px; width: 94px; }
-body.wide.tall #btnBagG { left: 646px; top: 12px; width: 94px; }
+body.wide.tall #btnBagG { left: 648px; top: 12px; width: 87px; }
 
 /* 玩家 */
 body.wide.tall .seat-top { left: 176px; top: 100px; width: 420px; height: 160px; }
@@ -1211,19 +1211,7 @@ body.wide:not(.tall) .shop-dp { transform: translate(-50%, -50%) scale(var(--sk,
 .sd-coins img { width: 24px; }
 .sd-coins b { color: #c07a0c; font-size: 24px; }
 
-/* 牌桌右上角：背包商城按鈕 */
-.shop-btn .sb-ico img { width: 40px; height: 34px; object-fit: contain; }
-body.wide .sq-btn.shop-btn {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 96px; padding: 0;
-  background: linear-gradient(180deg, #fffaf2, #f7e2c8); border: 4px solid #fff; border-radius: 22px;
-  box-shadow: 0 5px 0 #e0b688, 0 6px 12px rgba(107,58,30,.2);
-}
-body.wide .sq-btn.shop-btn > * { display: flex; }
-body.wide .shop-btn .sb-ico img { width: 52px; height: 44px; }
-body.wide .shop-btn .sb-label { font-size: 21px; font-weight: 900; color: #4a2614; white-space: nowrap; letter-spacing: -1px; }
-body.wide.tall .sq-btn.shop-btn { height: 80px; }
-body.wide.tall .shop-btn .sb-ico img { width: 42px; height: 36px; }
-body.wide.tall .shop-btn .sb-label { font-size: 17px; }
+/* 牌桌右上角：背包商城按鈕用圖（public/img/ui/btn-bag.webp） */
 
 /* 提示卡建議的牌 */
 .tile.suggest { box-shadow: 0 0 0 4px #4fb03a, 0 0 16px 4px rgba(79,176,58,.8) !important; animation: sug 1s ease-in-out infinite; }
