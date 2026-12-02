@@ -508,7 +508,7 @@ const asyncTests = (async () => {
     br.destroy();
   }
 
-  // 名次積分：四位登入真人打完一整圈才算；有人被代打過的那圈不算
+  // 名次積分：一圈開始時四位登入真人；被代打過或烙跑的人那圈不算，其他人照算
   {
     const S2 = require('../lib/stats');
     assert.deepStrictEqual(S2.placements([300, -100, 0, -200]).map((x) => x.points), [30, -10, 10, -30]);
@@ -531,11 +531,26 @@ const asyncTests = (async () => {
     rr.handEndChecks();
     rr.table.seats[seatOf(1)].ai = false;
     rr.matchEnd({ scores: [100, -50, -20, -30] });
-    assert.strictEqual(ratings.length, 1, '有人被代打過的那圈不算');
+    assert.strictEqual(ratings.length, 2, '有人被代打過，其他人照算');
+    assert.strictEqual(ratings[1].length, 3, '被代打過的人那圈不算');
+    assert(!ratings[1].some((x) => x.sub === 'rate_b'));
+    assert.strictEqual(ratings[1].find((x) => x.sub === 'rate_a').points, [30, -30, 10, -10][seatOf(0)], '名次照四家得分排');
+    // 中途烙跑：座位變電腦，剩下的人照算
+    rr.table.seats[seatOf(2)].ai = true;
+    rr.matchEnd({ scores: [100, -50, -20, -30] });
+    assert.strictEqual(ratings[2].length, 3, '烙跑變電腦的人不算');
+    assert(!ratings[2].some((x) => x.sub === 'rate_c'));
+    rr.table.seats[seatOf(2)].ai = false;
+    // 一圈開始時不是四位登入真人：整圈都不算
+    rr.matchSubs[seatOf(3)] = null;
+    rr.matchEnd({ scores: [100, -50, -20, -30] });
+    assert.strictEqual(ratings.length, 3, '開始時沒有四位登入真人不算');
     const st2 = new S2.MemoryStats();
     assert(st2.recordRating(ratings[0]));
     assert.strictEqual(st2.topRating()[0].rating, 30);
-    assert(!st2.recordRating(ratings[0].slice(0, 3)), '要剛好四個帳號');
+    assert(st2.recordRating(ratings[1]), '少於四個帳號也能記');
+    assert(!st2.recordRating([]), '至少一個帳號');
+    assert(!st2.recordRating([ratings[0][0], ratings[0][0]]), '帳號不能重複');
     rr.destroy();
     // 牌桌：莊家輪完一圈呼叫 onMatchEnd
     const Table2 = require('../public/shared/table');
