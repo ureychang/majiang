@@ -27,6 +27,9 @@
       this.onHandEnd = opts.onHandEnd || null;
       this.turnTimeout = opts.turnTimeout || 0;
       this.claimTimeout = opts.claimTimeout || 0;
+      // 開局動畫（擲骰定莊、換莊提示）的時間：這段時間內電腦先不動作 { first: 第一局, next: 之後每局 }
+      this.introDelay = opts.introDelay || { first: 0, next: 0 };
+      this.holdUntil = 0;
       this.scores = [0, 0, 0, 0];
       this.dealer = opts.dealer != null ? opts.dealer : Math.floor(Math.random() * 4);
       this.firstDealer = this.dealer;
@@ -52,6 +55,7 @@
         names: this.seats.map((s) => s.name),
       });
       this.handNo++;
+      this.holdUntil = Date.now() + (this.handNo === 1 ? this.introDelay.first : this.introDelay.next);
       this.settled = false;
       this.deadlineSeq = -1;
       this.seats.forEach((s) => { s.ready = false; });
@@ -108,7 +112,7 @@
       const ai = need.filter((s) => this.seats[s].ai);
       const hu = need.filter((s) => !this.seats[s].ai);
       if (ai.length) {
-        const delay = g.pending.kind === 'turn' ? this.aiDelay : Math.min(350, this.aiDelay);
+        const delay = Math.max(g.pending.kind === 'turn' ? this.aiDelay : Math.min(350, this.aiDelay), this.holdUntil - Date.now());
         this.aiTimer = setTimeout(() => {
           this.aiTimer = null;
           if (this.game !== g || this.destroyed) return;
@@ -118,7 +122,8 @@
           this.changed();
         }, delay);
       }
-      const t = hu.length ? (g.pending.kind === 'turn' ? this.turnTimeout : this.claimTimeout) : 0;
+      let t = hu.length ? (g.pending.kind === 'turn' ? this.turnTimeout : this.claimTimeout) : 0;
+      if (t) t += Math.max(0, this.holdUntil - Date.now());
       if (t) {
         if (this.deadlineSeq !== g.seq) {
           clearTimeout(this.humanTimer);

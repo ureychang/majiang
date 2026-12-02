@@ -263,7 +263,7 @@
       })(),
       aiDelay: 650,
       aiLevel: S.level,
-      dealer: 0,
+      introDelay: { first: 4800, next: 2000 }, // 第一局隨機定莊（擲骰動畫），之後照規則輪莊
       onHandEnd: (records) => {
         if (location.protocol === 'file:') return;
         const rec = records[0];
@@ -957,7 +957,8 @@
     if (v.phase === 'play' && v.handNo !== S.diceHand) {
       const fresh = S.diceHand !== undefined || v.players.every((p) => !p.discards.length);
       S.diceHand = v.handNo;
-      if (fresh) setTimeout(rollDice, 60);
+      if (fresh) setTimeout(() => handIntro(v), 60);
+      else S.prevDealer = v.dealer;
     }
     if (v.lastDiscard) {
       const dk = `${v.handNo}-${v.lastDiscard.seat}-${v.players[v.lastDiscard.seat].discards.length}`;
@@ -1053,7 +1054,7 @@
   };
   const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
   // 特效精靈圖（public/img/fx，由 tools/cut_fx.py 從素材切出）：[影格數, 寬, 高]
-  const SPR = { 'swirl-gold': [4, 127, 84], 'swirl-blue': [4, 130, 84], 'swirl-purple': [4, 130, 105], 'swirl-pink': [4, 158, 96], 'burst-gold': [4, 112, 96], 'beam-purple': [4, 112, 96], 'beam-pink': [4, 111, 93], 'sakura': [4, 136, 94], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'dice': [5, 104, 93], 'paw-slam': [4, 117, 119], 'bubble': [4, 97, 88], 'question': [4, 106, 90] };
+  const SPR = { 'swirl-gold': [4, 127, 84], 'swirl-blue': [4, 130, 84], 'swirl-purple': [4, 130, 105], 'swirl-pink': [4, 158, 96], 'burst-gold': [4, 112, 96], 'beam-purple': [4, 112, 96], 'beam-pink': [4, 111, 93], 'sakura': [4, 136, 94], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'dice': [5, 112, 91], 'paw-slam': [4, 117, 119], 'bubble': [4, 97, 88], 'question': [4, 106, 90] };
   const spr = (name, cls, delay) => {
     const [n, w, h] = SPR[name];
     return `<i class="fxi fxs ${cls}" style="--d:${delay || 0}s;--n:${n};--sx:${(n / (n - 1) * 100).toFixed(3)}%;aspect-ratio:${w}/${h};background-image:url(/img/fx/${name}.webp)"></i>`;
@@ -1062,7 +1063,7 @@
     chi: '',
     pong: spr('excl-yellow', 'fx-top', .15),
     kong: '',
-    win: fxi('fx-crown', SVG.crown) + spr('sakura', 'fx-corner', .5),
+    win: spr('sakura', 'fx-corner', .5),
     shock: spr('excl-red', 'fx-top') + spr('drops', 'fx-sweat', .3),
     slump: fxi('fx-gloom', SVG.gloom) + spr('drops', 'fx-sweat', .2),
     sleep: fxi('fx-z z1', SVG.z) + fxi('fx-z z2', SVG.z, .8) + fxi('fx-z z3', SVG.z, 1.6),
@@ -1081,11 +1082,6 @@
   const FX_BACK = { chi: spr('burst-gold', 'fx-glow'), pong: spr('burst-gold', 'fx-glow'), kong: spr('beam-purple', 'fx-beam'), win: spr('beam-pink', 'fx-beam') };
   // 疊在名牌前面的（毛線球、腳邊旋風）
   const FX_FRONT = { play: FX_HTML.play };
-  // 腳邊旋風拆成前後兩半：上半圈在貓咪後面、下半圈在貓咪前面，看起來是繞著貓咪轉
-  for (const [k, name, cls, d] of [['chi', 'swirl-gold', ''], ['pong', 'swirl-blue', ''], ['kong', 'swirl-purple', ' tall'], ['win', 'swirl-pink', '', .2]]) {
-    FX_BACK[k] += spr(name, `fx-swirl swirl-back${cls}`, d);
-    FX_HTML[k] += spr(name, `fx-swirl swirl-front${cls}`, d);
-  }
   // 環繞粒子：沿著貓咪身體的橢圓軌道轉，轉到後半圈 z-index 變負、鑽到貓咪後面
   (function orbitKeyframes() {
     let k = '';
@@ -1104,14 +1100,6 @@
     for (let i = 0; i < n; i++) h += `<i class="orb ${cls}" style="--o:${(-(i * dur) / n).toFixed(2)}s;--od:${dur}s;--sz:${size}%">${svg}</i>`;
     return h;
   };
-  // 光環：一圈虛線橢圓，同樣拆成後半圈（貓後）與前半圈（貓前）
-  const ringSvg = '<svg viewBox="0 0 200 80" preserveAspectRatio="none"><ellipse cx="100" cy="40" rx="94" ry="30"/></svg>';
-  const RING_C = { chi: '#ffd84a', pong: '#6cc8ff', kong: '#c39bff', win: '#ff92cc', love: '#ff8fb8', yum: '#ffd84a' };
-  for (const k in RING_C) {
-    const r = (side) => `<i class="fxi fx-oring ${side}" style="--c:${RING_C[k]}">${ringSvg}</i>`;
-    FX_BACK[k] = (FX_BACK[k] || '') + r('back');
-    FX_HTML[k] = (FX_HTML[k] || '') + r('front');
-  }
   const ORBIT = {
     chi: orbit(SVG.star, 4),
     pong: orbit(SVG.star, 4, 'blue'),
@@ -1146,6 +1134,79 @@
     if (!c || !c.offsetWidth || document.hidden) return;
     const r = layerRect(c), w = Math.min(r.w * .82, 260);
     spawnSprite('dice', 'fx-dice', { x: r.x + (r.w - w) / 2, y: r.y + r.h / 2 - w * .5, w }, 1900);
+  }
+  // 開局：擲骰子；第一局依點數從起骰的人開始逆時針數，數到的人坐莊；之後每局提示換莊或連莊
+  function handIntro(v) {
+    rollDice();
+    const prev = S.prevDealer;
+    S.prevDealer = v.dealer;
+    const nameOf = (seat) => (v.seats[seat] && v.seats[seat].name) || '';
+    if (v.handNo === 1 || prev == null) pickDealer(v, nameOf);
+    else if (prev !== v.dealer) setTimeout(() => { seatFlash(v, v.dealer, 'pick-final', 1600); fxBanner(`換莊！${nameOf(v.dealer)} 坐莊`); }, 1100);
+    else if (v.lian) setTimeout(() => { seatFlash(v, v.dealer, 'pick-final', 1600); fxBanner(`${nameOf(v.dealer)} 連莊 ×${v.lian}`); }, 1100);
+  }
+  function pickDealer(v, nameOf) {
+    const roller = 0;
+    // 骰子點數：同一桌每台裝置算出來一樣（用局數、莊家、玩家名當種子）
+    let h = v.dealer * 31 + v.handNo;
+    for (const c of v.seats.map((x) => (x && x.name) || '').join('|')) h = (h * 33 + c.charCodeAt(0)) >>> 0;
+    const off = (v.dealer - roller + 4) % 4;
+    const sums = [];
+    for (let s = 2; s <= 12; s++) if ((s - 1) % 4 === off) sums.push(s);
+    const sum = sums[h % sums.length];
+    const a = Math.max(1, sum - 6), b = Math.min(6, sum - 1);
+    const x = a + ((h >> 4) % (b - a + 1)), y = sum - x;
+    setTimeout(() => fxLabel(`🎲 ${x} ＋ ${y} ＝ ${sum} 點`, 2600), 1000);
+    const step = 170, t0 = 1700;
+    for (let k = 0; k < sum; k++) {
+      setTimeout(() => {
+        const seat = (roller + k) % 4;
+        seatFlash(v, seat, 'pick', step + 40);
+        seatCount(v, seat, k + 1, step + 120);
+      }, t0 + k * step);
+    }
+    setTimeout(() => { seatFlash(v, v.dealer, 'pick-final', 1800); fxBanner(`${nameOf(v.dealer)} 坐莊！`); }, t0 + sum * step + 120);
+  }
+  function seatEl(v, seat) { return document.querySelector(`.seat[data-rel="${(seat - v.mySeat + 4) % 4}"]`); }
+  function seatFlash(v, seat, cls, ms) {
+    const el = seatEl(v, seat);
+    if (!el) return;
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    clearTimeout(el['_t' + cls]);
+    el['_t' + cls] = setTimeout(() => el.classList.remove(cls), ms);
+  }
+  function seatCount(v, seat, n, ms) {
+    const plate = seatEl(v, seat)?.querySelector('.pplate');
+    if (!plate || !plate.offsetWidth) return;
+    const r = layerRect(plate);
+    const b = document.createElement('div');
+    b.className = 'fx-count';
+    b.textContent = n;
+    b.style.cssText = `left:${r.x + r.w / 2}px;top:${r.y}px`;
+    fxLayer().appendChild(b);
+    setTimeout(() => b.remove(), ms);
+  }
+  function fxLabel(text, ms) {
+    const c = $('#centerInfo');
+    if (!c || !c.offsetWidth || document.hidden) return;
+    const r = layerRect(c);
+    const b = document.createElement('div');
+    b.className = 'fx-label';
+    b.textContent = text;
+    b.style.cssText = `left:${r.x + r.w / 2}px;top:${r.y + r.h + 6}px`;
+    fxLayer().appendChild(b);
+    setTimeout(() => b.remove(), ms);
+  }
+  function fxBanner(text) {
+    const c = $('#centerInfo');
+    if (!c || !c.offsetWidth || document.hidden) return;
+    const r = layerRect(c);
+    const b = document.createElement('div');
+    b.className = 'fx-banner';
+    b.textContent = text;
+    b.style.cssText = `left:${r.x + r.w / 2}px;top:${r.y + r.h / 2}px`;
+    fxLayer().appendChild(b);
+    setTimeout(() => b.remove(), 1900);
   }
   function pawSlam(seat) {
     if (!S.view || document.hidden) return;

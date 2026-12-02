@@ -57,5 +57,35 @@ for name, ((x0, x1), (y0, y1), n) in FX.items():
         strip.alpha_composite(f, (i * cw + (cw - f.width) // 2, 4))
     strip.save(f'{OUT}/{name}.webp', 'WEBP', quality=88, method=6)
     meta[name] = {'n': n, 'w': int(cw), 'h': int(ch)}
+# 骰子：相鄰兩格的煙霧在原圖裡左右重疊，直線切會切到別格的碎片。
+# 改成依連通塊分格：每塊看它中心的 x 落在哪一格（splits 為格與格的分界 x）。
+from scipy import ndimage
+def cut_by_blobs(name, xr, yr, splits):
+    (x0, x1), (y0, y1) = xr, yr
+    blk = al[y0:y1, x0:x1]
+    # 外光暈會把相鄰的塊黏在一起：先用不透明的核心分塊，半透明的光暈再歸給最近的核心
+    core, cnt = ndimage.label(blk > 0.6)
+    _, (iy, ix) = ndimage.distance_transform_edt(core == 0, return_indices=True)
+    owner = np.where(blk > 0.03, core[iy, ix], 0)
+    n = len(splits) + 1
+    masks = [np.zeros_like(blk, bool) for _ in range(n)]
+    for i, sl in enumerate(ndimage.find_objects(core)):
+        if sl is None or (core[sl] == i + 1).sum() < 12: continue
+        cx = x0 + (sl[1].start + sl[1].stop) / 2
+        masks[sum(cx > s for s in splits)] |= owner == i + 1
+    frames = []
+    src = np.asarray(clean)[y0:y1, x0:x1]
+    for m in masks:
+        ys, xs = np.where(m)
+        rgba = src.copy(); rgba[..., 3] = np.where(m, rgba[..., 3], 0)
+        frames.append(Image.fromarray(rgba).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)))
+    cw = max(f.width for f in frames) + 8
+    ch = max(f.height for f in frames) + 8
+    strip = Image.new('RGBA', (cw * n, ch), (0, 0, 0, 0))
+    for i, f in enumerate(frames):
+        strip.alpha_composite(f, (i * cw + (cw - f.width) // 2, ch - 4 - f.height))
+    strip.save(f'{OUT}/{name}.webp', 'WEBP', quality=88, method=6)
+    meta[name] = {'n': n, 'w': int(cw), 'h': int(ch)}
+cut_by_blobs('dice', (8, 480), (246, 362), [106, 205, 295, 385])
 json.dump(meta, open(f'{OUT}/fx.json', 'w'), indent=0)
 print(json.dumps(meta))
