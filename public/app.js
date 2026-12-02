@@ -58,14 +58,20 @@
   // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
   // 九種表情 24 隻貓都畫好了；之後若新增只畫了部分貓的表情，在這裡改成列出有圖的貓
   const EXPR = Object.fromEntries(['happy', 'angry', 'sad', 'slam', 'think', 'nervous', 'scared', 'sleepy', 'play'].map((k) => [k, AVATARS]));
+  // 還在陸續補圖的表情：只有列出的貓有自己的圖，其他貓沿用 EXPR_OF 的表情（好吃 yum 目前 c01–c06）
+  EXPR.yum = ['c01', 'c02', 'c03', 'c04', 'c05', 'c06'];
+  const EXPR_ALT = { yum: 'yum' };
   // 放槍（shock）、自己打出的牌被吃碰槓（mad）時播生氣動畫；一局結束沒胡的人（slump）播難過動畫；聽牌（tenpai）播開心動畫
   const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'happy', love: 'happy', tenpai: 'happy', shock: 'angry', mad: 'angry', slump: 'sad', slam: 'slam', think: 'think', hurry: 'nervous', flinch: 'scared', sleep: 'sleepy', off: 'sleepy', play: 'play' };
   // 精靈圖裡已經畫了特效的表情（思考的泡泡、嚇一跳的驚嘆號和抖動線）：有圖的貓就不再疊上程式畫的特效
-  const SPR_OWN_FX = ['think', 'flinch', 'sleep', 'off', 'play'];
-  const hasSpr = (a, kind) => !!EXPR_OF[kind] && EXPR[EXPR_OF[kind]].includes(a);
+  const SPR_OWN_FX = ['think', 'flinch', 'sleep', 'off', 'play', 'yum'];
+  const exprOf = (a, kind) => (EXPR_ALT[kind] && EXPR[EXPR_ALT[kind]].includes(a) ? EXPR_ALT[kind] : EXPR_OF[kind]);
+  const hasSpr = (a, kind) => !!exprOf(a, kind) && EXPR[exprOf(a, kind)].includes(a);
+  // 自己畫了特效的圖：有借用別的表情（例如 yum 借開心）時不算
+  const ownFx = (a, kind) => SPR_OWN_FX.includes(kind) && hasSpr(a, kind) && (!EXPR_ALT[kind] || exprOf(a, kind) === EXPR_ALT[kind]);
   const seatCat = (a, kind) => {
-    const ex = EXPR_OF[kind];
-    if (ex && EXPR[ex].includes(a)) return `<i class="pcat-img pcat-spr spr-${kind}" style="background-image:url(/img/cats/${ex}/${a}.webp)"></i>`;
+    const ex = exprOf(a, kind);
+    if (ex && EXPR[ex].includes(a)) return `<i class="pcat-img pcat-spr spr-${kind} sx-${ex}" style="background-image:url(/img/cats/${ex}/${a}.webp)"></i>`;
     return catImg(a, 'pcat-img');
   };
   // 排行榜頭像：有開心表情的貓播 8 格連續動畫，沒有的用靜態圖
@@ -1436,7 +1442,7 @@
       else if (info.ai && v.pendingKind === 'turn' && v.turn === seat) kind = 'think';
     }
     if (!kind) return { kind: '', cls: '', style: '', fx: '', front: '', back: '' };
-    return { kind, cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: SPR_OWN_FX.includes(kind) && hasSpr(info.avatar, kind) ? '' : FX_HTML[kind] || '', front: FX_FRONT[kind] || '', back: FX_BACK[kind] || '', orbit: ORBIT[kind] || '' };
+    return { kind, cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: ownFx(info.avatar, kind) ? '' : FX_HTML[kind] || '', front: FX_FRONT[kind] || '', back: FX_BACK[kind] || '', orbit: ORBIT[kind] || '' };
   }
   function isTenpai(v) {
     const h = v.players[v.mySeat].hand || [];

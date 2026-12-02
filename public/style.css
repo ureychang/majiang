@@ -1462,6 +1462,7 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 @keyframes rx-love { 0%, 100% { transform: none; filter: none; } 30%, 70% { transform: scale(1.1); filter: drop-shadow(0 0 12px rgba(255,120,170,.9)); } 50% { transform: scale(1.04); } }
 /* 玩毛線：精靈圖播一次（2.1 秒）停在最後一格 */
 .pcard .pcat .pcat-spr.spr-play { animation-duration: 2.1s; animation-iteration-count: 1; animation-fill-mode: forwards; }
+.pcard .pcat .pcat-spr.sx-yum { animation-duration: 1.5s; animation-iteration-count: 1; animation-fill-mode: forwards; }
 .pcard.rx-play .pcat-img { animation: rx-play 2.1s ease-in-out both; animation-delay: var(--rxd, 0ms); }
 /* 貓：盯著球 → 蹲低 → 撲上去拍 → 開心跳一下 */
 @keyframes rx-play {
