@@ -1054,7 +1054,7 @@
   };
   const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
   // 特效精靈圖（public/img/fx，由 tools/cut_fx.py 從素材切出）：[影格數, 寬, 高]
-  const SPR = { 'swirl-gold': [4, 127, 84], 'swirl-blue': [4, 130, 84], 'swirl-purple': [4, 130, 105], 'swirl-pink': [4, 158, 96], 'burst-gold': [4, 112, 96], 'beam-purple': [4, 112, 96], 'beam-pink': [4, 111, 93], 'sakura': [4, 136, 94], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'dice': [5, 112, 91], 'paw-slam': [4, 117, 119], 'bubble': [4, 97, 88], 'question': [4, 106, 90] };
+  const SPR = { 'burst-gold': [4, 112, 96], 'beam-purple': [4, 112, 96], 'beam-pink': [4, 111, 93], 'sakura': [4, 136, 94], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'dice': [5, 112, 91], 'paw-slam': [4, 117, 119], 'bubble': [4, 97, 88], 'question': [4, 106, 90] };
   const spr = (name, cls, delay) => {
     const [n, w, h] = SPR[name];
     return `<i class="fxi fxs ${cls}" style="--d:${delay || 0}s;--n:${n};--sx:${(n / (n - 1) * 100).toFixed(3)}%;aspect-ratio:${w}/${h};background-image:url(/img/fx/${name}.webp)"></i>`;
