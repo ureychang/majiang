@@ -56,7 +56,7 @@
   const catSrc = (a) => `/img/cats/${AVATARS.includes(a) ? a : 'c01'}.webp`;
   const catImg = (a, cls) => `<img class="${cls || 'avatar'}" src="${catSrc(a)}" alt="">`;
   // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
-  const EXPR = { happy: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], angry: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], sad: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], slam: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], think: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], nervous: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], scared: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], sleepy: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06'] };
+  const EXPR = { happy: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], angry: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], sad: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], slam: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], think: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], nervous: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], scared: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], sleepy: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'] };
   // 放槍（shock）、自己打出的牌被吃碰槓（mad）時播生氣動畫；一局結束沒胡的人（slump）播難過動畫；聽牌（tenpai）播開心動畫
   const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'happy', love: 'happy', tenpai: 'happy', shock: 'angry', mad: 'angry', slump: 'sad', slam: 'slam', think: 'think', hurry: 'nervous', flinch: 'scared', sleep: 'sleepy', off: 'sleepy' };
   // 精靈圖裡已經畫了特效的表情（思考的泡泡、嚇一跳的驚嘆號和抖動線）：有圖的貓就不再疊上程式畫的特效
@@ -1157,6 +1157,7 @@
 
     renderHand(v);
     renderActions(v);
+    if (S.wide && !S.tall) fitWideHand(document.querySelector('.felt-bottom')); // 按鈕畫上去之後再量一次
     renderResult(v);
   }
 
@@ -1568,6 +1569,7 @@
     el.classList.toggle('grouped', S.hints);
     bindHandDrag(el, v);
     if (S.tall) fitTallHand(fb, el);
+    else if (S.wide) fitWideHand(fb);
   }
   // 直向：手牌盡量大，但最多兩排（超過就一點點縮小）
   // 手牌拖曳：按住一張牌拖到別的位置放開，就照玩家的意思重新排（點一下仍是選牌／出牌）
@@ -1642,6 +1644,26 @@
         if (dist < bd) { bd = dist; best = { tile: t, after: x > cx }; }
       }
       return best;
+    }
+  }
+  // 橫向：手牌分組的間距、標籤算不準，畫完量一次；整列（副露＋手牌＋按鈕）超出底部那一列就等比例縮小
+  function fitWideHand(fb) {
+    const span = () => {
+      let l = Infinity, r = -Infinity;
+      fb.querySelectorAll(':scope > *, :scope > .actions > *').forEach((c) => {
+        const b = c.getBoundingClientRect();
+        if (!b.width || getComputedStyle(c).display === 'contents') return;
+        l = Math.min(l, b.left); r = Math.max(r, b.right);
+      });
+      return r - l;
+    };
+    const box = fb.getBoundingClientRect().width;
+    let tw = parseFloat(fb.style.getPropertyValue('--tw')) || 60;
+    for (let i = 0; i < 3; i++) {
+      const w = span();
+      if (!(w > box)) break;
+      tw = Math.max(30, tw * (box / w) * 0.99);
+      fb.style.setProperty('--tw', `${tw.toFixed(1)}px`);
     }
   }
   function fitTallHand(fb, el) {
