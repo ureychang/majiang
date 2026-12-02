@@ -1859,3 +1859,8 @@ body.wide #btnLog { left: 11px; top: 857px; width: 200px; }
 body.wide #btnStats { left: 1452px; top: 856px; width: 208px; }
 body.wide.tall #btnLog { left: 8px; top: 1410px; width: 140px; }
 body.wide.tall #btnStats { left: 602px; top: 1408px; width: 142px; }
+
+/* 手牌依種類分類（萬 → 筒 → 條 → 字）：換一種牌時多留空隙 */
+.hand > .suit-gap { margin-left: calc(var(--tw) * .3); }
+.hand.grouped > .suit-gap { margin-left: calc(var(--tw) * .35); }
+body.wide.tall .hand.grouped > .suit-gap { margin-left: 14px; }

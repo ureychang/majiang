@@ -241,6 +241,8 @@
    * 把手牌拆成：順子／刻子（面子）、對子、搭子（差一張）、單張
    * 用窮舉找分數最高的拆法：面子 10、第一組對子 5、其他對子 3、搭子 3
    */
+  // 牌的種類：0 萬、1 筒、2 條、3 字牌
+  const suitOf = (t) => (t < 27 ? Math.floor(t / 9) : 3);
   function analyzeHand(tiles) {
     const c = new Array(34).fill(0);
     tiles.forEach((t) => { if (t < 34) c[t]++; });
@@ -270,8 +272,8 @@
       memo.set(key, res);
       return res;
     }
-    const order = { chow: 0, pung: 0, pair: 1, part: 2, single: 3 };
-    return best(false, 0).list.sort((a, b) => order[a.kind] - order[b.kind] || a.tiles[0] - b.tiles[0]);
+    // 依牌的種類分類：萬 → 筒 → 條 → 字，同一種裡照數字排
+    return best(false, 0).list.sort((a, b) => suitOf(a.tiles[0]) - suitOf(b.tiles[0]) || a.tiles[0] - b.tiles[0]);
   }
   /**
    * 玩家自己排過順序時用：只把「相鄰」的牌切成一組，完全照玩家擺的位置，
@@ -1511,6 +1513,8 @@
       for (const [gi, g] of groups.entries()) {
         const box = document.createElement('div');
         box.className = `hgroup g-${g.kind}`;
+        // 換到另一種牌時多留一點空隙，萬、筒、條、字一眼分得開
+        if (gi > 0 && suitOf(g.tiles[0]) !== suitOf(groups[gi - 1].tiles[0])) box.classList.add('suit-gap');
         g.tiles.forEach((t) => { const te = makeTile(t); te.dataset.g = gi; box.appendChild(te); });
         const tag = document.createElement('span');
         tag.className = 'gtag';
@@ -1519,7 +1523,11 @@
         el.appendChild(box);
       }
     } else {
-      base.forEach((t) => el.appendChild(makeTile(t)));
+      base.forEach((t, i) => {
+        const te = makeTile(t);
+        if (!manual && i > 0 && suitOf(t) !== suitOf(base[i - 1])) te.classList.add('suit-gap');
+        el.appendChild(te);
+      });
     }
     if (drawnTile != null) el.appendChild(makeTile(drawnTile, 'drawn'));
     el.classList.toggle('grouped', S.hints);
