@@ -840,10 +840,10 @@ body.wide .actions:has(.act.pass) .act-hint { display: none; }
 .toggle-row input { width: 20px; height: 20px; accent-color: var(--pink); }
 
 /* 最新打出的牌：河裡那張放大、加金框、上方跳動箭頭 */
-.tile.last { outline: none; animation: none; z-index: 2; transform: scale(1.5); box-shadow: 0 0 0 3px #ffcf3a, 0 0 14px 4px rgba(255,200,40,.85); border-radius: calc(var(--w) * .16); }
+.tile.last { outline: none; animation: none; z-index: 3; transform: scale(1.85); box-shadow: 0 0 0 3px #ffcf3a, 0 0 14px 4px rgba(255,200,40,.85); border-radius: calc(var(--w) * .16); }
 .tile.last::after {
-  content: ''; position: absolute; left: 50%; top: calc(var(--w) * -.86); transform: translateX(-50%);
-  border: calc(var(--w) * .36) solid transparent; border-top: calc(var(--w) * .44) solid #ffa41b;
+  content: ''; position: absolute; left: 50%; top: calc(var(--w) * -1); transform: translateX(-50%);
+  border: calc(var(--w) * .42) solid transparent; border-top: calc(var(--w) * .52) solid #ffa41b;
   filter: drop-shadow(0 1.5px 0 #7a3d10) drop-shadow(0 -1px 0 #7a3d10) drop-shadow(1px 0 0 #7a3d10) drop-shadow(-1px 0 0 #7a3d10); animation: bob .8s ease-in-out infinite;
 }
 @keyframes bob { 50% { transform: translate(-50%, -4px); } }
