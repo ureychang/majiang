@@ -681,6 +681,7 @@ body.wide:not(.tall) .lobby-stage {
 
 /* ---- 牌桌舞台 ---- */
 body.wide .stage { background: url("/img/table-bg.webp") 0 0 / 100% 100%; overflow: hidden; }
+body.wide:not(.tall) .stage { overflow: visible; } /* 背景已鋪滿畫面，邊緣的貓不要被裁掉 */
 body.wide .stage .g-top, body.wide .stage .g-mid, body.wide .stage .felt, body.wide .stage .center,
 body.wide .stage .g-foot, body.wide .stage .g-brand, body.wide .stage .g-icons { display: contents; }
 body.wide .stage .wall, body.wide .stage .deco { display: block; position: absolute; pointer-events: none; }
@@ -688,7 +689,6 @@ body.wide .wall-top { left: 523px; top: 182px; width: 622px; }
 body.wide .wall-left { left: 290px; top: 234px; width: 184px; }
 body.wide .wall-right { left: 1192px; top: 234px; width: 190px; }
 body.wide .toy-mouse { left: 262px; top: 627px; width: 135px; }
-body.wide .cushion-cat { left: 1402px; top: 599px; width: 266px; }
 body.wide .opp .backs { display: none; }
 
 /* logo、模式標籤 */
@@ -799,7 +799,7 @@ body.wide .cw-r0.on, body.wide .cw-r2.on { left: 122px; }
 
 /* 吃碰槓胡過：固定位置，用設計稿的按鈕圖 */
 body.wide .felt-bottom {
-  position: absolute; left: 300px; top: 676px; width: 1110px; height: 136px;
+  position: absolute; left: 300px; top: 676px; width: 1360px; height: 136px; /* 右邊延伸到原本放貓窩的位置，手牌可以放大 */
   display: flex; flex-direction: row; align-items: flex-end; justify-content: center; gap: 12px;
 }
 body.wide .actions { display: contents; }
@@ -812,12 +812,12 @@ body.wide .act { position: absolute; background: none !important; border: none; 
 body.wide .act > :not(.act-img) { display: none; }
 body.wide .act .act-img { display: block; width: 100%; }
 body.wide .act:hover { filter: brightness(1.06); }
-body.wide .act.chi { left: 109px; top: -94px; width: 186px; }
-body.wide .act.pong { left: 302px; top: -96px; width: 174px; }
-body.wide .act.kong { left: 478px; top: -96px; width: 170px; }
-body.wide .act.hu { left: 652px; top: -107px; width: 178px; }
-body.wide .act.pass { left: 830px; top: -93px; width: 178px; }
-body.wide .act.text { position: absolute; left: 430px; top: -80px; width: auto; }
+body.wide .act.chi { left: 234px; top: -94px; width: 186px; }
+body.wide .act.pong { left: 427px; top: -96px; width: 174px; }
+body.wide .act.kong { left: 603px; top: -96px; width: 170px; }
+body.wide .act.hu { left: 777px; top: -107px; width: 178px; }
+body.wide .act.pass { left: 955px; top: -93px; width: 178px; }
+body.wide .act.text { position: absolute; left: 555px; top: -80px; width: auto; }
 body.wide .act.text > * { display: inline; }
 body.wide .act.text .act-label { font-size: 28px; color: #fff; background: linear-gradient(180deg, #5bb0ff, #2a7de0); border: 4px solid #fff; border-radius: 999px; padding: 8px 30px; box-shadow: 0 5px 0 #1b54a2; }
 body.wide .act.text .pawi { display: none; }
@@ -1445,6 +1445,8 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 /* 碰撞的煙 */
 .fx-puff { left: -16%; bottom: 6%; width: 50%; animation: spr-hold .5s steps(var(--n), jump-none) both, puff-out .9s ease-out both; }
 @keyframes puff-out { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateX(-20%); } }
+/* 電腦思考：對話泡泡裡的點點一個個冒出來 */
+.fx-think { right: -12%; top: -14%; width: 44%; animation: spr-hold .6s steps(var(--n), jump-none) both, pop-in .3s cubic-bezier(.3,1.8,.5,1) both; }
 /* 愛心往上冒 */
 .fx-rise { left: 0; right: 0; margin: auto; top: -20%; width: 70%; animation: spr-hold .5s steps(var(--n), jump-none) both, heart-rise2 1.5s ease-out both; }
 @keyframes heart-rise2 { 0% { transform: translateY(40%) scale(.4); opacity: 0; } 20% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { transform: translateY(-40%); opacity: 0; } }

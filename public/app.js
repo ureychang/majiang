@@ -1045,7 +1045,7 @@
   };
   const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
   // 特效精靈圖（public/img/fx，由 tools/cut_fx.py 從素材切出）：[影格數, 寬, 高]
-  const SPR = { 'swirl-gold': [4, 127, 84], 'swirl-blue': [4, 130, 84], 'swirl-purple': [4, 130, 105], 'swirl-pink': [4, 158, 96], 'burst-gold': [4, 112, 96], 'beam-purple': [4, 112, 96], 'beam-pink': [4, 111, 93], 'sakura': [4, 136, 94], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'dice': [5, 104, 93], 'paw-slam': [4, 117, 119], 'question': [4, 106, 90] };
+  const SPR = { 'swirl-gold': [4, 127, 84], 'swirl-blue': [4, 130, 84], 'swirl-purple': [4, 130, 105], 'swirl-pink': [4, 158, 96], 'burst-gold': [4, 112, 96], 'beam-purple': [4, 112, 96], 'beam-pink': [4, 111, 93], 'sakura': [4, 136, 94], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'anger': [3, 86, 87], 'puff': [4, 116, 90], 'dice': [5, 104, 93], 'paw-slam': [4, 117, 119], 'bubble': [4, 97, 88], 'question': [4, 106, 90] };
   const spr = (name, cls, delay) => {
     const [n, w, h] = SPR[name];
     return `<i class="fxi fxs ${cls}" style="--d:${delay || 0}s;--n:${n};--sx:${(n / (n - 1) * 100).toFixed(3)}%;aspect-ratio:${w}/${h};background-image:url(/img/fx/${name}.webp)"></i>`;
@@ -1064,6 +1064,7 @@
     flinch: fxi('fx-impact', SVG.impact) + spr('anger', 'fx-corner', .25) + spr('puff', 'fx-puff'),
     yum: spr('sakura', 'fx-corner') + fxi('fx-spark s1', SVG.star, .2),
     love: spr('hearts', 'fx-rise'),
+    think: spr('bubble', 'fx-think'),
     // 毛線球：從左邊滾進來（拖著毛線）→ 彈一下 → 被貓拍飛 → 落下淡出
     play: '<svg class="fx-thread" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 50C28 22 52 60 84 40S140 12 200 34"/></svg>'
       + '<i class="fxi fx-yarn-roll"><img src="/img/shop/yarn.webp" alt=""></i>' + fxi('fx-swat', SVG.star),
@@ -1131,6 +1132,8 @@
       if (info.human && !info.connected) kind = 'off';
       else if (seat === v.mySeat && v.options && v.deadline && (v.deadline - (Date.now() + S.clockOffset)) < 5500) kind = 'hurry';
       else if (seat === v.mySeat && S.hints && isTenpai(v)) kind = 'tenpai';
+      // 電腦思考中：頭上冒對話泡泡
+      else if (info.ai && v.pendingKind === 'turn' && v.turn === seat) kind = 'think';
     }
     if (!kind) return { cls: '', style: '', fx: '', front: '', back: '' };
     return { cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '', front: FX_FRONT[kind] || '', back: FX_BACK[kind] || '' };
@@ -1204,7 +1207,7 @@
       fb.style.setProperty('--tw', `${tw.toFixed(1)}px`);
     } else if (S.wide) {
       const extra = p.melds.reduce((n, m) => n + m.tiles.length, 0) + p.flowers.length;
-      const tw = Math.min(78, (1080 - 12 * (p.melds.length + 1) - (S.hints ? 70 : 0)) / (tiles.length + 0.4 + 0.62 * extra));
+      const tw = Math.min(80, (1330 - 12 * (p.melds.length + 1) - (S.hints ? 70 : 0)) / (tiles.length + 0.4 + 0.62 * extra));
       fb.style.setProperty('--tw', `${tw.toFixed(1)}px`);
     } else fb.style.removeProperty('--tw');
 
