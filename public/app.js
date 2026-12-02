@@ -633,6 +633,7 @@
   $('#btnStats').onclick = () => openStats('me');
   $('#btnBagG').onclick = openShop;
   $('#btnRankG').onclick = () => openStats('rank');
+  $('#btnRankL').onclick = () => openStats('rank');
   $('#btnRankS').onclick = () => openStats('rank');
   $('#hintToggle').checked = S.hints;
   $('#hintToggle').addEventListener('change', (e) => {
