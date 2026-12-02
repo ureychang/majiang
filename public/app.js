@@ -56,7 +56,7 @@
   const catSrc = (a) => `/img/cats/${AVATARS.includes(a) ? a : 'c01'}.webp`;
   const catImg = (a, cls) => `<img class="${cls || 'avatar'}" src="${catSrc(a)}" alt="">`;
   // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
-  const EXPR = { happy: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], angry: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], sad: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], slam: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], think: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], nervous: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18'] };
+  const EXPR = { happy: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], angry: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], sad: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], slam: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], think: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'], nervous: ['c01', 'c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'] };
   // 放槍（shock）、自己打出的牌被吃碰槓（mad）時播生氣動畫；一局結束沒胡的人（slump）播難過動畫；聽牌（tenpai）播開心動畫
   const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'happy', love: 'happy', tenpai: 'happy', shock: 'angry', mad: 'angry', slump: 'sad', slam: 'slam', think: 'think', hurry: 'nervous' };
   // 精靈圖裡已經畫了特效的表情（思考的泡泡）：有圖的貓就不再疊上程式畫的特效
@@ -349,6 +349,8 @@
       })(),
       aiDelay: 650,
       aiLevel: S.level,
+      // 休閒場平常不限時；聽牌之後才開始倒數（出牌 15 秒、吃碰胡 10 秒，逾時自動摸打／略過，能胡就胡）
+      turnTimeout: 15000, claimTimeout: 10000, tenpaiOnly: true,
       introDelay: { first: 4800, next: 2000 }, // 第一局隨機定莊（擲骰動畫），之後照規則輪莊
       onHandEnd: (records) => {
         if (location.protocol === 'file:') return;
@@ -700,7 +702,7 @@
   // ---------- 背包商城 ----------
   const ITEMS = {
     hint: { name: '提示卡', price: 300, cat: 'assist', quick: true, desc: '提供建議出牌一次。', long: '提供一次建議出牌，幫助你更容易胡牌！' },
-    time: { name: '加時卡', price: 400, cat: 'assist', quick: true, desc: '延長出牌思考時間 15 秒。', long: '好友對戰輪到你時使用，這次出牌多 15 秒思考時間！' },
+    time: { name: '加時卡', price: 400, cat: 'assist', quick: true, desc: '延長出牌思考時間 15 秒。', long: '好友對戰輪到你時、或休閒場聽牌後倒數時使用，這次出牌多 15 秒思考時間！' },
     paw: { name: '貓掌拍擊', price: 200, cat: 'fx', quick: true, desc: '對其他玩家播放貓掌特效。', long: '對其他玩家拍一下貓掌，大家都看得到！' },
     fish: { name: '小魚乾', price: 100, cat: 'fx', quick: true, desc: '贈送其他玩家小魚乾。', long: '送其他玩家一包小魚乾，表達友好！' },
     firework: { name: '慶祝煙火', price: 500, cat: 'fx', quick: false, desc: '胡牌時播放專屬煙火特效。', long: '持有時，你胡牌會自動施放專屬煙火（用掉一個）！' },
@@ -819,9 +821,10 @@
       return;
     }
     if (id === 'time') {
-      if (S.mode !== 'online') { toast('休閒場沒有限時，不需要加時卡'); return; }
-      if (!v.deadline || !v.options) { toast('輪到你做決定時才能用加時卡'); return; }
-      sendWS({ t: 'item', item: 'time' });
+      if (!v.deadline || !v.options) { toast(S.mode === 'online' ? '輪到你做決定時才能用加時卡' : '休閒場聽牌後開始倒數，倒數中才能用加時卡'); return; }
+      if (S.mode === 'online') { sendWS({ t: 'item', item: 'time' }); return; }
+      if (S.table.extendTime(0, 15000)) { useUp('time'); toast('⏰ 已延長 15 秒！'); renderShop(); }
+      else toast('現在不能加時（每次決定限用一張、每局最多 3 張），加時卡沒有用掉');
       return;
     }
     if (!ITEMS[id].quick) return;

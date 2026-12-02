@@ -18,6 +18,7 @@
      * opts.aiLevel: 電腦難度 'easy' | 'normal' | 'hard'
      * opts.onHandEnd(records): 每局結束時呼叫，records 為真人玩家的成績（戰績／排行榜用）
      * opts.turnTimeout / claimTimeout: 真人逾時 (ms)，0 = 不限時
+     * opts.tenpaiOnly: true 時，turnTimeout／claimTimeout 只在這位真人已經聽牌後才計時（休閒場用）
      * opts.endTimeout: 一局結束後，兩位以上真人時最多等多久就自動開下一局 (ms)，0 = 一直等
      *   （好友對戰用：有人掛網沒按「下一局」，全桌不會卡在結算）
      */
@@ -30,6 +31,7 @@
       this.turnTimeout = opts.turnTimeout || 0;
       this.claimTimeout = opts.claimTimeout || 0;
       this.endTimeout = opts.endTimeout || 0;
+      this.tenpaiOnly = !!opts.tenpaiOnly;
       this.endTimer = null;
       this.endDeadline = null;
       // 開局動畫（擲骰定莊、換莊提示）的時間：這段時間內電腦先不動作 { first: 第一局, next: 之後每局 }
@@ -137,7 +139,8 @@
           this.changed();
         }, delay);
       }
-      let t = hu.length ? (g.pending.kind === 'turn' ? this.turnTimeout : this.claimTimeout) : 0;
+      const timed = this.tenpaiOnly ? hu.filter((s) => this.isTenpai(s)) : hu;
+      let t = timed.length ? (g.pending.kind === 'turn' ? this.turnTimeout : this.claimTimeout) : 0;
       if (t) t += Math.max(0, this.holdUntil - Date.now());
       if (t) {
         if (this.deadlineSeq !== g.seq) {
@@ -154,11 +157,26 @@
       }
     }
 
+    /** 這家是否已聽牌：輪到出牌時看摸牌前的手牌，等吃碰時看現在的手牌 */
+    isTenpai(s) {
+      const g = this.game;
+      const p = g && g.players[s];
+      if (!p) return false;
+      const hand = p.hand.filter((t) => t < 34);
+      if (hand.length % 3 === 2) {
+        const k = p.drawn != null ? hand.indexOf(p.drawn) : -1;
+        if (k < 0) return false; // 吃碰後要打牌：還沒有「摸牌前」的手牌可看
+        hand.splice(k, 1);
+      }
+      return MJ.shanten(MJ.countsOf(hand), p.melds.length) === 0;
+    }
+
     onTimeout(g) {
       this.humanTimer = null;
       if (this.game !== g || this.destroyed || g.phase !== 'play') return;
       for (let s = 0; s < 4; s++) {
         if (g.phase !== 'play' || this.seats[s].ai) continue;
+        if (this.tenpaiOnly && !this.isTenpai(s)) continue;
         const opt = g.optionsFor(s);
         if (!opt) continue;
         if (opt.kind === 'turn') {
