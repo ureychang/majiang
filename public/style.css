@@ -1083,21 +1083,21 @@ body.wide.tall .center-info { left: 244px; top: 448px; transform: scale(.85); tr
 
 /* 下方：按鈕、手牌 */
 body.wide.tall .felt-bottom {
-  left: 12px; top: 832px; width: 726px; height: 364px; /* 底邊 1196：兩排手牌都落在綠色桌面內 */
+  left: 12px; top: 832px; width: 726px; height: 344px; /* 底邊 1176：兩排手牌連標籤都在綠色桌面內 */
   flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px;
 }
 body.wide.tall .me-bar { position: absolute; left: 448px; top: 474px; width: 286px; height: 88px; flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: 4px 6px; --sw: 24px; padding: 0; }
 body.wide.tall .me-bar .melds { flex-wrap: wrap; gap: 4px; justify-content: flex-start; }
-body.wide.tall .hand { padding-bottom: 32px; flex-wrap: wrap; max-width: 726px; justify-content: center; align-content: flex-end; row-gap: 50px; }
-body.wide.tall .hand.grouped { gap: 50px 5px; }
+body.wide.tall .hand { padding-bottom: 32px; flex-wrap: wrap; max-width: 726px; justify-content: center; align-content: flex-end; row-gap: 44px; }
+body.wide.tall .hand.grouped { gap: 44px 5px; }
 body.wide.tall .hgroup .gtag { bottom: -34px; font-size: 17px; padding: 0 8px; z-index: 3; }
 body.wide.tall .hgroup::after { bottom: -9px; }
-body.wide.tall .act.chi { left: 18px; top: 2px; width: 134px; }
-body.wide.tall .act.pong { left: 160px; top: 0px; width: 126px; }
-body.wide.tall .act.kong { left: 294px; top: 0px; width: 122px; }
-body.wide.tall .act.hu { left: 424px; top: -8px; width: 128px; }
-body.wide.tall .act.pass { left: 562px; top: 3px; width: 128px; }
-body.wide.tall .act.text { left: 230px; top: 6px; }
+body.wide.tall .act.chi { left: 18px; top: -4px; width: 134px; }
+body.wide.tall .act.pong { left: 160px; top: -6px; width: 126px; }
+body.wide.tall .act.kong { left: 294px; top: -6px; width: 122px; }
+body.wide.tall .act.hu { left: 424px; top: -14px; width: 128px; }
+body.wide.tall .act.pass { left: 562px; top: -3px; width: 128px; }
+body.wide.tall .act.text { left: 230px; top: 0px; }
 body.wide.tall .act-hint { top: 0px; font-size: 24px; max-width: 700px; white-space: normal; text-align: center; justify-content: center; flex-wrap: wrap; }
 body.wide.tall .countdown { right: 6px; top: -40px; }
 
