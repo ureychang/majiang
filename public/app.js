@@ -56,7 +56,7 @@
   const catSrc = (a) => `/img/cats/${AVATARS.includes(a) ? a : 'c01'}.webp`;
   const catImg = (a, cls) => `<img class="${cls || 'avatar'}" src="${catSrc(a)}" alt="">`;
   // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
-  const EXPR = { happy: ['c01', 'c03', 'c05', 'c06', 'c07', 'c11', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'] };
+  const EXPR = { happy: ['c01', 'c03', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11', 'c14', 'c15', 'c16', 'c17', 'c18', 'c19', 'c20', 'c21', 'c22', 'c23', 'c24'] };
   const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'happy', love: 'happy' };
   const seatCat = (a, kind) => {
     const ex = EXPR_OF[kind];
