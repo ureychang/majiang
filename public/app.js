@@ -235,6 +235,43 @@
     const order = { chow: 0, pung: 0, pair: 1, part: 2, single: 3 };
     return best(false, 0).list.sort((a, b) => order[a.kind] - order[b.kind] || a.tiles[0] - b.tiles[0]);
   }
+  /**
+   * 玩家自己排過順序時用：只把「相鄰」的牌切成一組，完全照玩家擺的位置，
+   * 這樣同一張牌拖到一起就會待在一起（分數規則同 analyzeHand）
+   */
+  function analyzeOrdered(seq) {
+    const n = seq.length, memo = new Map();
+    const kindOf = (ts) => {
+      const s = ts.slice().sort((x, y) => x - y);
+      const num = s.every((t) => t < 27 && Math.floor(t / 9) === Math.floor(s[0] / 9));
+      if (s.length === 1) return ['single', 0];
+      if (s.length === 2) {
+        if (s[0] === s[1]) return ['pair', -1];
+        if (num && s[1] - s[0] === 1) return ['part', 3];
+        if (num && s[1] - s[0] === 2) return ['part', 2.5];
+        return null;
+      }
+      if (s[0] === s[1] && s[1] === s[2]) return ['pung', 10];
+      if (num && s[1] - s[0] === 1 && s[2] - s[1] === 1) return ['chow', 10];
+      return null;
+    };
+    function best(i, hasPair) {
+      if (i >= n) return { score: 0, list: [] };
+      const key = i * 2 + (hasPair ? 1 : 0);
+      if (memo.has(key)) return memo.get(key);
+      let res = null;
+      for (let len = 1; len <= 3 && i + len <= n; len++) {
+        const ts = seq.slice(i, i + len), k = kindOf(ts);
+        if (!k) continue;
+        const sc = k[1] < 0 ? (hasPair ? 3.5 : 6.5) : k[1]; // 玩家把同樣的牌擺在一起，多半就是要當對子
+        const r = best(i + len, hasPair || k[0] === 'pair');
+        if (!res || r.score + sc > res.score) res = { score: r.score + sc, list: [{ kind: k[0], tiles: ts }, ...r.list] };
+      }
+      memo.set(key, res);
+      return res;
+    }
+    return best(0, false).list;
+  }
   const GROUP_NAMES = { chow: '順子', pung: '刻子', pair: '對子', part: '搭子', single: '單張' };
 
   // ---------- 控制器 ----------
@@ -1418,16 +1455,8 @@
       return te;
     };
     if (S.hints) {
-      let groups = analyzeHand(base);
-      if (manual) {
-        // 照玩家排的順序擺：組內照各牌在順序裡的位置，組與組照最前面那張的位置
-        const used = new Array(base.length).fill(false);
-        groups = groups.map((g) => {
-          const pos = g.tiles.map((t) => { const i = base.findIndex((x, k) => !used[k] && x === t); used[i] = true; return i; });
-          const tl = g.tiles.map((t, k) => [pos[k], t]).sort((x, y) => x[0] - y[0]);
-          return { kind: g.kind, tiles: tl.map((x) => x[1]), first: tl[0][0] };
-        }).sort((x, y) => x.first - y.first);
-      }
+      // 玩家排過：完全照玩家的順序，只把相鄰的牌標成一組；沒排過：自動找最好的拆法
+      const groups = manual ? analyzeOrdered(base) : analyzeHand(base);
       for (const [gi, g] of groups.entries()) {
         const box = document.createElement('div');
         box.className = `hgroup g-${g.kind}`;
@@ -1483,8 +1512,11 @@
       const all = [...el.querySelectorAll('.tile')];
       let order;
       const cg = cur.tile.dataset.g, tg = tgt && tgt.tile.dataset.g;
-      if (tgt && cg != null && tg != null && cg !== tg) {
+      const sameTile = tgt && tgt.tile.dataset.t === cur.tile.dataset.t;
+      const alone = cg != null && all.filter((t) => t.dataset.g === cg).length === 1;
+      if (tgt && cg != null && tg != null && cg !== tg && !sameTile && !alone) {
         // 有分組時：拖到別組 → 整組一起搬到那一組的前面或後面，標籤跟著走
+        // （拖到同一張牌旁邊、或拖的是單張時，只搬那一張，讓同樣的牌能放在一起）
         const mine = all.filter((t) => t.dataset.g === cg);
         order = all.filter((t) => t.dataset.g !== cg);
         const theirs = order.filter((t) => t.dataset.g === tg);
