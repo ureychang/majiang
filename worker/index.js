@@ -175,6 +175,11 @@ export class StatsDO {
       }
       this.sql.exec("INSERT INTO meta (key, value) VALUES ('cleanup_test_v1', ?)", String(Date.now()));
     }
+    // 一次性清理：2026-12-03 上線測試用的帳號 test_cat01（帳號、登入、戰績）。只跑一次；管理員帳號 ureychang 永遠不在清理範圍
+    if (!this.sql.exec("SELECT value FROM meta WHERE key = 'cleanup_test_v2'").toArray().length) {
+      for (const sub of ['test_cat01']) if (this.accounts.store.getUser(sub)) this.accounts.removeUser(sub);
+      this.sql.exec("INSERT INTO meta (key, value) VALUES ('cleanup_test_v2', ?)", String(Date.now()));
+    }
   }
 
   async fetch(request) {
