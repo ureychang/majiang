@@ -1220,13 +1220,31 @@
     const name = { chi: 'chi', pong: 'pong', kong: 'kong', hu: 'hu' }[kind];
     const river = document.querySelector(`.river[data-rel="${(seat - S.view.mySeat + 4) % 4}"]`);
     if (!name || !river || !river.offsetWidth) return;
+    const rel = (seat - S.view.mySeat + 4) % 4;
     const r = layerRect(river);
     const img = document.createElement('img');
     img.className = 'fx-callout';
     img.src = `/img/ui/act-${name}.webp`;
     img.alt = '';
-    img.style.cssText = `left:${r.x + r.w / 2}px;top:${r.y + r.h / 2}px`;
     fxLayer().appendChild(img);
+    // 從牌河中間出發，但要避開中央框（含四周的風位牌）：往那一家的方向推到框外
+    const w = img.offsetWidth || 150, h = w * .56, gap = 10;
+    let x = r.x + r.w / 2, y = r.y + r.h / 2;
+    const ci = $('#centerInfo');
+    if (ci && ci.offsetWidth) {
+      let b = layerRect(ci);
+      ci.querySelectorAll('*').forEach((el) => {
+        if (!el.offsetWidth) return;
+        const e = layerRect(el);
+        const x0 = Math.min(b.x, e.x), y0 = Math.min(b.y, e.y);
+        b = { x: x0, y: y0, w: Math.max(b.x + b.w, e.x + e.w) - x0, h: Math.max(b.y + b.h, e.y + e.h) - y0 };
+      });
+      if (rel === 2) y = Math.min(y, b.y - h / 2 - gap);
+      else if (rel === 0) y = Math.max(y, b.y + b.h + h / 2 + gap + h * .25);
+      else if (rel === 3) x = Math.min(x, b.x - w / 2 - gap);
+      else x = Math.max(x, b.x + b.w + w / 2 + gap);
+    }
+    img.style.cssText = `left:${x}px;top:${y}px`;
     setTimeout(() => img.remove(), kind === 'hu' ? 2000 : 1400);
   }
   // 出牌：出牌那隻貓旁邊，貓掌把牌拍下去
