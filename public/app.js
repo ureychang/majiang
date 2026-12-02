@@ -1073,7 +1073,45 @@
   const FX_BACK = { chi: spr('burst-gold', 'fx-glow'), pong: spr('burst-gold', 'fx-glow'), kong: spr('beam-purple', 'fx-beam'), win: spr('beam-pink', 'fx-beam') };
   // 疊在名牌前面的（毛線球、腳邊旋風）
   const FX_FRONT = { play: FX_HTML.play };
-  FX_HTML.chi += spr('swirl-gold', 'fx-swirl'); FX_HTML.pong += spr('swirl-blue', 'fx-swirl'); FX_HTML.kong += spr('swirl-purple', 'fx-swirl tall'); FX_HTML.win += spr('swirl-pink', 'fx-swirl', .2);
+  // 腳邊旋風拆成前後兩半：上半圈在貓咪後面、下半圈在貓咪前面，看起來是繞著貓咪轉
+  for (const [k, name, cls, d] of [['chi', 'swirl-gold', ''], ['pong', 'swirl-blue', ''], ['kong', 'swirl-purple', ' tall'], ['win', 'swirl-pink', '', .2]]) {
+    FX_BACK[k] += spr(name, `fx-swirl swirl-back${cls}`, d);
+    FX_HTML[k] += spr(name, `fx-swirl swirl-front${cls}`, d);
+  }
+  // 環繞粒子：沿著貓咪身體的橢圓軌道轉，轉到後半圈 z-index 變負、鑽到貓咪後面
+  (function orbitKeyframes() {
+    let k = '';
+    const N = 24;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
+      const front = s > -0.02 || i === N;
+      k += `${((i / N) * 100).toFixed(2)}%{left:${(50 + 58 * c).toFixed(1)}%;top:${(54 + 20 * s).toFixed(1)}%;z-index:${front ? 4 : -1};transform:translate(-50%,-50%) scale(${(0.8 + 0.34 * s).toFixed(2)})}`;
+    }
+    const st = document.createElement('style');
+    st.textContent = `@keyframes orbit{${k}}`;
+    document.head.appendChild(st);
+  })();
+  const orbit = (svg, n, cls = '', size = 17, dur = 1.8) => {
+    let h = '';
+    for (let i = 0; i < n; i++) h += `<i class="orb ${cls}" style="--o:${(-(i * dur) / n).toFixed(2)}s;--od:${dur}s;--sz:${size}%">${svg}</i>`;
+    return h;
+  };
+  // 光環：一圈虛線橢圓，同樣拆成後半圈（貓後）與前半圈（貓前）
+  const ringSvg = '<svg viewBox="0 0 200 80" preserveAspectRatio="none"><ellipse cx="100" cy="40" rx="94" ry="30"/></svg>';
+  const RING_C = { chi: '#ffd84a', pong: '#6cc8ff', kong: '#c39bff', win: '#ff92cc', love: '#ff8fb8', yum: '#ffd84a' };
+  for (const k in RING_C) {
+    const r = (side) => `<i class="fxi fx-oring ${side}" style="--c:${RING_C[k]}">${ringSvg}</i>`;
+    FX_BACK[k] = (FX_BACK[k] || '') + r('back');
+    FX_HTML[k] = (FX_HTML[k] || '') + r('front');
+  }
+  const ORBIT = {
+    chi: orbit(SVG.star, 4),
+    pong: orbit(SVG.star, 4, 'blue'),
+    kong: orbit(SVG.star, 5, 'purple', 16, 1.6),
+    win: orbit(SVG.star, 4, '', 18, 2) + orbit(SVG.heart, 3, 'rev', 15, 2.6),
+    love: orbit(SVG.heart, 4, '', 16, 2),
+    yum: orbit(SVG.star, 3, 'pink', 15, 2),
+  };
   delete FX_HTML.play;
   // 牌桌上的一次性特效層：骰子、貓掌拍牌
   function fxLayer() {
@@ -1136,7 +1174,7 @@
       else if (info.ai && v.pendingKind === 'turn' && v.turn === seat) kind = 'think';
     }
     if (!kind) return { cls: '', style: '', fx: '', front: '', back: '' };
-    return { cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '', front: FX_FRONT[kind] || '', back: FX_BACK[kind] || '' };
+    return { cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '', front: FX_FRONT[kind] || '', back: FX_BACK[kind] || '', orbit: ORBIT[kind] || '' };
   }
   function isTenpai(v) {
     const h = v.players[v.mySeat].hand || [];
@@ -1151,7 +1189,7 @@
     const score = v.scores[seat];
     const rx = reactionOf(v, seat, info);
     document.querySelector(`.seat[data-rel="${rel}"]`).innerHTML = `<div class="pcard ${active ? 'active' : ''} ${rx.cls}" style="${rx.style}">
-      <div class="pcat">${rx.back ? `<span class="pfx pfx-back">${rx.back}</span>` : ''}${catImg(info.avatar, 'pcat-img')}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
+      <div class="pcat">${rx.back ? `<span class="pfx pfx-back">${rx.back}</span>` : ''}${catImg(info.avatar, 'pcat-img')}${rx.orbit ? `<span class="porbit">${rx.orbit}</span>` : ''}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
       ${rx.front ? `<div class="pcat pcat-front"><span class="pfx">${rx.front}</span></div>` : ''}
       <div class="pplate">
         <div class="pname">${esc(info.name || '')}${rel === 0 ? '<span class="you">你</span>' : ''}</div>
@@ -1202,8 +1240,8 @@
     const fb = document.querySelector('.felt-bottom');
     if (S.tall) {
       // 直向：手牌排兩排，牌放大
-      const perRow = Math.ceil(tiles.length / 2) + (S.hints ? 1.2 : 0.6);
-      const tw = Math.min(78, 700 / perRow);
+      const perRow = Math.ceil(tiles.length / 2) + 0.3;
+      const tw = Math.min(100, 760 / perRow); // 先放大，畫完後若超過兩排再縮（fitTallHand）
       fb.style.setProperty('--tw', `${tw.toFixed(1)}px`);
     } else if (S.wide) {
       const extra = p.melds.reduce((n, m) => n + m.tiles.length, 0) + p.flowers.length;
@@ -1263,6 +1301,14 @@
     }
     if (drawnTile != null) el.appendChild(makeTile(drawnTile, 'drawn'));
     el.classList.toggle('grouped', S.hints);
+    if (S.tall) fitTallHand(fb, el);
+  }
+  // 直向：手牌盡量大，但最多兩排（超過就一點點縮小）
+  function fitTallHand(fb, el) {
+    const topOf = (t) => { let y = 0; while (t && t !== el && t !== fb) { y += t.offsetTop; t = t.offsetParent; } return Math.round(y / 10); };
+    const rows = () => new Set([...el.querySelectorAll('.tile')].map(topOf)).size;
+    let tw = parseFloat(fb.style.getPropertyValue('--tw')) || 70;
+    for (let i = 0; i < 20 && tw > 48 && rows() > 2; i++) { tw -= 2; fb.style.setProperty('--tw', `${tw.toFixed(1)}px`); }
   }
 
   /** 動作按鈕；tiles 是按下去會組成的牌，claim 是要拿的那張（加金框） */
