@@ -953,13 +953,18 @@
       });
     }
     S.prevMelds = meldKey; S.prevMeldHand = v.handNo;
-    // 開局擲骰子（疊在牌桌上的一次性特效，不受重繪影響）
+    // 開局擲骰子、出牌時貓掌拍牌（疊在牌桌上的一次性特效，不受重繪影響）
     if (v.phase === 'play' && v.handNo !== S.diceHand) {
       const fresh = S.diceHand !== undefined || v.players.every((p) => !p.discards.length);
       S.diceHand = v.handNo;
       if (fresh) setTimeout(() => handIntro(v), 60);
       else S.prevDealer = v.dealer;
     }
+    if (v.lastDiscard) {
+      const dk = `${v.handNo}-${v.lastDiscard.seat}-${v.players[v.lastDiscard.seat].discards.length}`;
+      if (S.slamKey !== undefined && dk !== S.slamKey) setTimeout(() => pawSlam(v.lastDiscard.seat), 0);
+      S.slamKey = dk;
+    } else if (S.slamKey === undefined) S.slamKey = '';
     // 記住最近一張打出的牌（摸牌後引擎會清掉，但畫面要繼續顯示到下一張打出）
     if (!S.recent || S.recent.hand !== v.handNo) S.recent = null;
     if (v.lastDiscard) S.recent = { ...v.lastDiscard, hand: v.handNo };
@@ -1048,8 +1053,8 @@
     yarn: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#ff8fbf" stroke="#a8204f" stroke-width="3"/><path d="M8 14c8 2 16 8 20 18M12 8c6 6 10 14 10 24M24 6c-2 8 2 16 10 20" fill="none" stroke="#a8204f" stroke-width="2"/><path d="M33 30c4 2 5 6 3 8" fill="none" stroke="#a8204f" stroke-width="2.5" stroke-linecap="round"/></svg>`,
   };
   const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
-  // 開局擲骰子的精靈圖（public/img/fx/dice.webp，由 tools/cut_dice.py 切出）：[影格數, 寬, 高]
-  const SPR = { 'dice': [5, 216, 208] };
+  // 牌桌一次性特效的精靈圖（public/img/fx，由 tools/cut_sheets.py 切出）：[影格數, 寬, 高]
+  const SPR = { 'dice': [5, 216, 208], 'paw-slam': [4, 189, 208] };
   const FX_HTML = {
     chi: '',
     pong: '',
@@ -1097,7 +1102,7 @@
     yum: orbit(SVG.star, 3, 'pink', 15, 2),
   };
   delete FX_HTML.play;
-  // 牌桌上的一次性特效層：骰子
+  // 牌桌上的一次性特效層：骰子、貓掌拍牌
   function fxLayer() {
     let el = $('#fxLayer');
     if (!el) { el = document.createElement('div'); el.id = 'fxLayer'; $('#gameStage').appendChild(el); }
@@ -1195,6 +1200,15 @@
     b.style.cssText = `left:${r.x + r.w / 2}px;top:${r.y + r.h / 2}px`;
     fxLayer().appendChild(b);
     setTimeout(() => b.remove(), 1900);
+  }
+  // 出牌：出牌那隻貓旁邊，貓掌把牌拍下去
+  function pawSlam(seat) {
+    if (!S.view || document.hidden) return;
+    const rel = (seat - S.view.mySeat + 4) % 4;
+    const cat = document.querySelector(`.seat[data-rel="${rel}"] .pcat`);
+    if (!cat || !cat.offsetWidth) return;
+    const r = layerRect(cat), w = r.w * .62;
+    spawnSprite('paw-slam', 'fx-slam' + (rel === 1 ? ' flip' : ''), { x: r.x + (rel === 1 ? -w * .1 : r.w - w * .9), y: r.y + r.h * .42, w }, 900);
   }
   function react(seat, kind, ms) {
     const start = performance.now();

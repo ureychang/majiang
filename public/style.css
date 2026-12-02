@@ -1472,7 +1472,7 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 @keyframes oring-spin { to { stroke-dashoffset: -84; } }
 @keyframes oring-life { 0% { transform: scale(.4); opacity: 0; } 15% { transform: scale(1.05); opacity: 1; } 25% { transform: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: scale(1.08); } }
 @keyframes orb-life { 0% { opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
-/* ---- 牌桌一次性特效：開局骰子 ---- */
+/* ---- 牌桌一次性特效：開局骰子、出牌貓掌拍牌 ---- */
 #fxLayer { position: absolute; inset: 0; pointer-events: none; z-index: 40; overflow: visible; }
 .fxs-once {
   position: absolute; display: block; background-repeat: no-repeat; background-size: calc(var(--n) * 100%) 100%;
@@ -1487,6 +1487,8 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
   82% { opacity: 1; transform: none; }
   100% { opacity: 0; transform: scale(.9); }
 }
+.fx-slam { animation: spr-hold .45s steps(var(--n), jump-none) both, slam-pop .9s ease-out both; }
+.fx-slam.flip { scale: -1 1; }
 @keyframes slam-pop {
   0% { transform: translateY(-30%) scale(.7); opacity: 0; }
   20% { transform: none; opacity: 1; }
