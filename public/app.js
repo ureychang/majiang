@@ -71,15 +71,16 @@
   const catSrc = (a) => `/img/cats/${AVATARS.includes(a) ? a : 'c01'}.webp`;
   const catImg = (a, cls) => `<img class="${cls || 'avatar'}" src="${catSrc(a)}" alt="">`;
   // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
-  // 十四種表情 24 隻貓都畫好了（yum、love、win、dealin、tenpai 在下面補上）；之後若新增只畫了部分貓的表情，在這裡改成列出有圖的貓
+  // 十五種表情 24 隻貓都畫好了（yum、love、win、dealin、tenpai、call 在下面補上）；之後若新增只畫了部分貓的表情，在這裡改成列出有圖的貓
   const EXPR = Object.fromEntries(['happy', 'angry', 'sad', 'slam', 'think', 'nervous', 'scared', 'sleepy', 'play'].map((k) => [k, AVATARS]));
   EXPR.yum = AVATARS;
   EXPR.win = AVATARS; // 胡牌：驚喜→舉手歡呼噴紙花→落回，圖裡畫了紙花、閃光、星星
+  EXPR.call = AVATARS; // 吃碰槓：驚喜「！」→得意指向前方→眨眼比讚，圖裡畫了驚嘆號和星星閃光
   EXPR.tenpai = AVATARS; // 聽牌：斜眼得意笑→摀嘴偷笑（音符、閃光）；「聽」泡泡保留，比較好認
   EXPR.dealin = AVATARS; // 放槍：僵住→臉發青→石化→靈魂飄出→吸回→嘆氣，圖裡畫了裂痕、靈魂、小烏雲
   EXPR.love = AVATARS;
   // 放槍（shock）播放槍動畫；自己打出的牌被吃碰槓（mad）時播生氣動畫；一局結束沒胡的人（slump）播難過動畫；聽牌（tenpai）播聽牌動畫
-  const EXPR_OF = { win: 'win', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'yum', love: 'love', tenpai: 'tenpai', shock: 'dealin', mad: 'angry', slump: 'sad', slam: 'slam', think: 'think', hurry: 'nervous', flinch: 'scared', sleep: 'sleepy', off: 'sleepy', play: 'play' };
+  const EXPR_OF = { win: 'win', chi: 'call', pong: 'call', kong: 'call', yum: 'yum', love: 'love', tenpai: 'tenpai', shock: 'dealin', mad: 'angry', slump: 'sad', slam: 'slam', think: 'think', hurry: 'nervous', flinch: 'scared', sleep: 'sleepy', off: 'sleepy', play: 'play' };
   // 表情精靈圖自己畫了特效（生氣的💢、難過的淚滴、思考泡泡、毛線球……），不再疊程式特效；只有吃碰槓、聽牌、胡牌還有程式畫的特效
   const seatCat = (a, kind) => {
     const ex = EXPR_OF[kind];
@@ -1801,49 +1802,17 @@
   const OUT = '#5b3520';
   const SVG = {
     heart: `<svg viewBox="0 0 40 38"><path d="M20 34C5 23 3 13 9 8c5-4 9-1 11 3 2-4 6-7 11-3 6 5 4 15-11 26Z" fill="#ff7aa8" stroke="#a8204f" stroke-width="3" stroke-linejoin="round"/><ellipse cx="12" cy="14" rx="3" ry="4" fill="#fff" opacity=".75"/></svg>`,
-    star: `<svg viewBox="0 0 40 40"><path d="M20 2c2 12 6 16 18 18-12 2-16 6-18 18-2-12-6-16-18-18C14 18 18 14 20 2Z" fill="#ffe36a" stroke="#c98a12" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
     alarm: `<svg viewBox="0 0 64 64"><path d="M10 18a9 9 0 0 1 14-10M54 18a9 9 0 0 0-14-10" fill="#ffd24a" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="36" r="22" fill="#ff6b6b" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="36" r="15" fill="#fff8ee" stroke="${OUT}" stroke-width="3"/><path d="M32 36V25M32 36l8 5" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/><path d="M18 58l5-6M46 58l-5-6" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/></svg>`,
   };
-  const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
-  // 特效精靈圖（public/img/fx；骰子、貓掌由 tools/cut_sheets.py 切出）：[影格數, 寬, 高]
-  const SPR = { 'dice': [5, 216, 208], 'excl-yellow': [3, 98, 78] };
-  const spr = (name, cls, delay) => {
-    const [n, w, h] = SPR[name];
-    return `<i class="fxi fxs ${cls}" style="--d:${delay || 0}s;--n:${n};--sx:${(n / (n - 1) * 100).toFixed(3)}%;aspect-ratio:${w}/${h};background-image:url(/img/fx/${name}.webp)"></i>`;
-  };
+  // 特效精靈圖（public/img/fx；骰子由 tools/cut_sheets.py 切出）：[影格數, 寬, 高]
+  const SPR = { 'dice': [5, 216, 208] };
   const FX_HTML = {
-    chi: '',
-    pong: spr('excl-yellow', 'fx-top', .15),
-    kong: '',
     tenpai: '<b class="tenpai-bubble">聽</b><i class="fx-ring"></i>',
   };
   // 疊在貓咪後面的特效
   // 槓：紫色閃電從上往下劈到貓咪身後
   const BOLT = '<svg viewBox="0 0 60 200" preserveAspectRatio="none"><path class="bolt-glow" d="M36 0 10 92h18L14 200 52 78H32L46 0Z"/><path class="bolt-core" d="M36 0 10 92h18L14 200 52 78H32L46 0Z"/></svg>';
   const FX_BACK = { kong: `<i class="fx-zap"></i><i class="fx-bolt">${BOLT}</i>` };
-  // 環繞粒子：沿著貓咪身體的橢圓軌道轉，轉到後半圈 z-index 變負、鑽到貓咪後面
-  (function orbitKeyframes() {
-    let k = '';
-    const N = 24;
-    for (let i = 0; i <= N; i++) {
-      const a = (i / N) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
-      const front = s > -0.02 || i === N;
-      k += `${((i / N) * 100).toFixed(2)}%{left:${(50 + 58 * c).toFixed(1)}%;top:${(54 + 20 * s).toFixed(1)}%;z-index:${front ? 4 : -1};transform:translate(-50%,-50%) scale(${(0.8 + 0.34 * s).toFixed(2)})}`;
-    }
-    const st = document.createElement('style');
-    st.textContent = `@keyframes orbit{${k}}`;
-    document.head.appendChild(st);
-  })();
-  const orbit = (svg, n, cls = '', size = 17, dur = 1.8) => {
-    let h = '';
-    for (let i = 0; i < n; i++) h += `<i class="orb ${cls}" style="--o:${(-(i * dur) / n).toFixed(2)}s;--od:${dur}s;--sz:${size}%">${svg}</i>`;
-    return h;
-  };
-  const ORBIT = {
-    chi: orbit(SVG.star, 4),
-    pong: orbit(SVG.star, 4, 'blue'),
-    kong: orbit(SVG.star, 5, 'purple', 16, 1.6),
-  };
   // 牌桌上的一次性特效層：骰子、貓掌拍牌
   function fxLayer() {
     let el = $('#fxLayer');
@@ -2003,7 +1972,7 @@
       else if (info.ai && v.pendingKind === 'turn' && v.turn === seat) kind = 'think';
     }
     if (!kind) return { kind: '', cls: '', style: '', fx: '', back: '' };
-    return { kind, cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '', back: FX_BACK[kind] || '', orbit: ORBIT[kind] || '' };
+    return { kind, cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '', back: FX_BACK[kind] || '' };
   }
   function isTenpai(v) {
     const h = v.players[v.mySeat].hand || [];
@@ -2026,7 +1995,7 @@
     const score = v.scores[seat];
     const rx = reactionOf(v, seat, info);
     document.querySelector(`.seat[data-rel="${rel}"]`).innerHTML = `<div class="pcard ${active ? 'active' : ''} ${rx.cls}" style="${rx.style}">
-      <div class="pcat">${rx.back ? `<span class="pfx pfx-back">${rx.back}</span>` : ''}${seatCat(info.avatar, rx.kind)}${rx.orbit ? `<span class="porbit">${rx.orbit}</span>` : ''}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
+      <div class="pcat">${rx.back ? `<span class="pfx pfx-back">${rx.back}</span>` : ''}${seatCat(info.avatar, rx.kind)}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
       <div class="pplate">
         <div class="pname">${nameHtml(info.name)}${rel === 0 ? '<span class="you">你</span>' : ''}</div>
         <div class="pscore"><i class="coin"></i>${score > 0 ? '+' : ''}${score}</div>

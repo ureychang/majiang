@@ -1443,6 +1443,8 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 .pcard .pcat .pcat-spr.sx-dealin { animation-duration: 2s; }
 /* 聽牌：偷笑一輪 */
 .pcard .pcat .pcat-spr.sx-tenpai { animation-duration: 1.6s; }
+/* 吃碰槓：驚喜→指向前方→比讚 */
+.pcard .pcat .pcat-spr.sx-call { animation-duration: 1.6s; }
 .pcard .pcat .pcat-spr.sx-yum, .pcard .pcat .pcat-spr.sx-love { animation-duration: 1.5s; animation-iteration-count: 1; animation-fill-mode: forwards; }
 .pcard.rx-play .pcat-img { animation: rx-play 2.1s var(--ease-in-out) both; animation-delay: var(--rxd, 0ms); }
 /* 貓：盯著球 → 蹲低 → 撲上去拍 → 開心跳一下 */
@@ -1480,8 +1482,6 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 
 /* ================= 自繪特效（取代表情符號） ================= */
 .pcat .pfx, .pcard.rx-win .pfx { position: absolute; inset: 0; left: 0; right: 0; top: 0; animation: none; transform: none; filter: none; line-height: 1; }
-.pfx .fxi { position: absolute; display: block; animation-delay: calc(var(--rxd, 0ms) + var(--d, 0s)); }
-.pfx .fxi svg { width: 100%; height: 100%; overflow: visible; display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
 /* 皇冠：從天而降後左右搖 */
 
 @keyframes crown-drop { from { transform: translateY(-120%) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -1504,35 +1504,8 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 /* ---- 特效精靈圖（逐格動畫）：background 橫向排 n 格，用 steps 一格格換 ---- */
 .pcat { isolation: isolate; }
 .pcat .pfx.pfx-back { z-index: -1; }
-.pfx .fxs {
-  background-repeat: no-repeat; background-size: calc(var(--n) * 100%) 100%; background-position: 0 0;
-  filter: drop-shadow(0 2px 2px rgba(0,0,0,.18));
-}
-@keyframes spr { to { background-position-x: var(--sx); } }
 /* 只播一次、停在最後一格 */
 @keyframes spr-hold { to { background-position-x: 100%; } }
-/* 吃碰：背後金光；槓、胡：背後光柱 */
-
-/* 頭上：驚嘆號 */
-.fx-top { left: 0; right: 0; margin: auto; top: -30%; width: 46%; animation: spr .5s steps(var(--n)) infinite alternate, pop-in .35s var(--ease-back) both; }
-/* 環繞粒子：.porbit 不能有 z-index / transform / filter，粒子的 z-index 才會直接跟貓咪比前後 */
-.porbit { position: absolute; inset: 0; pointer-events: none; }
-.porbit .orb {
-  position: absolute; left: 50%; top: 50%; width: var(--sz, 17%); aspect-ratio: 1; display: block;
-  animation: orbit var(--od, 1.8s) linear infinite, orb-life 2.6s var(--ease-out) both;
-  animation-delay: calc(var(--rxd, 0ms) + var(--o, 0s)), var(--rxd, 0ms);
-  filter: drop-shadow(0 1px 2px rgba(0,0,0,.25));
-}
-.porbit .orb.rev { animation-direction: reverse, normal; }
-.porbit .orb.blue { filter: hue-rotate(165deg) saturate(1.3) drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
-.porbit .orb.purple { filter: hue-rotate(225deg) saturate(1.2) drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
-.porbit .orb.pink { filter: hue-rotate(285deg) drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
-.porbit .orb svg { width: 100%; height: 100%; display: block; overflow: visible; }
-/* 光環：跟粒子軌道同一個橢圓（中心 54%、半徑約 60% × 21%） */
-
-@keyframes oring-spin { to { stroke-dashoffset: -84; } }
-@keyframes oring-life { 0% { transform: scale(.4); opacity: 0; } 15% { transform: scale(1.05); opacity: 1; } 25% { transform: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: scale(1.08); } }
-@keyframes orb-life { 0% { opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
 /* ---- 牌桌一次性特效：開局骰子、出牌貓掌拍牌 ---- */
 #fxLayer { position: absolute; inset: 0; pointer-events: none; z-index: 40; overflow: visible; }
 .fxs-once {
