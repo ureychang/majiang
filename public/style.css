@@ -953,6 +953,7 @@ body.wide .hgroup::after { bottom: -17px; height: 5px; }
   border: 3px solid #fff; border-radius: 999px; padding: 6px 22px; font-size: 26px; font-weight: 900; cursor: pointer;
   background: #f7e2c8; color: #8d5531; box-shadow: 0 4px 0 #e0b688;
 }
+.rank-sep { width: 14px; }
 .rank-tabs button.on { background: linear-gradient(180deg, #ffd56a, #f5a623); color: #4a2614; box-shadow: 0 4px 0 #c07a0c; }
 .pod { position: absolute; border-radius: 50%; overflow: hidden; background: #fff6ea; }
 .pod-name { text-shadow: 0 0 4px #4a2614, 0 2px 0 #4a2614; background: rgba(74,38,20,.55); border-radius: 999px; padding: 0 12px; width: auto !important; max-width: 140px; transform: translateX(calc(80px - 50%)); line-height: 30px; }
@@ -1015,6 +1016,9 @@ body.wide .hgroup::after { bottom: -17px; height: 5px; }
 .sp-when { color: #a1765a; font-variant-numeric: tabular-nums; min-width: 140px; }
 .sp-tag { font-size: 22px; color: #fff; background: #ef6f97; border-radius: 999px; padding: 2px 14px; }
 .sp-tag.online { background: #9465d6; }
+.sp-tag.lv-easy { background: #5bb46a; }
+.sp-tag.lv-normal { background: #f0a030; }
+.sp-tag.lv-hard { background: #e0524f; }
 .sp-res { flex: 1; }
 .sp-mode { min-width: 130px; color: #4a2614; }
 .sp-delta { margin-left: auto; font-size: 32px; font-weight: 900; font-variant-numeric: tabular-nums; }

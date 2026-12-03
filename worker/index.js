@@ -1,7 +1,7 @@
 // Cloudflare Workers 版伺服器：每個房間是一個 Durable Object。
 // 靜態網頁（public/）由 Workers Static Assets 直接提供。
 import Room from '../lib/room.js';
-import { sanitizeBatch, sanitizeRating, RateLimiter, normMode, RECENT_KEEP } from '../lib/stats.js';
+import { sanitizeBatch, sanitizeRating, RateLimiter, normKind, normLevel, RECENT_KEEP } from '../lib/stats.js';
 import { Accounts, handleAccountApi, ACCOUNT_PATHS, bearer } from '../lib/account.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -41,7 +41,7 @@ export default {
 
     // 戰績／排行榜
     if (url.pathname === '/api/leaderboard' && request.method === 'GET') {
-      return statsStub(env).fetch(`https://stats/top?mode=${encodeURIComponent(url.searchParams.get('mode') || 'all')}`);
+      return statsStub(env).fetch(`https://stats/top?mode=${normKind(url.searchParams.get('mode'))}&level=${normLevel(url.searchParams.get('level'))}`);
     }
     if (url.pathname === '/api/player' && request.method === 'GET') { // 自己的戰績：要登入
       const auth = request.headers.get('Authorization');
@@ -79,7 +79,7 @@ export class RoomDO {
       };
       const account = {
         resolve: async (token) => { const r = await internal('resolve', { token }); return r.sub ? r : null; },
-        award: (sub, win) => internal('award', { sub, win }),
+        award: (sub, win, level) => internal('award', { sub, win, level }),
         use: (sub, id) => internal('use', { sub, id }),
         grant: (sub, id) => internal('grant', { sub, id }),
         strike: (sub) => internal('strike', { sub }),
@@ -92,8 +92,8 @@ export class RoomDO {
           if (!batch) return;
           this.state.waitUntil(statsStub(env).fetch('https://stats/record', { method: 'POST', body: JSON.stringify(batch) }).catch(() => {}));
         },
-        onRating: (list) => {
-          this.state.waitUntil(statsStub(env).fetch('https://stats/rating', { method: 'POST', body: JSON.stringify({ list }) }).catch(() => {}));
+        onRating: (list, level) => {
+          this.state.waitUntil(statsStub(env).fetch('https://stats/rating', { method: 'POST', body: JSON.stringify({ list, level }) }).catch(() => {}));
         },
       });
       return new Response('ok');
@@ -154,6 +154,8 @@ export class StatsDO {
         sql.exec('DELETE FROM acct_stats WHERE sub = ?', sub);
         sql.exec('DELETE FROM acct_recent WHERE sub = ?', sub);
         sql.exec('DELETE FROM acct_rating WHERE sub = ?', sub);
+        sql.exec('DELETE FROM acct_lv WHERE sub = ?', sub);
+        sql.exec('DELETE FROM acct_rating_lv WHERE sub = ?', sub);
       },
     });
     this.sql.exec(`CREATE TABLE IF NOT EXISTS stats (
@@ -182,6 +184,15 @@ export class StatsDO {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS acct_rating (
       sub TEXT PRIMARY KEY, name TEXT NOT NULL, rating INTEGER NOT NULL DEFAULT 0,
       games INTEGER NOT NULL DEFAULT 0, firsts INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0)`);
+    // 2026-12-04 起戰績和名次積分依電腦難度（easy / normal / hard）分開累計；上面的 acct_stats / acct_rating 保留舊資料但不再讀寫
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS acct_lv (
+      sub TEXT NOT NULL, level TEXT NOT NULL, name TEXT NOT NULL,
+      hands INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, tsumo INTEGER NOT NULL DEFAULT 0,
+      dealin INTEGER NOT NULL DEFAULT 0, points INTEGER NOT NULL DEFAULT 0, coins INTEGER NOT NULL DEFAULT 0, best_tai INTEGER NOT NULL DEFAULT 0,
+      updated INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (sub, level))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS acct_rating_lv (
+      sub TEXT NOT NULL, level TEXT NOT NULL, name TEXT NOT NULL, rating INTEGER NOT NULL DEFAULT 0,
+      games INTEGER NOT NULL DEFAULT 0, firsts INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (sub, level))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS admin_log (
       id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, admin TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL)`);
     // 一次性清理：上線測試時留下的資料（只跑一次，之後同名的真人玩家不受影響）
@@ -198,6 +209,49 @@ export class StatsDO {
       for (const sub of ['test_cat01']) if (this.accounts.store.getUser(sub)) this.accounts.removeUser(sub);
       this.sql.exec("INSERT INTO meta (key, value) VALUES ('cleanup_test_v2', ?)", String(Date.now()));
     }
+    this.migrateLevels();
+  }
+
+  /**
+   * 一次性搬移：舊的戰績不分難度。最近紀錄（acct_recent，每人最多 30 局）有記難度，
+   * 那部分照實際難度分開；更早、查不到難度的局數歸到「普通」（改版前房間預設難度）。名次積分沒有難度紀錄，全部歸到普通
+   */
+  migrateLevels() {
+    if (this.sql.exec("SELECT value FROM meta WHERE key = 'levels_v1'").toArray().length) return;
+    const COIN = { easy: [10, 50], normal: [20, 100], hard: [40, 200] };
+    const olds = this.sql.exec('SELECT sub, name, hands, wins, tsumo, dealin, points, best_tai, updated FROM acct_stats').toArray();
+    const bySub = new Map();
+    for (const o of olds) {
+      const x = bySub.get(o.sub) || { name: o.name, hands: 0, wins: 0, tsumo: 0, dealin: 0, points: 0, best_tai: 0, updated: 0 };
+      for (const k of ['hands', 'wins', 'tsumo', 'dealin', 'points']) x[k] += o[k];
+      x.best_tai = Math.max(x.best_tai, o.best_tai); x.updated = Math.max(x.updated, o.updated);
+      bySub.set(o.sub, x);
+    }
+    for (const [sub, tot] of bySub) {
+      const rest = { ...tot, coins: 0, best_tai: 0 };
+      const per = this.sql.exec(`SELECT level, COUNT(*) AS hands, SUM(win) AS wins, SUM(tsumo) AS tsumo, SUM(dealin) AS dealin,
+        SUM(delta) AS points, MAX(tai) AS best_tai FROM acct_recent WHERE sub = ? GROUP BY level`, sub).toArray();
+      const rows = [];
+      for (const p of per) {
+        const lv = normLevel(p.level), c = COIN[lv];
+        rows.push({ level: lv, hands: p.hands, wins: p.wins, tsumo: p.tsumo, dealin: p.dealin, points: p.points, coins: p.hands * c[0] + p.wins * c[1], best_tai: p.best_tai });
+        for (const k of ['hands', 'wins', 'tsumo', 'dealin', 'points']) rest[k] -= p[k];
+      }
+      if (rest.hands > 0) {
+        rows.push({ level: 'normal', hands: rest.hands, wins: Math.max(0, rest.wins), tsumo: Math.max(0, rest.tsumo), dealin: Math.max(0, rest.dealin),
+          points: rest.points, coins: rest.hands * 20 + Math.max(0, rest.wins) * 100, best_tai: per.some((p) => p.best_tai >= tot.best_tai) ? 0 : tot.best_tai });
+      }
+      for (const r of rows) {
+        this.sql.exec(`INSERT INTO acct_lv (sub, level, name, hands, wins, tsumo, dealin, points, coins, best_tai, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT (sub, level) DO UPDATE SET hands = hands + excluded.hands, wins = wins + excluded.wins, tsumo = tsumo + excluded.tsumo,
+            dealin = dealin + excluded.dealin, points = points + excluded.points, coins = coins + excluded.coins,
+            best_tai = MAX(best_tai, excluded.best_tai)`,
+        sub, r.level, tot.name, r.hands, r.wins, r.tsumo, r.dealin, r.points, r.coins, r.best_tai, tot.updated);
+      }
+    }
+    this.sql.exec(`INSERT OR IGNORE INTO acct_rating_lv (sub, level, name, rating, games, firsts, updated)
+      SELECT sub, 'normal', name, rating, games, firsts, updated FROM acct_rating`);
+    this.sql.exec("INSERT INTO meta (key, value) VALUES ('levels_v1', ?)", String(Date.now()));
   }
 
   async fetch(request) {
@@ -215,7 +269,7 @@ export class StatsDO {
       const p = url.pathname.slice(10);
       if (p === 'resolve') { const sub = await a.session(b.token); return json(sub && a.store.getUser(sub) ? { sub, username: a.username(sub) } : { sub: null }); }
       if (typeof b.sub !== 'string' || !b.sub) return json({ ok: false }, 400);
-      if (p === 'award') return json(a.award(b.sub, !!b.win));
+      if (p === 'award') return json(a.award(b.sub, !!b.win, normLevel(b.level)));
       if (p === 'use') return json(a.use(b.sub, b.id));
       if (p === 'grant') return json(a.grant(b.sub, b.id));
       if (p === 'strike') return json(a.strike(b.sub) || { banned: false });
@@ -234,12 +288,12 @@ export class StatsDO {
       const ts = Date.now();
       for (const r of batch.records) {
         if (!this.accounts.store.getUser(r.sub)) continue; // 牌局中刪掉的帳號不再記戰績
-        this.sql.exec(`INSERT INTO acct_stats (sub, mode, name, hands, wins, tsumo, dealin, points, best_tai, updated)
-          VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT (sub, mode) DO UPDATE SET name = excluded.name, hands = hands + 1, wins = wins + excluded.wins,
+        this.sql.exec(`INSERT INTO acct_lv (sub, level, name, hands, wins, tsumo, dealin, points, coins, best_tai, updated)
+          VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT (sub, level) DO UPDATE SET name = excluded.name, hands = hands + 1, wins = wins + excluded.wins,
             tsumo = tsumo + excluded.tsumo, dealin = dealin + excluded.dealin, points = points + excluded.points,
-            best_tai = MAX(best_tai, excluded.best_tai), updated = excluded.updated`,
-        r.sub, batch.mode, r.name, +r.win, +r.tsumo, +r.dealin, r.delta, r.tai, ts);
+            coins = coins + excluded.coins, best_tai = MAX(best_tai, excluded.best_tai), updated = excluded.updated`,
+        r.sub, batch.level, r.name, +r.win, +r.tsumo, +r.dealin, r.delta, r.coins, r.tai, ts);
         this.sql.exec('INSERT INTO acct_recent (sub, mode, level, ts, delta, win, tsumo, dealin, tai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
           r.sub, batch.mode, batch.level, ts, r.delta, +r.win, +r.tsumo, +r.dealin, r.tai);
         this.sql.exec(`DELETE FROM acct_recent WHERE sub = ? AND id <= (
@@ -252,34 +306,29 @@ export class StatsDO {
       const all = b && sanitizeRating(b.list);
       if (!all) return json({ ok: false }, 400);
       const list = all.filter((r) => this.accounts.store.getUser(r.sub)); // 牌局中刪掉的帳號略過，其他人照記
-      const ts = Date.now();
+      const ts = Date.now(), level = normLevel(b.level);
       for (const r of list) {
-        this.sql.exec(`INSERT INTO acct_rating (sub, name, rating, games, firsts, updated) VALUES (?, ?, ?, 1, ?, ?)
-          ON CONFLICT (sub) DO UPDATE SET name = excluded.name, rating = rating + excluded.rating, games = games + 1,
-            firsts = firsts + excluded.firsts, updated = excluded.updated`, r.sub, r.name, r.points, r.place === 1 ? 1 : 0, ts);
+        this.sql.exec(`INSERT INTO acct_rating_lv (sub, level, name, rating, games, firsts, updated) VALUES (?, ?, ?, ?, 1, ?, ?)
+          ON CONFLICT (sub, level) DO UPDATE SET name = excluded.name, rating = rating + excluded.rating, games = games + 1,
+            firsts = firsts + excluded.firsts, updated = excluded.updated`, r.sub, level, r.name, r.points, r.place === 1 ? 1 : 0, ts);
       }
       return json({ ok: true });
     }
-    if (url.pathname === '/top' && url.searchParams.get('mode') === 'rating') {
-      const rows = this.sql.exec('SELECT name, rating, games, firsts FROM acct_rating ORDER BY rating DESC, firsts DESC, games ASC LIMIT 50').toArray();
-      return json({ mode: 'rating', rows });
-    }
-    if (url.pathname === '/top') {
-      const mode = normMode(url.searchParams.get('mode'));
-      const where = mode === 'all' ? '' : 'WHERE mode = ?';
-      const binds = mode === 'all' ? [] : [mode];
-      const rows = this.sql.exec(`SELECT MAX(name) AS name, SUM(hands) AS hands, SUM(wins) AS wins, SUM(points) AS points, MAX(best_tai) AS best_tai
-        FROM acct_stats ${where} GROUP BY sub ORDER BY points DESC, wins DESC LIMIT 50`, ...binds).toArray();
-      return json({ mode, rows });
+    if (url.pathname === '/top') { // 排行榜：每個難度各自排
+      const mode = normKind(url.searchParams.get('mode')), level = normLevel(url.searchParams.get('level'));
+      const rows = mode === 'rating'
+        ? this.sql.exec('SELECT name, rating, games, firsts FROM acct_rating_lv WHERE level = ? ORDER BY rating DESC, firsts DESC, games ASC LIMIT 50', level).toArray()
+        : this.sql.exec('SELECT name, hands, wins, points, coins, best_tai FROM acct_lv WHERE level = ? ORDER BY points DESC, wins DESC LIMIT 50', level).toArray();
+      return json({ mode, level, rows });
     }
     if (url.pathname === '/player') {
       const sub = await this.accounts.session(bearer(request.headers.get('Authorization')));
       if (!sub || !this.accounts.store.getUser(sub)) return json({ error: '請先登入' }, 401);
-      const modes = this.sql.exec('SELECT name, mode, hands, wins, tsumo, dealin, points, best_tai FROM acct_stats WHERE sub = ?', sub).toArray();
+      const levels = this.sql.exec('SELECT level, hands, wins, tsumo, dealin, points, coins, best_tai FROM acct_lv WHERE sub = ?', sub).toArray();
       const recent = this.sql.exec('SELECT ts, mode, level, delta, win, tsumo, dealin, tai FROM acct_recent WHERE sub = ? ORDER BY id DESC LIMIT 20', sub)
         .toArray().map((r) => ({ ...r, win: !!r.win, tsumo: !!r.tsumo, dealin: !!r.dealin }));
-      const rating = this.sql.exec('SELECT rating, games, firsts FROM acct_rating WHERE sub = ?', sub).toArray()[0] || null;
-      return json({ name: this.accounts.username(sub), modes, recent, rating });
+      const ratings = this.sql.exec('SELECT level, rating, games, firsts FROM acct_rating_lv WHERE sub = ?', sub).toArray();
+      return json({ name: this.accounts.username(sub), levels, ratings, recent });
     }
     return new Response('Not Found', { status: 404 });
   }

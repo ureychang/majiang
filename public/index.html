@@ -82,7 +82,7 @@
           <li>名次積分：好友場打完一整圈（四家都當過莊），依四家這一圈的得分排名，第 1～4 名各得 +30／+10／−10／−30（同分平分）。只有登入、整圈自己打完的人拿積分；電腦、訪客、中途烙跑或斷線被電腦代打過的人，這一圈不算。</li>
           <li>中途離開：牌局中離開房間、斷線超過 1 分鐘且一局打完還沒回來、或全員斷線房間被收掉，都會記一次逃跑；24 小時內第 3 次起要冷卻 5 分鐘才能再進房（之後每次加倍，最多 4 小時）。</li>
           <li>戰績與排行榜只記好友對戰（在伺服器上打，成績由伺服器認定），依帳號累計，只記登入的玩家；登入後牌桌和排行榜都顯示帳號名稱。休閒場是練習模式，不記戰績、不發金幣。</li>
-          <li>背包商城（牌桌右上角）：登入帳號後，用金幣買道具，牌局中在「快捷道具」使用。好友對戰每打完一局得 20 金幣，胡牌再得 100（要親自打完，這一局中被電腦代打過就不算）。</li>
+          <li>背包商城（牌桌右上角）：登入帳號後，用金幣買道具，牌局中在「快捷道具」使用。好友對戰每打完一局得金幣，越難賺越多：簡單 10（胡牌再 +50）、普通 20（胡牌再 +100）、困難 40（胡牌再 +200）（要親自打完，這一局中被電腦代打過就不算）。戰績、名次積分和排行榜也依電腦難度分開記。</li>
         </ul>
       </details>
       <button class="btn big" id="btnRankS">🏆 排行榜／我的戰績</button>
@@ -93,7 +93,7 @@
   <!-- 排行榜（照設計圖） -->
   <div id="rankPanel" class="modal panel dp-modal hidden" role="dialog" aria-modal="true" aria-label="排行榜">
     <div class="dpanel rank-dp">
-      <div class="rank-tabs" id="rankMode"><button data-mode="all">全部</button><button data-mode="online">好友</button><button data-mode="rating">積分</button></div>
+      <div class="rank-tabs" id="rankMode"><button data-mode="points">得分</button><button data-mode="rating">積分</button><i class="rank-sep"></i><button data-level="easy">簡單</button><button data-level="normal">普通</button><button data-level="hard">困難</button></div>
       <div class="rank-head"><button class="hot dp-x rank-x" data-close aria-label="關閉"></button><img class="rank-head-img" src="/img/m/rank-head.webp" alt=""><div id="podium"></div></div>
       <div id="rankRows"></div>
       <p class="rank-empty hidden" id="rankEmpty">還沒有人上榜，快來打一局！</p>
