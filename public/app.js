@@ -517,7 +517,7 @@
       clearFx();
       show('lobby');
     } else if (S.mode === 'online') {
-      if (!confirm('確定要離開？離開後由電腦接手你的位置。')) return;
+      if (!confirm('確定要離開？由電腦接手你的位置，牌局中離開會記一次逃跑。')) return;
       leaveOnline();
     }
   }
@@ -643,7 +643,7 @@
         if (msg.wallet) setWallet(msg.wallet);
         if (msg.item === 'time') {
           if (msg.ok) { closePanels(); timeFx(); toast('⏰ 已延長 15 秒！'); }
-          else toast('現在不能加時（每次決定限用一張、每局最多 3 張），加時卡沒有用掉');
+          else toast('現在不能加時（每次限一張、每局最多 3 張），沒有扣卡');
         }
         break;
       case 'wallet': // 伺服器錢包更新：每局金幣、用掉的道具
@@ -797,7 +797,7 @@
     const clear = () => { for (const k of ['#spHands', '#spWins', '#spRate', '#spPoints', '#spBest']) $(k).textContent = '—'; $('#spPoints').classList.remove('neg'); };
     if (!S.acct.token) {
       clear();
-      $('#spList').innerHTML = '<p class="sp-empty">戰績跟著帳號累計：登入後打的每一局好友對戰都會記在這裡，也才會上排行榜（休閒場是練習模式，不記戰績）。<br><button class="btn small primary" type="button" id="spLogin">登入／註冊</button></p>';
+      $('#spList').innerHTML = '<p class="sp-empty">登入後，好友對戰的每一局都會記在這裡，也會上排行榜（休閒場不記）。<br><button class="btn small primary" type="button" id="spLogin">登入／註冊</button></p>';
       $('#spLogin').onclick = () => { openPanel('#settingsPanel'); setTimeout(() => { const i = $('#acctForm [name=username]'); if (i) i.focus(); }, 50); };
       return;
     }
@@ -831,9 +831,9 @@
       const line = `<div class="sp-row"><img class="sp-ico" src="/img/panel/icon-win.webp" alt=""><b class="sp-mode">好友對戰</b>
         ${m ? `<span>${m.hands} 局</span><span>胡 ${m.wins}（自摸 ${m.tsumo}）</span><span>放槍 ${m.dealin}</span><span>🪙 ${fmt(m.coins)}</span><span class="sp-delta ${m.points < 0 ? 'neg' : 'pos'}">${signed(m.points)}</span>` : '<span>尚無紀錄</span>'}</div>`;
       const rline = `<div class="sp-row"><img class="sp-ico" src="/img/panel/icon-win.webp" alt=""><b class="sp-mode">名次積分</b>
-        ${rt ? `<span>${rt.games} 圈</span><span>一位 ${rt.firsts} 次</span><span class="sp-delta ${rt.rating < 0 ? 'neg' : 'pos'}">${signed(rt.rating)}</span>` : '<span>尚無紀錄（好友場打完一整圈才算）</span>'}</div>`;
+        ${rt ? `<span>${rt.games} 圈</span><span>一位 ${rt.firsts} 次</span><span class="sp-delta ${rt.rating < 0 ? 'neg' : 'pos'}">${signed(rt.rating)}</span>` : '<span>尚無紀錄（好友場打完一圈才算）</span>'}</div>`;
       const g = (lv, w) => MJShop.coinGain(lv, w);
-      $('#spList').innerHTML = line + rline + `<p class="sp-empty">好友場拿到的積分和金幣依房間設定的電腦難度：簡單減半、普通照算、困難加倍（每局金幣 ${g('easy', false)}／${g('normal', false)}／${g('hard', false)}，胡牌再 +${g('easy', true) - g('easy', false)}／+${g('normal', true) - g('normal', false)}／+${g('hard', true) - g('hard', false)}）。四個真人同桌也照設定的難度算。休閒場是練習模式，不記戰績。</p>`;
+      $('#spList').innerHTML = line + rline + `<p class="sp-empty">好友場的得分、積分和金幣照房間的電腦難度：簡單減半、困難加倍（每局金幣 ${g('easy', false)}／${g('normal', false)}／${g('hard', false)}，胡牌再 +${g('easy', true) - g('easy', false)}／+${g('normal', true) - g('normal', false)}／+${g('hard', true) - g('hard', false)}）。休閒場不記戰績。</p>`;
       return;
     }
     if (!d.recent.length) { $('#spList').innerHTML = '<p class="sp-empty">還沒有紀錄，打完一局就會出現在這裡。</p>'; return; }
@@ -950,8 +950,8 @@
 
   // ---------- 背包商城 ----------
   const ITEMS = {
-    hint: { name: '提示卡', price: MJShop.PRICES.hint, cat: 'assist', quick: true, desc: '提供建議出牌一次。', long: '提供一次建議出牌，幫助你更容易胡牌！' },
-    time: { name: '加時卡', price: MJShop.PRICES.time, cat: 'assist', quick: true, desc: '延長出牌思考時間 15 秒。', long: '好友對戰輪到你時、或休閒場聽牌後倒數時使用，這次出牌多 15 秒思考時間！' },
+    hint: { name: '提示卡', price: MJShop.PRICES.hint, cat: 'assist', quick: true, desc: '提供建議出牌一次。', long: '提示這一手建議打哪張！' },
+    time: { name: '加時卡', price: MJShop.PRICES.time, cat: 'assist', quick: true, desc: '延長出牌思考時間 15 秒。', long: '倒數計時中使用，這次多 15 秒思考（休閒場聽牌後才有倒數）！' },
     paw: { name: '貓掌拍擊', price: MJShop.PRICES.paw, cat: 'fx', quick: true, desc: '對其他玩家播放貓掌特效。', long: '對其他玩家拍一下貓掌，大家都看得到！' },
     fish: { name: '小魚乾', price: MJShop.PRICES.fish, cat: 'fx', quick: true, desc: '贈送其他玩家小魚乾。', long: '送其他玩家一包小魚乾，表達友好！' },
     firework: { name: '慶祝煙火', price: MJShop.PRICES.firework, cat: 'fx', quick: false, desc: '胡牌時播放專屬煙火特效。', long: '持有時，你胡牌會自動施放專屬煙火（用掉一個）！' },
@@ -1296,9 +1296,9 @@
       return;
     }
     if (id === 'time') {
-      if (!v.deadline || !v.options) { toast(S.mode === 'online' ? '輪到你做決定時才能用加時卡' : '休閒場聽牌後開始倒數，倒數中才能用加時卡'); return; }
+      if (!v.deadline || !v.options) { toast(S.mode === 'online' ? '輪到你做決定時才能用加時卡' : '休閒場聽牌後才有倒數，倒數中才能用加時卡'); return; }
       if (!S.table) { sendWS({ t: 'item', item: 'time' }); return; } // 伺服器確認能加時才扣
-      if (!S.table.canExtendTime(0)) { toast('現在不能加時（每次決定限用一張、每局最多 3 張），加時卡沒有用掉'); return; }
+      if (!S.table.canExtendTime(0)) { toast('現在不能加時（每次限一張、每局最多 3 張），沒有扣卡'); return; }
       if (!(await spend('time'))) return;
       if (S.table && S.table.extendTime(0, 15000)) { closePanels(); timeFx(); toast('⏰ 已延長 15 秒！'); }
       return;
