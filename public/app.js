@@ -2457,7 +2457,14 @@
         <td class="${d > 0 ? 'plus' : d < 0 ? 'minus' : ''}">${d > 0 ? '+' : ''}${d}</td>
         <td>總分 ${v.scores[s]}</td></tr>`;
     }
-    html += '</table><div class="modal-actions">';
+    html += '</table>';
+    // 休閒場只顯示、不計入：同樣這局換到好友場（有電腦、同樣難度）能拿多少積分和金幣
+    if (S.mode === 'solo' && LEVEL_NAMES[v.aiLevel]) {
+      const win = r.type === 'win' && r.winner === v.mySeat;
+      const pts = Math.round(r.delta[v.mySeat] * MJShop.levelRate(v.aiLevel));
+      html += `<p class="solo-gain">電腦${LEVEL_NAMES[v.aiLevel]}：這局在好友場可得 <b class="${pts < 0 ? 'minus' : pts > 0 ? 'plus' : ''}">${pts > 0 ? '+' : ''}${pts}</b> 分、🪙 <b>${MJShop.coinGain(v.aiLevel, win)}</b> 金幣<small>休閒場是練習模式，不計入</small></p>`;
+    }
+    html += '<div class="modal-actions">';
     const meReady = v.seats[v.mySeat].ready;
     html += `<button class="btn primary big" id="btnNext" ${meReady ? 'disabled' : ''}>${meReady ? '已準備，等待其他玩家…' : '下一局'}</button>`;
     const waiting = v.seats.filter((s) => !s.ai && !s.ready).map((s) => s.name);
