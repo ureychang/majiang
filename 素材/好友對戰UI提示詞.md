@@ -1,5 +1,7 @@
 # 好友對戰彈窗 UI 圖（3 張）
 
+> **已不用（2026-12-04）**：好友對戰彈窗改成和背包商城同一套樣式（`public/img/m/shop-banner.webp` 紅彩帶標題、金框、`btn-buy-big.webp` 金色按鈕、粉紅「加入」），這三張圖已從 `public/img/ui/` 刪除。以下保留當初的生成規格，僅供參考。
+
 輸出資料夾：`/Users/user/Documents/麻將/素材/friends-ui-v1/`
 共通要求：
 - 透明背景 PNG（alpha 0，不要白底、不要半透明光暈底），物件四周留約 4% 透明邊，不要被裁切。
