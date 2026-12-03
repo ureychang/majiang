@@ -1,7 +1,6 @@
 # 把 素材/ 裡的橫向動畫圖（透明底，一格一格左右排開）切成影格圖 public/img/fx/<name>.webp
 # 用法：python3 tools/cut_sheets.py   （會更新 public/img/fx/fx.json）
 #   dice      ← 素材/dice-sheet.webp      開局擲骰子（原圖第 1 格是落地的兩顆骰子，移到最後）
-#   paw-slam  ← 素材/paw-slam-sheet.webp  出牌時貓掌拍牌
 import json
 import numpy as np
 from PIL import Image
@@ -9,7 +8,6 @@ from PIL import Image
 OUT = 'public/img/fx'
 SHEETS = {
     'dice': ('素材/dice-sheet.webp', 5, lambda r: r[1:] + r[:1]),
-    'paw-slam': ('素材/paw-slam-sheet.webp', 4, lambda r: r),
 }
 H = 200  # 輸出影格高度
 
@@ -44,7 +42,7 @@ def cut(name, src, n, order):
     return {'n': n, 'w': cw, 'h': ch}
 
 
-meta = json.load(open(f'{OUT}/fx.json'))  # 保留其他特效（驚嘆號、汗滴、愛心、泡泡）的資料
+meta = json.load(open(f'{OUT}/fx.json'))  # 保留其他特效（碰的黃色驚嘆號）的資料
 meta.update({name: cut(name, *cfg) for name, cfg in SHEETS.items()})
 json.dump(meta, open(f'{OUT}/fx.json', 'w'), indent=0)
 print(meta)
