@@ -212,17 +212,18 @@ input, button { font: inherit; }
 .room-sheet.gold-panel { width: calc(100% - 32px); margin: 64px auto 24px; }
 .panel-head { position: relative; flex: none; width: 96%; margin: -50px auto -4px; }
 .panel-banner { display: block; width: 100%; height: auto; }
-.sheet .panel-title { position: absolute; left: 0; right: 0; top: 52%; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0;
-  text-align: center; font-size: clamp(20px, 6.4vw, 28px); font-weight: 900; letter-spacing: 2px; line-height: 1.2; color: #fff2d2;
+.sheet .panel-title { position: absolute; left: 0; right: 0; top: 74%; transform: translateY(-50%); margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0;
+  text-align: center; font-size: clamp(20px, 6.4vw, 28px); font-weight: 900; letter-spacing: 2px; text-indent: 2px; line-height: 1.2; color: #fff2d2;
   -webkit-text-stroke: 5px #5b1a0e; paint-order: stroke fill; text-shadow: 0 2px 0 #5b1a0e; pointer-events: none; }
 .sheet-close.panel-x { top: -12px; right: -12px; width: 52px; height: 52px; z-index: 5; border-radius: 50%;
   background: url("/img/m/btn-x.webp") center / contain no-repeat; font-size: 0; color: transparent; }
 .btn.gold-main { height: 56px; padding: 0; border: none; border-radius: 999px; box-shadow: none; text-shadow: none;
-  background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; color: #4a2614; font-size: 1.15rem; font-weight: 900; letter-spacing: 2px; }
+  background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; color: #4a2614; font-size: 1.15rem; font-weight: 900; letter-spacing: 2px; text-indent: 2px;
+  padding-bottom: 7px; } /* 按鈕圖下方有 15% 的立體厚邊，字要對齊上面的按鈕面，不是整張圖的中心 */
 .btn.gold-main.big { width: 100%; }
 .btn.gold-main:disabled { filter: grayscale(.6); opacity: .7; }
 .btn.pink-sub { height: 52px; padding: 0 22px; border: 3px solid #fff; border-radius: 999px;
-  background: linear-gradient(180deg, #ff8fb3, #ec4c80); box-shadow: 0 4px 0 #b02a58; color: #fff; font-size: 1.05rem; font-weight: 900; letter-spacing: 1px; }
+  background: linear-gradient(180deg, #ff8fb3, #ec4c80); box-shadow: 0 4px 0 #b02a58; color: #fff; font-size: 1.05rem; font-weight: 900; letter-spacing: 1px; text-indent: 1px; }
 .btn.gold-main:active, .btn.pink-sub:active { transform: translateY(2px); }
 .btn.pink-sub:active { box-shadow: 0 2px 0 #b02a58; }
 #btnJoin { flex: none; }
@@ -1662,7 +1663,7 @@ body.tall .sp-card.c5 { grid-column: 2 / 4; }
 body.tall .shop-dp { padding: 0 10px 14px; margin-top: 34px; overflow: visible; }
 body.tall .shop-head { display: block; position: relative; margin: -44px auto -4px; width: 92%; }
 body.tall .shop-banner { display: block; width: 100%; }
-body.tall .shop-head .shop-title { display: block; position: absolute; left: 0; right: 0; top: 52%; width: auto; font-size: clamp(18px, 6vw, 28px); -webkit-text-stroke: 5px #5b1a0e; text-shadow: 0 2px 0 #5b1a0e; }
+body.tall .shop-head .shop-title { display: block; position: absolute; left: 0; right: 0; top: 74%; transform: translateY(-50%); width: auto; font-size: clamp(18px, 6vw, 28px); -webkit-text-stroke: 5px #5b1a0e; text-shadow: 0 2px 0 #5b1a0e; }
 body.tall .shop-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 body.tall .shop-cat { aspect-ratio: 237 / 81; padding: 0; border-radius: 999px; background: center / contain no-repeat !important; }
 body.tall .shop-cat i { display: none; }
@@ -1690,7 +1691,7 @@ body.tall .sd-title { background: url("/img/m/detail-ribbon.webp") center / 100%
 body.tall .sd-minus, body.tall .sd-plus { width: 44px; height: 40px; background: center / contain no-repeat; font-size: 0; }
 body.tall .sd-minus { background-image: url("/img/m/btn-minus.webp"); }
 body.tall .sd-plus { background-image: url("/img/m/btn-plus.webp"); }
-body.tall .sd-buy { height: 56px; background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; box-shadow: none; border-radius: 999px; color: #4a2614; }
+body.tall .sd-buy { height: 56px; background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; box-shadow: none; border-radius: 999px; color: #4a2614; padding: 0 6px 7px; }
 
 body.tall .rrow > * { left: auto !important; top: auto !important; }
 body.tall .rrow:nth-child(-n+3) .rr-num { border-radius: 0; box-shadow: none; }
