@@ -74,6 +74,11 @@ input, button { font: inherit; }
 .btn.small { padding: 6px 12px; font-size: .85rem; }
 .btn.ghost { background: transparent; box-shadow: none; color: var(--muted); }
 .btn:disabled { opacity: .5; cursor: default; }
+/* 整顆按鈕是一張畫好字的圖：文字只留給讀屏 */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.btn.img-btn { position: relative; padding: 0; border: none; border-radius: 999px; background: transparent center / 100% 100% no-repeat; box-shadow: none; text-shadow: none; }
+.btn.img-btn:active { transform: translateY(2px); box-shadow: none; }
+.btn.img-btn:disabled { opacity: .6; }
 
 /* ---------- 大廳 ---------- */
 #lobby, #room { flex-direction: column; align-items: center; overflow: hidden; }
@@ -197,7 +202,13 @@ input, button { font: inherit; }
 .field input:focus, .join-row input:focus { border-color: var(--pink); }
 .field input[readonly] { background: var(--cream-2); color: var(--brown-2); cursor: default; }
 .field input[readonly]:focus { border-color: var(--cream-3); }
-.join-row { display: flex; gap: 8px; }
+.join-row { display: flex; gap: 8px; align-items: center; }
+/* 好友對戰彈窗：招牌標題、橘色「建立房間」、綠色「加入」（public/img/ui/） */
+.sheet h2.friends-title { margin: -8px auto -6px; padding: 0; background: none; box-shadow: none; line-height: 0; }
+.friends-title img { display: block; width: 220px; max-width: 64vw; height: auto; }
+#btnCreate { width: 100%; aspect-ratio: 871 / 158; background-image: url("/img/ui/btn-create.webp"); }
+#btnJoin { flex: none; height: 52px; aspect-ratio: 289 / 156; background-image: url("/img/ui/btn-join.webp"); }
+.join-row #codeInput { height: 52px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
 .join-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 6px; text-align: center; font-weight: 800; }
 .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .8rem; }
 .divider::before, .divider::after { content: ''; flex: 1; height: 2px; border-radius: 2px; background: var(--cream-3); }
