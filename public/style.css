@@ -205,11 +205,12 @@ input, button { font: inherit; }
 .field input[readonly]:focus { border-color: var(--cream-3); }
 .join-row { display: flex; gap: 8px; align-items: center; }
 .modal-actions .res-row { display: flex; justify-content: center; align-items: center; gap: 12px; } /* 結算畫面：下一局、離開並排 */
-.modal-actions .res-row .btn { flex: none; width: auto; min-width: 136px; height: 52px; padding: 0 26px 6px; }
+.modal-actions .res-row .btn { flex: none; height: 48px; min-width: 0; }
+.modal-actions .res-row #btnNext { width: 169px; padding: 0 0 6px; font-size: 1.45rem; letter-spacing: 3px; text-indent: 3px; } /* btn-buy-big 320×91 的比例 */
 .modal-actions #resWait:empty { display: none; }
-.btn.res-leave { border: 3px solid #d99a2b; border-radius: 999px; background: #fff4dc; box-shadow: 0 3px 0 #c07a0c;
-  color: #6b3a22; font-size: 1.1rem; font-weight: 900; letter-spacing: 2px; text-indent: 2px; padding-bottom: 3px !important; }
-.btn.res-leave:active { transform: translateY(2px); box-shadow: 0 1px 0 #c07a0c; }
+.btn.res-leave { width: 150px; padding: 0; border: none; border-radius: 999px; box-shadow: none; text-shadow: none;
+  background: url("/img/m/btn-leave.webp") center / 100% 100% no-repeat; font-size: 0; color: transparent; } /* 343×110，字畫在圖上 */
+.btn.res-leave:active { transform: translateY(2px); }
 /* 金框面板（好友對戰、設定、等待房間共用）：沿用背包商城的設計——紅彩帶貓咪標題、金色外框、金色圓形關閉鈕、金色主按鈕、粉紅次按鈕 */
 .sheet.gold-panel { overflow: visible; max-height: none; margin: auto; padding: 0 18px 18px; border: 6px solid #f2b42a; border-radius: 28px;
   background: linear-gradient(180deg, #fff9ef, #fbe6cc); box-shadow: 0 7px 0 #c07a0c, 0 18px 44px rgba(74,38,20,.45); }
@@ -227,6 +228,8 @@ input, button { font: inherit; }
   background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; color: #4a2614; font-size: 1.15rem; font-weight: 900; letter-spacing: 2px; text-indent: 2px;
   padding-bottom: 7px; } /* 按鈕圖下方有 15% 的立體厚邊，字要對齊上面的按鈕面，不是整張圖的中心 */
 .btn.gold-main.big { width: 100%; }
+/* 金色按鈕圖是 320×91（約 3.5:1），整條拉滿會把圓頭壓扁、字也顯得很空；面板裡固定成接近原比例的寬度並置中 */
+.sheet .btn.gold-main.big { display: block; width: 204px; max-width: 100%; margin-left: auto; margin-right: auto; }
 .btn.gold-main:disabled { filter: grayscale(.6); opacity: .7; }
 .btn.pink-sub { height: 52px; padding: 0 22px; border: 3px solid #fff; border-radius: 999px;
   background: linear-gradient(180deg, #ff8fb3, #ec4c80); box-shadow: 0 4px 0 #b02a58; color: #fff; font-size: 1.05rem; font-weight: 900; letter-spacing: 1px; text-indent: 1px; }
@@ -759,7 +762,7 @@ body.wide .opp .backs { display: none; }
 /* logo、模式標籤 */
 body.wide .g-logo { position: absolute; left: 32px; top: 2px; width: 300px; display: block; filter: none; }
 body.wide .mode-pill {
-  position: absolute; left: 50px; top: 148px; width: 264px; height: 52px; padding: 0 30px 4px 22px;
+  position: absolute; left: 50px; top: 148px; width: 170px; height: 52px; padding: 0 18px 4px 14px;
   background: url("/img/ui/pill.webp") 0 0 / 100% 100%; border: none; box-shadow: none; border-radius: 0;
   font-size: 23px; color: #4a2614; justify-content: center; gap: 10px; white-space: nowrap;
 }
@@ -779,7 +782,8 @@ body.wide .sq-btn:active, body.wide .foot-btn:active { transform: translateY(3px
 /* 底部分數列 */
 body.wide .status-bar {
   position: absolute; left: 282px; top: 858px; width: 1100px; height: 72px; padding: 0 40px 6px;
-  background: url("/img/ui/status-bar.webp") 0 0 / 100% 100%; border: none; box-shadow: none; border-radius: 0;
+  background: none; border: 0 solid transparent; box-shadow: none; border-radius: 0;
+  border-image: url("/img/ui/status-bar.webp") 0 77 fill / 0 36px; /* 九宮格：只拉長中間，兩端圓頭照原比例（圖 1702×154） */
   font-size: 29px; gap: 56px; color: #4a2614; justify-self: auto;
 }
 body.wide .status-bar b { font-size: 31px; }
@@ -1144,7 +1148,7 @@ body.wide.tall #game {
 body.wide.tall #game::before { display: none; }
 body.wide.tall .wall, body.wide.tall .deco { display: none; }
 body.wide.tall .g-logo { left: 8px; top: 4px; width: 210px; }
-body.wide.tall .mode-pill { left: 18px; top: 108px; width: 160px; height: 56px; font-size: 28px; display: flex; flex-direction: row; }
+body.wide.tall .mode-pill { left: 18px; top: 108px; width: 182px; height: 56px; font-size: 28px; display: flex; flex-direction: row; }
 body.wide.tall #btnRankG { left: 548px; top: 12px; width: 94px; }
 body.wide.tall #btnBagG { left: 648px; top: 12px; width: 87px; }
 
@@ -1221,7 +1225,7 @@ body.wide.tall .countdown { right: 6px; top: -40px; }
 
 /* 底部列 */
 body.wide.tall #btnLog { left: 8px; top: 1404px; width: 178px; }
-body.wide.tall .status-bar { left: 190px; top: 1410px; width: 370px; height: 62px; font-size: 22px; gap: 14px; padding: 0 16px 4px; }
+body.wide.tall .status-bar { left: 190px; top: 1410px; width: 370px; height: 62px; font-size: 22px; gap: 14px; padding: 0 16px 4px; border-image-width: 0 31px; }
 body.wide.tall .status-bar b { font-size: 24px; }
 body.wide.tall .status-bar .sep { height: 22px; }
 body.wide.tall .status-bar .ri-x { display: none; }
@@ -1693,11 +1697,12 @@ body.tall .bcell { background: url("/img/m/bag-cell.webp") center / 100% 100% no
 body.tall .bcell[data-id] { background: linear-gradient(180deg, #fffaf2, #fbe8d0); box-shadow: inset 0 0 0 2px #f3d6b6; }
 body.tall .bcell.sel { background: radial-gradient(circle, #fff3c4, #ffd56a); box-shadow: inset 0 0 0 3px #f2b42a; }
 body.tall .shop-detail { background: linear-gradient(180deg, #fffaf2, #fbe8d0); border: 3px solid #f3d6b6; border-radius: 20px; grid-template-columns: 76px 1fr; }
-body.tall .sd-title { background: url("/img/m/detail-ribbon.webp") center / 100% 100% no-repeat; text-align: center; padding: 6px 0 10px; font-size: 1rem; }
+body.tall .sd-title { background: none; border: 0 solid transparent; border-image: url("/img/m/detail-ribbon.webp") 0 70 fill / 0 32px; text-align: center; padding: 6px 0 10px; font-size: 1rem; } /* 九宮格：彩帶兩端照原比例，只拉長中間 */
 body.tall .sd-minus, body.tall .sd-plus { width: 44px; height: 40px; background: center / contain no-repeat; font-size: 0; }
 body.tall .sd-minus { background-image: url("/img/m/btn-minus.webp"); }
 body.tall .sd-plus { background-image: url("/img/m/btn-plus.webp"); }
 body.tall .sd-buy { height: 56px; background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; box-shadow: none; border-radius: 999px; color: #4a2614; padding: 0 6px 7px; }
+body.tall .sd-buy { justify-self: center; width: 204px; }
 
 body.tall .rrow > * { left: auto !important; top: auto !important; }
 body.tall .rrow:nth-child(-n+3) .rr-num { border-radius: 0; box-shadow: none; }
@@ -1980,3 +1985,6 @@ body.fx-off *, body.fx-off *::before, body.fx-off *::after { animation-iteration
 .solo-gain b.plus { color: #2f9a4a; }
 .solo-gain b.minus { color: #d0463f; }
 .solo-gain small { display: block; font-size: .75em; color: #a07a5a; }
+
+/* 帳號表單的送出鈕只有兩個字，不要拉滿整列 */
+.acct-form .btn.primary { align-self: center; min-width: 160px; padding-left: 36px; padding-right: 36px; }
