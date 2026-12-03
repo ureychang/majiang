@@ -2030,10 +2030,11 @@ body.tall .rank-me { width: 204px; height: 56px; padding: 0 0 7px; font-size: 1.
 /* ---- 面板共用外框：排行榜底圖的金框＋底角貓掌（panel-frame.webp 372×372，九宮格每格 124）----
    框圖往外推 8px、再吃進 6px 的邊框，排版尺寸和原本的 6px 金邊一樣，不影響裡面內容的位置 */
 .sheet.gold-panel, body.tall .dpanel, .modal-card {
-  border: 6px solid transparent; border-radius: 0;
+  border: 6px solid transparent; border-radius: 30px;
   border-image: url("/img/m/panel-frame.webp") 124 fill / 40px / 8px;
-  background: none; box-shadow: none;
-  filter: drop-shadow(0 10px 16px rgba(74,38,20,.38));
+  background: none;
+  /* 陰影用 box-shadow（跟著圓角走），不要用 filter：iOS Safari 會把加了 filter 的元素裡凸出去的東西裁掉，好友對戰的緞帶標題就被切了 */
+  box-shadow: 0 12px 20px rgba(74,38,20,.38);
 }
 body.wide:not(.tall) .rank-x { left: 1290px; top: 93px; width: 145px; height: 145px; border: none; box-shadow: none; font-size: 0; color: transparent;
   background: url("/img/m/btn-x-red.webp") center / contain no-repeat; }
