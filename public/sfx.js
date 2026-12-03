@@ -1,5 +1,5 @@
 /* 喵喵麻將 — 音效（Web Audio 即時合成，不用音檔）
- * MJSfx.play('draw' | 'discard' | 'chi' | 'pong' | 'kong' | 'hu')
+ * MJSfx.play('draw' | 'discard' | 'chi' | 'pong' | 'kong' | 'hu' | 'toss' | 'paw' | 'bite' | 'boing' | 'ding')
  * 每次播放音高隨機偏移 ±4%，同一種音效 50ms 內只播一次。
  */
 (function (root) {
@@ -56,7 +56,8 @@
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     src.buffer = noiseBuf;
     f.type = o.filter || 'bandpass';
-    f.frequency.value = o.freq || 1500;
+    f.frequency.setValueAtTime(o.freq || 1500, t);
+    if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
     f.Q.value = o.q || 1;
     const peak = o.gain == null ? 0.4 : o.gain;
     g.gain.setValueAtTime(0.0001, t);
@@ -98,6 +99,37 @@
         tone(t + i * 0.09, f * 2 * p, 0.3, { type: 'triangle', gain: 0.05 });
       });
       for (let i = 0; i < 6; i++) tone(t + 0.4 + i * 0.06, (1568 + Math.random() * 900) * p, 0.25, { gain: 0.05 });
+    },
+    // ---- 互動道具 ----
+    // 丟出去：短短的「咻」
+    toss(t, p) {
+      noise(t, 0.22, { freq: 600 * p, to: 2800 * p, q: 1.4, gain: 0.16 });
+    },
+    // 貓掌：悶悶的「啪」
+    paw(t, p) {
+      noise(t, 0.09, { filter: 'lowpass', freq: 1200 * p, to: 300 * p, q: 0.8, gain: 0.6 });
+      noise(t, 0.035, { freq: 3200 * p, q: 2, gain: 0.25 });
+      tone(t, 190 * p, 0.13, { to: 70 * p, gain: 0.35 });
+    },
+    // 小魚乾、罐頭：咬兩口「喀滋」
+    bite(t, p) {
+      [0, 0.12].forEach((d, i) => {
+        noise(t + d, 0.05, { freq: (2000 - i * 400) * p, q: 4, gain: 0.42 });
+        tone(t + d, (340 - i * 50) * p, 0.06, { type: 'triangle', to: 170 * p, gain: 0.16 });
+      });
+    },
+    // 毛線球：彈兩下「啵嚶」
+    boing(t, p) {
+      tone(t, 160 * p, 0.12, { to: 460 * p, gain: 0.26 });
+      tone(t + 0.1, 460 * p, 0.2, { to: 240 * p, gain: 0.2 });
+      tone(t + 0.27, 220 * p, 0.08, { to: 420 * p, gain: 0.13 });
+      tone(t + 0.34, 420 * p, 0.14, { to: 260 * p, gain: 0.1 });
+    },
+    // 愛心：清脆的「叮」
+    ding(t, p) {
+      tone(t, 1319 * p, 0.7, { gain: 0.2 });
+      tone(t, 2637 * p, 0.45, { gain: 0.05 });
+      tone(t + 0.09, 1760 * p, 0.8, { gain: 0.15 });
     },
   };
 

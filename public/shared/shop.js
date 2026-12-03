@@ -8,7 +8,7 @@
   else root.MJShop = mod;
 })(typeof self !== 'undefined' ? self : this, function () {
   // 有價格的才買得到；沒有價格的是非賣品（只能從起始道具拿到）
-  const PRICES = { hint: 300, time: 400, paw: 200, fish: 100, firework: 500 };
+  const PRICES = { hint: 300, time: 400, paw: 200, fish: 100, firework: 500, yarn: 100, heart: 100, can: 100 };
   const ITEM_IDS = ['hint', 'time', 'paw', 'fish', 'firework', 'yarn', 'heart', 'can'];
   // 牌局中按「使用」就用掉的道具（煙火是胡牌時自動施放）
   const FX_ITEMS = ['paw', 'fish', 'yarn', 'heart', 'can'];

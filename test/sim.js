@@ -277,7 +277,10 @@ const asyncTests = (async () => {
 
   let r = await call('/api/buy', { id: 'firework', qty: 2 }, tok);
   assert(r.body.ok && r.body.wallet.coins === Shop.START.coins - 2 * Shop.PRICES.firework && r.body.wallet.items.firework === Shop.START.items.firework + 2);
-  assert(!(await call('/api/buy', { id: 'yarn', qty: 1 }, tok)).body.ok, '非賣品不能買');
+  r = await call('/api/buy', { id: 'yarn', qty: 3 }, tok);
+  assert(r.body.ok && r.body.wallet.coins === Shop.START.coins - 2 * Shop.PRICES.firework - 3 * 100 && r.body.wallet.items.yarn === Shop.START.items.yarn + 3, '毛線球 100 金幣可以買');
+  for (const id of ['heart', 'can']) assert.strictEqual(Shop.PRICES[id], 100, `${id} 賣 100`);
+  assert(!(await call('/api/buy', { id: 'nope', qty: 1 }, tok)).body.ok, '沒有的道具不能買');
   assert(!(await call('/api/buy', { id: 'hint', qty: -5 }, tok)).body.ok, '數量不能是負的');
   assert(!(await call('/api/buy', { id: 'hint', qty: 99 }, tok)).body.ok, '金幣不夠');
   for (let i = 0; i < Shop.START.items.heart; i++) assert((await call('/api/use', { id: 'heart' }, tok)).body.ok);

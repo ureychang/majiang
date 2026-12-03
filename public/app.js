@@ -73,20 +73,13 @@
   // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
   // 十一種表情 24 隻貓都畫好了（yum、love 在下面補上）；之後若新增只畫了部分貓的表情，在這裡改成列出有圖的貓
   const EXPR = Object.fromEntries(['happy', 'angry', 'sad', 'slam', 'think', 'nervous', 'scared', 'sleepy', 'play'].map((k) => [k, AVATARS]));
-  // EXPR_ALT：有自己圖的貓用自己的表情，其他貓沿用 EXPR_OF 的備援（yum、love 目前 24 隻都有，備援只留給以後新增、還沒畫齊的表情）
   EXPR.yum = AVATARS;
   EXPR.love = AVATARS;
-  const EXPR_ALT = { yum: 'yum', love: 'love' };
   // 放槍（shock）、自己打出的牌被吃碰槓（mad）時播生氣動畫；一局結束沒胡的人（slump）播難過動畫；聽牌（tenpai）播開心動畫
-  const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'happy', love: 'happy', tenpai: 'happy', shock: 'angry', mad: 'angry', slump: 'sad', slam: 'slam', think: 'think', hurry: 'nervous', flinch: 'scared', sleep: 'sleepy', off: 'sleepy', play: 'play' };
-  // 精靈圖裡已經畫了特效的表情（思考的泡泡、嚇一跳的驚嘆號和抖動線）：有圖的貓就不再疊上程式畫的特效
-  const SPR_OWN_FX = ['think', 'flinch', 'sleep', 'off', 'play', 'yum', 'love'];
-  const exprOf = (a, kind) => (EXPR_ALT[kind] && EXPR[EXPR_ALT[kind]].includes(a) ? EXPR_ALT[kind] : EXPR_OF[kind]);
-  const hasSpr = (a, kind) => !!exprOf(a, kind) && EXPR[exprOf(a, kind)].includes(a);
-  // 自己畫了特效的圖：有借用別的表情（例如 yum 借開心）時不算
-  const ownFx = (a, kind) => SPR_OWN_FX.includes(kind) && hasSpr(a, kind) && (!EXPR_ALT[kind] || exprOf(a, kind) === EXPR_ALT[kind]);
+  const EXPR_OF = { win: 'happy', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'yum', love: 'love', tenpai: 'happy', shock: 'angry', mad: 'angry', slump: 'sad', slam: 'slam', think: 'think', hurry: 'nervous', flinch: 'scared', sleep: 'sleepy', off: 'sleepy', play: 'play' };
+  // 表情精靈圖自己畫了特效（生氣的💢、難過的淚滴、思考泡泡、毛線球……），不再疊程式特效；只有吃碰槓、聽牌、胡牌還有程式畫的特效
   const seatCat = (a, kind) => {
-    const ex = exprOf(a, kind);
+    const ex = EXPR_OF[kind];
     if (ex && EXPR[ex].includes(a)) return `<i class="pcat-img pcat-spr spr-${kind} sx-${ex}" style="background-image:url(/img/cats/${ex}/${a}.webp)"></i>`;
     return catImg(a, 'pcat-img');
   };
@@ -947,12 +940,12 @@
     paw: { name: '貓掌拍擊', price: MJShop.PRICES.paw, cat: 'fx', quick: true, desc: '對其他玩家播放貓掌特效。', long: '對其他玩家拍一下貓掌，大家都看得到！' },
     fish: { name: '小魚乾', price: MJShop.PRICES.fish, cat: 'fx', quick: true, desc: '贈送其他玩家小魚乾。', long: '送其他玩家一包小魚乾，表達友好！' },
     firework: { name: '慶祝煙火', price: MJShop.PRICES.firework, cat: 'fx', quick: false, desc: '胡牌時播放專屬煙火特效。', long: '持有時，你胡牌會自動施放專屬煙火（用掉一個）！' },
-    yarn: { name: '毛線球', cat: 'fx', quick: true, long: '丟一顆毛線球給其他玩家玩！' },
-    heart: { name: '愛心', cat: 'fx', quick: true, long: '送其他玩家一顆愛心！' },
-    can: { name: '貓咪罐頭', cat: 'fx', quick: true, long: '請其他玩家吃貓咪罐頭！' },
+    yarn: { name: '毛線球', price: MJShop.PRICES.yarn, cat: 'fx', quick: true, desc: '丟一顆毛線球給其他玩家玩。', long: '丟一顆毛線球給其他玩家玩！' },
+    heart: { name: '愛心', price: MJShop.PRICES.heart, cat: 'fx', quick: true, desc: '送其他玩家一顆愛心。', long: '送其他玩家一顆愛心！' },
+    can: { name: '貓咪罐頭', price: MJShop.PRICES.can, cat: 'fx', quick: true, desc: '請其他玩家吃貓咪罐頭。', long: '請其他玩家吃貓咪罐頭！' },
   };
   const BAG_ORDER = ['hint', 'time', 'paw', 'yarn', 'fish', 'heart', 'firework', 'can'];
-  const SHOP_CATS = { rec: ['hint', 'time', 'paw', 'fish', 'firework'], fx: ['paw', 'fish', 'firework'], assist: ['hint', 'time'], boost: [] };
+  const SHOP_CATS = { rec: ['hint', 'time', 'paw', 'fish', 'firework'], fx: ['paw', 'fish', 'yarn', 'heart', 'can', 'firework'], assist: ['hint', 'time'], boost: [] };
   // 錢包存在伺服器、跟著帳號走（瀏覽器改不到）；沒登入就沒有金幣和道具
   store.del('mj_wallet'); // 舊版存在瀏覽器裡的錢包作廢
   S.wallet = null;
@@ -1370,6 +1363,148 @@
       + '<path class="base" d="M26 52h12M27 57h10"/><path class="shine" d="M25 26a8 8 0 0 1 6-5"/></svg>';
     Anim.spawn(el, null, 1900);
   }
+  function plateElOf(seat) {
+    const v = S.view;
+    if (!v) return null;
+    return document.querySelector(`.seat[data-rel="${(seat - v.mySeat + 4) % 4}"] .pplate`);
+  }
+  // ---------- 互動道具：每種道具有自己的飛法 ----------
+  // path(t) 回傳 t（0→1）時的位置 x,y、旋轉 r（度）、縮放 sx/sy、透明度 o；取樣成 WAAPI 關鍵影格。hit：命中那一刻佔整段的比例
+  const lerp = (p, q, k) => p + (q - p) * k;
+  const easeIO = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+  const easeO = (k) => 1 - Math.pow(1 - k, 3);
+  const easeI = (k) => k * k * k;
+  const ITEM_FLY = {
+    // 貓掌：不轉圈，飛到目標頭上 → 舉高蓄力 → 「啪」往下拍 → 壓一下淡出
+    paw: { ms: 1050, hit: .74, path(t, a, b, s) {
+      const top = b.y - s * 1.05;
+      if (t < .5) { const k = easeO(t / .5); return { x: lerp(a.x, b.x, k), y: lerp(a.y, top, k) - Math.sin(k * Math.PI) * 50, sx: .6 + .45 * k }; }
+      if (t < .66) { const k = Math.sin(((t - .5) / .16) * Math.PI / 2); return { x: b.x, y: top - 18 * k, sx: 1.05 + .1 * k, r: -14 * k }; }
+      if (t < .74) { const k = easeI((t - .66) / .08); return { x: b.x, y: lerp(top - 18, b.y - s * .2, k), sx: 1.15, r: lerp(-14, 0, k) }; }
+      const k = (t - .74) / .26;
+      return { x: b.x, y: b.y - s * .2 + (k < .25 ? s * .06 : 0), sx: k < .25 ? 1.3 : 1.15, sy: k < .25 ? .8 : 1.15, o: k < .5 ? 1 : 1 - (k - .5) * 2 };
+    } },
+    // 小魚乾：左右搖擺、小幅起伏地游過去
+    fish: { ms: 1250, hit: .84, path(t, a, b, s, h) {
+      if (t < .84) {
+        const k = easeIO(t / .84), w = Math.sin(k * Math.PI * 6);
+        return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) - Math.sin(k * Math.PI) * h * .55 + w * 7, r: w * 20, sx: .7 + .3 * k };
+      }
+      const k = (t - .84) / .16;
+      return { x: b.x, y: b.y, sx: 1 + .35 * k, o: 1 - k };
+    } },
+    // 毛線球：滾著前進（拖一條毛線）→ 落地彈兩下
+    yarn: { ms: 1500, hit: .58, path(t, a, b, s, h) {
+      const dir = b.x >= a.x ? 1 : -1;
+      const roll = (k) => dir * k * Math.hypot(b.x - a.x, b.y - a.y) / (s / 2) * 57.3;
+      if (t < .58) { const k = t / .58; return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) - Math.sin(k * Math.PI) * h * .45, r: roll(k), sx: .7 + .3 * k }; }
+      const r = roll(1);
+      if (t < .76) { const k = (t - .58) / .18; return { x: b.x + dir * s * .25 * k, y: b.y - Math.sin(k * Math.PI) * s * .55, r: r + dir * 90 * k, sy: k < .12 ? .8 : 1, sx: k < .12 ? 1.15 : 1 }; }
+      if (t < .9) { const k = (t - .76) / .14; return { x: b.x + dir * s * (.25 + .12 * k), y: b.y - Math.sin(k * Math.PI) * s * .22, r: r + dir * (90 + 50 * k), sy: k < .15 ? .88 : 1, sx: k < .15 ? 1.08 : 1 }; }
+      const k = (t - .9) / .1;
+      return { x: b.x + dir * s * .37, y: b.y, r: r + dir * 140, o: 1 - k };
+    } },
+    // 愛心：不轉圈，輕飄飄上下浮動飛過去（沿路留下小愛心）
+    heart: { ms: 1600, hit: .84, path(t, a, b, s, h) {
+      if (t < .84) {
+        const k = easeIO(t / .84);
+        return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) - Math.sin(k * Math.PI) * h * .5 + Math.sin(k * Math.PI * 4) * 12, r: Math.sin(k * Math.PI * 4) * 6, sx: .7 + .3 * k };
+      }
+      const k = (t - .84) / .16;
+      return { x: b.x, y: b.y - 8 * k, sx: 1 + .5 * k, o: 1 - k };
+    } },
+    // 罐頭：高高拋過去落下 → 著地壓扁 → 彈回來
+    can: { ms: 1250, hit: .66, path(t, a, b, s, h) {
+      if (t < .66) { const k = t / .66; return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) - 4 * h * 1.15 * k * (1 - k), r: lerp(-25, 0, k), sx: .7 + .3 * k }; }
+      if (t < .74) { const k = (t - .66) / .08; const sy = lerp(1, .55, k); return { x: b.x, y: b.y + s * (1 - sy) / 2, sx: lerp(1, 1.35, k), sy }; }
+      if (t < .86) { const k = (t - .74) / .12; const sy = lerp(.55, 1.15, easeO(k)); return { x: b.x, y: b.y - 12 * Math.sin(k * Math.PI / 2) + s * (1 - sy) / 2, sx: lerp(1.35, .9, easeO(k)), sy }; }
+      const k = (t - .86) / .14;
+      return { x: b.x, y: b.y - 12 * (1 - k), sx: lerp(.9, 1, k), sy: lerp(1.15, 1, k), o: k < .5 ? 1 : 1 - (k - .5) * 2 };
+    } },
+  };
+  const ITEM_SFX = { paw: 'paw', fish: 'bite', can: 'bite', yarn: 'boing', heart: 'ding' };
+  function flyItem(id, a, b, size, delay, onHit) {
+    const def = ITEM_FLY[id] || ITEM_FLY.fish;
+    const h = Math.max(80, Math.abs(b.x - a.x) * .35), half = size / 2, N = 40;
+    const at = (t) => ({ r: 0, sx: 1, o: 1, ...def.path(t, a, b, size, h) });
+    const frames = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, p = at(t);
+      const sy = p.sy == null ? p.sx : p.sy;
+      frames.push({ offset: t, opacity: t < .06 ? t / .06 : p.o, transform: `translate(${(p.x - half).toFixed(1)}px, ${(p.y - half).toFixed(1)}px) rotate(${p.r.toFixed(1)}deg) scale(${p.sx.toFixed(3)}, ${sy.toFixed(3)})` });
+    }
+    const img = flyer(`/img/shop/${id}.webp`, '', size);
+    img.style.opacity = '0';
+    Anim.play(img, frames, { duration: def.ms, delay, easing: 'linear', fill: 'backwards', remove: true });
+    if (id === 'yarn') yarnThread(at, def, size, delay);
+    if (id === 'heart') heartTrail(at, def, size, delay);
+    later(onHit, delay + def.ms * def.hit);
+  }
+  // 毛線球後面拖的毛線：沿飛行軌跡畫出來，跟著球一起延伸，落地後慢慢淡掉
+  function yarnThread(at, def, size, delay) {
+    const pts = [];
+    for (let i = 0; i <= 30; i++) { const t = (i / 30) * def.hit, p = at(t); pts.push([p.x + Math.sin(i * .9) * 4, p.y + size * .3]); }
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'fx-yarn-thread');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M' + pts.map((q) => q.map((n) => n.toFixed(1)).join(' ')).join('L'));
+    svg.appendChild(path);
+    Anim.spawn(svg, null, delay + def.ms + 900);
+    const len = path.getTotalLength ? path.getTotalLength() : 1000;
+    path.style.strokeDasharray = `${len}`;
+    path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: def.ms * def.hit, delay, easing: 'linear', fill: 'both' });
+    svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: delay + def.ms * .8, fill: 'both' });
+  }
+  // 愛心沿路掉下的小愛心
+  function heartTrail(at, def, size, delay) {
+    const n = S.fx === 'lite' ? 2 : 5;
+    for (let i = 1; i <= n; i++) {
+      const t = (i / (n + 1)) * def.hit;
+      later(() => {
+        const p = at(t);
+        const el = document.createElement('i');
+        el.className = 'fx-hit fx-mini-heart';
+        el.innerHTML = SVG.heart;
+        el.style.cssText = `left:${p.x + (Math.random() - .5) * 16}px;top:${p.y + size * .2}px;--s:${Math.round(size * (.22 + Math.random() * .1))}px`;
+        Anim.spawn(el, null, 1200);
+      }, delay + def.ms * t);
+    }
+  }
+  // 命中效果：依道具小爆開（canvas 粒子＋一點 DOM 特效）
+  function itemHit(id, b, seat, size) {
+    sfx.play(ITEM_SFX[id] || 'paw');
+    if (S.fx === 'off' || document.hidden) return;
+    const ring = (n, sp, make) => {
+      const c = fxScale(n), list = [];
+      for (let i = 0; i < c; i++) { const ang = (i / c) * Math.PI * 2 + Math.random() * .6, v = sp * (.6 + Math.random() * .7); list.push(make(Math.cos(ang) * v, Math.sin(ang) * v)); }
+      if (list.length) pfxAdd(list);
+    };
+    if (id === 'paw') {
+      const el = document.createElement('i');
+      el.className = 'fx-hit fx-hitlines';
+      el.style.cssText = `left:${b.x}px;top:${b.y - size * .1}px;--s:${Math.round(size * 2)}px`;
+      el.innerHTML = '<svg viewBox="-50 -50 100 100">' + Array.from({ length: 8 }, (_, i) => {
+        const g = (i / 8) * Math.PI * 2 + .2, c = Math.cos(g), s = Math.sin(g);
+        return `<path d="M${(c * 30).toFixed(1)} ${(s * 30).toFixed(1)}L${(c * 46).toFixed(1)} ${(s * 46).toFixed(1)}"/>`;
+      }).join('') + '</svg>';
+      Anim.spawn(el, null, 700);
+      Anim.flash(plateElOf(seat), 'plate-hit', 500);
+      ring(9, 3.4, (vx, vy) => ({ type: 'shape', shape: 'star', x: b.x, y: b.y - size * .1, vx, vy, g: .06, drag: .94, rot: Math.random() * 6, vr: (Math.random() - .5) * .3, life: 42, max: 42, size: 5 + Math.random() * 3, color: Math.random() < .3 ? '#fff6c8' : '#ffd24a' }));
+    } else if (id === 'heart') {
+      const el = document.createElement('i');
+      el.className = 'fx-hit fx-hitflash';
+      el.style.cssText = `left:${b.x}px;top:${b.y}px;--s:${Math.round(size * 1.8)}px`;
+      Anim.spawn(el, null, 700);
+      ring(7, 2.6, (vx, vy) => ({ type: 'shape', shape: 'heart', x: b.x, y: b.y, vx, vy: vy - 1.2, g: -.01, drag: .95, rot: (Math.random() - .5) * .5, life: 50, max: 50, size: 4 + Math.random() * 3, color: Math.random() < .4 ? '#ffb3cf' : '#ff5f93' }));
+    } else if (id === 'yarn') {
+      const cols = ['#ff8fbf', '#e8578f', '#ffc0da'];
+      ring(10, 3, (vx, vy) => ({ type: 'shape', shape: 'fluff', x: b.x, y: b.y + size * .3, vx, vy: vy - 1.5, g: .12, drag: .95, rot: Math.random() * 6, vr: (Math.random() - .5) * .4, life: 45, max: 45, size: 4 + Math.random() * 3, color: cols[i3()] }));
+    } else {
+      ring(12, 2.8, (vx, vy) => ({ type: Math.random() < .4 ? 'shape' : 'spark', shape: 'star', x: b.x, y: b.y, vx, vy: vy - .8, g: .05, drag: .95, rot: Math.random() * 6, vr: .1, life: 44, max: 44, size: 2 + Math.random() * 2.5, color: Math.random() < .3 ? '#fff3b0' : '#ffc93c' }));
+    }
+  }
+  const i3 = () => (Math.random() * 3) | 0;
   function playFx(id, from) {
     const v = S.view;
     if (!v) return;
@@ -1379,20 +1514,15 @@
     const a = plateOf(from);
     if (!a) return;
     const targetSeats = [0, 1, 2, 3].filter((s) => s !== from && plateOf(s));
-    const targets = targetSeats.map(plateOf);
     const rxKind = { paw: 'flinch', fish: 'yum', can: 'yum', heart: 'love', yarn: 'play' }[id] || 'flinch';
     const rxMs = rxKind === 'play' ? 2100 : 1500;
-    targetSeats.forEach((seat, i) => later(() => react(seat, rxKind, rxMs), 900 + i * 120));
-    targets.forEach((b, i) => {
-      const img = flyer(`/img/shop/${id}.webp`, '', size);
-      const h = -Math.max(80, Math.abs(b.x - a.x) * .35);
-      const half = size / 2;
-      Anim.play(img, [
-        { transform: `translate(${a.x - half}px, ${a.y - half}px) scale(.6) rotate(0deg)`, opacity: 0 },
-        { transform: `translate(${(a.x + b.x) / 2 - half}px, ${(a.y + b.y) / 2 - half + h}px) scale(1.2) rotate(180deg)`, opacity: 1, offset: .5 },
-        { transform: `translate(${b.x - half}px, ${b.y - half}px) scale(1) rotate(360deg)`, opacity: 1, offset: .82 },
-        { transform: `translate(${b.x - half}px, ${b.y - half}px) scale(1.7)`, opacity: 0 },
-      ], { duration: S.fx === 'off' ? 1 : 1100, delay: i * 120, easing: EASE.inOut, fill: 'backwards', remove: true });
+    const def = ITEM_FLY[id] || ITEM_FLY.fish;
+    if (targetSeats.length) sfx.play('toss');
+    targetSeats.forEach((seat, i) => {
+      const b = plateOf(seat), delay = i * 120;
+      const hit = () => { react(seat, rxKind, rxMs); itemHit(id, plateOf(seat) || b, seat, size); };
+      if (S.fx === 'off' || !document.body.animate) later(hit, delay + def.ms * def.hit); // 關閉特效：不播飛行動畫，聲音和表情照常
+      else flyItem(id, a, b, size, delay, hit);
     });
     const verb = { paw: '拍了大家一下貓掌', fish: '送大家小魚乾', yarn: '丟出毛線球', heart: '送大家愛心', can: '請大家吃貓罐頭' }[id] || '使用了道具';
     addFeed(`🐾 ${esc(name)} ${verb}！`);
@@ -1441,6 +1571,9 @@
         ctx.fillStyle = p.color;
         ctx.fillRect(-p.w * d / 2, -p.h * d / 2 * Math.abs(Math.cos(p.rot * 1.7)), p.w * d, p.h * d * Math.abs(Math.cos(p.rot * 1.7)) + d);
         ctx.restore();
+      } else if (p.type === 'shape') {
+        p.rot += p.vr || 0;
+        pfxShape(ctx, p, d);
       } else {
         ctx.fillStyle = p.color;
         ctx.beginPath(); ctx.arc(p.x * d, p.y * d, p.size * d, 0, 7); ctx.fill();
@@ -1451,6 +1584,26 @@
     PFX.parts.push(...born);
     if (PFX.parts.length) requestAnimationFrame(pfxLoop);
     else { PFX.running = false; ctx.clearRect(0, 0, PFX.cv.width, PFX.cv.height); }
+  }
+  // 道具命中的小圖形：星星、愛心、毛線屑
+  function pfxShape(ctx, p, d) {
+    const s = p.size * d;
+    ctx.save(); ctx.translate(p.x * d, p.y * d); ctx.rotate(p.rot || 0);
+    ctx.fillStyle = ctx.strokeStyle = p.color;
+    ctx.beginPath();
+    if (p.shape === 'star') {
+      for (let i = 0; i < 10; i++) { const r = i % 2 ? s * .45 : s, g = i * Math.PI / 5 - Math.PI / 2; ctx.lineTo(Math.cos(g) * r, Math.sin(g) * r); }
+      ctx.closePath(); ctx.fill();
+    } else if (p.shape === 'heart') {
+      ctx.moveTo(0, s * .9);
+      ctx.bezierCurveTo(-s * 1.3, 0, -s * .6, -s * 1.1, 0, -s * .35);
+      ctx.bezierCurveTo(s * .6, -s * 1.1, s * 1.3, 0, 0, s * .9);
+      ctx.fill();
+    } else {
+      ctx.lineWidth = 2.2 * d; ctx.lineCap = 'round';
+      ctx.moveTo(-s, 0); ctx.quadraticCurveTo(0, -s * .9, s, 0); ctx.stroke();
+    }
+    ctx.restore();
   }
   function burst(x, y, color) {
     const n = S.fx === 'lite' ? 30 : 70, out = [];
@@ -1644,18 +1797,13 @@
   // 自繪向量特效（粗咖啡色描邊的可愛風格）
   const OUT = '#5b3520';
   const SVG = {
-    z: `<svg viewBox="0 0 40 40"><path d="M8 8h24L12 32h22" fill="none" stroke="#2a6fae" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 8h24L12 32h22" fill="none" stroke="#9fdcff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
     heart: `<svg viewBox="0 0 40 38"><path d="M20 34C5 23 3 13 9 8c5-4 9-1 11 3 2-4 6-7 11-3 6 5 4 15-11 26Z" fill="#ff7aa8" stroke="#a8204f" stroke-width="3" stroke-linejoin="round"/><ellipse cx="12" cy="14" rx="3" ry="4" fill="#fff" opacity=".75"/></svg>`,
     star: `<svg viewBox="0 0 40 40"><path d="M20 2c2 12 6 16 18 18-12 2-16 6-18 18-2-12-6-16-18-18C14 18 18 14 20 2Z" fill="#ffe36a" stroke="#c98a12" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
-    impact: `<svg viewBox="0 0 60 60"><path d="M30 2l6 16 16-8-6 16 14 6-15 6 8 15-16-5-2 17-7-15-12 11 2-17-17 2 12-12L2 26l17-3-6-16 15 9Z" fill="#ffd24a" stroke="#d2412f" stroke-width="3.5" stroke-linejoin="round"/><path d="M30 18v16" stroke="#d2412f" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="42" r="3.5" fill="#d2412f"/></svg>`,
-    anger: `<svg viewBox="0 0 60 60"><g fill="none" stroke="#e0302a" stroke-width="7" stroke-linecap="round"><path d="M22 6c0 10 2 14-14 16"/><path d="M38 6c0 10-2 14 14 16"/><path d="M22 54c0-10 2-14-14-16"/><path d="M38 54c0-10-2-14 14-16"/></g></svg>`,
-    gloom: `<svg viewBox="0 0 60 40"><path d="M10 4v26M24 2v32M38 4v26M52 2v22" stroke="#6f8fb8" stroke-width="4" stroke-linecap="round" opacity=".85"/></svg>`,
     alarm: `<svg viewBox="0 0 64 64"><path d="M10 18a9 9 0 0 1 14-10M54 18a9 9 0 0 0-14-10" fill="#ffd24a" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="36" r="22" fill="#ff6b6b" stroke="${OUT}" stroke-width="4"/><circle cx="32" cy="36" r="15" fill="#fff8ee" stroke="${OUT}" stroke-width="3"/><path d="M32 36V25M32 36l8 5" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/><path d="M18 58l5-6M46 58l-5-6" stroke="${OUT}" stroke-width="4" stroke-linecap="round"/></svg>`,
-    cloud: `<svg viewBox="0 0 70 50"><path d="M18 42a12 12 0 0 1-1-24 15 15 0 0 1 29-5 11 11 0 0 1 12 12 9 9 0 0 1-2 17Z" fill="#d7dde4" stroke="#6d7782" stroke-width="4" stroke-linejoin="round"/><path d="M29 24l10 10M39 24 29 34" stroke="#6d7782" stroke-width="4" stroke-linecap="round"/></svg>`,
   };
   const fxi = (cls, svg, delay) => `<i class="fxi ${cls}" style="--d:${delay || 0}s">${svg}</i>`;
   // 特效精靈圖（public/img/fx；骰子、貓掌由 tools/cut_sheets.py 切出）：[影格數, 寬, 高]
-  const SPR = { 'dice': [5, 216, 208], 'paw-slam': [4, 189, 208], 'excl-red': [3, 123, 80], 'excl-yellow': [3, 98, 78], 'drops': [4, 80, 75], 'hearts': [4, 114, 87], 'bubble': [4, 97, 88] };
+  const SPR = { 'dice': [5, 216, 208], 'excl-yellow': [3, 98, 78] };
   const spr = (name, cls, delay) => {
     const [n, w, h] = SPR[name];
     return `<i class="fxi fxs ${cls}" style="--d:${delay || 0}s;--n:${n};--sx:${(n / (n - 1) * 100).toFixed(3)}%;aspect-ratio:${w}/${h};background-image:url(/img/fx/${name}.webp)"></i>`;
@@ -1664,27 +1812,12 @@
     chi: '',
     pong: spr('excl-yellow', 'fx-top', .15),
     kong: '',
-    shock: spr('excl-red', 'fx-top') + spr('drops', 'fx-sweat', .3),
-    mad: fxi('fx-anger', SVG.anger),
-    slump: fxi('fx-gloom', SVG.gloom) + spr('drops', 'fx-sweat', .2),
-    sleep: fxi('fx-z z1', SVG.z) + fxi('fx-z z2', SVG.z, .8) + fxi('fx-z z3', SVG.z, 1.6),
     tenpai: '<b class="tenpai-bubble">聽</b><i class="fx-ring"></i>',
-    hurry: fxi('fx-alarm', SVG.alarm),
-    off: fxi('fx-cloud', SVG.cloud),
-    flinch: fxi('fx-impact', SVG.impact),
-    yum: fxi('fx-spark s1', SVG.star, .2),
-    love: spr('hearts', 'fx-rise'),
-    think: spr('bubble', 'fx-think'),
-    // 毛線球：從左邊滾進來（拖著毛線）→ 彈一下 → 被貓拍飛 → 落下淡出
-    play: '<svg class="fx-thread" viewBox="0 0 200 60" preserveAspectRatio="none"><path d="M0 50C28 22 52 60 84 40S140 12 200 34"/></svg>'
-      + '<i class="fxi fx-yarn-roll"><img src="/img/shop/yarn.webp" alt=""></i>' + fxi('fx-swat', SVG.star),
   };
   // 疊在貓咪後面的特效
   // 槓：紫色閃電從上往下劈到貓咪身後
   const BOLT = '<svg viewBox="0 0 60 200" preserveAspectRatio="none"><path class="bolt-glow" d="M36 0 10 92h18L14 200 52 78H32L46 0Z"/><path class="bolt-core" d="M36 0 10 92h18L14 200 52 78H32L46 0Z"/></svg>';
   const FX_BACK = { kong: `<i class="fx-zap"></i><i class="fx-bolt">${BOLT}</i>` };
-  // 疊在名牌前面的（毛線球）
-  const FX_FRONT = { play: FX_HTML.play };
   // 環繞粒子：沿著貓咪身體的橢圓軌道轉，轉到後半圈 z-index 變負、鑽到貓咪後面
   (function orbitKeyframes() {
     let k = '';
@@ -1708,10 +1841,7 @@
     pong: orbit(SVG.star, 4, 'blue'),
     kong: orbit(SVG.star, 5, 'purple', 16, 1.6),
     win: orbit(SVG.star, 4, '', 18, 2) + orbit(SVG.heart, 3, 'rev', 15, 2.6),
-    love: orbit(SVG.heart, 4, '', 16, 2),
-    yum: orbit(SVG.star, 3, 'pink', 15, 2),
   };
-  delete FX_HTML.play;
   // 牌桌上的一次性特效層：骰子、貓掌拍牌
   function fxLayer() {
     let el = $('#fxLayer');
@@ -1836,16 +1966,10 @@
     img.style.cssText = `left:${x}px;top:${y}px`;
     Anim.spawn(img, fxLayer(), kind === 'hu' ? 2000 : 1400);
   }
-  // 出牌：有拍牌動畫的貓自己拍（目前 24 隻都有）；沒有的貓才在旁邊用貓掌把牌拍下去
+  // 出牌：貓自己把牌拍下去（8 格從頭像開始、拍完回到頭像）
   function pawSlam(seat) {
     if (!S.view || document.hidden || S.fx === 'off') return;
-    // 有出牌動畫的貓：自己把牌拍下去（8 格從頭像開始、拍完回到頭像）
-    if (EXPR.slam.includes((S.view.seats[seat] || {}).avatar)) { react(seat, 'slam', 950); return; }
-    const rel = (seat - S.view.mySeat + 4) % 4;
-    const cat = document.querySelector(`.seat[data-rel="${rel}"] .pcat`);
-    if (!cat || !cat.offsetWidth) return;
-    const r = layerRect(cat), w = r.w * .62;
-    spawnSprite('paw-slam', 'fx-slam' + (rel === 1 ? ' flip' : ''), { x: r.x + (rel === 1 ? -w * .1 : r.w - w * .9), y: r.y + r.h * .42, w }, 900);
+    react(seat, 'slam', 950);
   }
   function react(seat, kind, ms) {
     const start = performance.now();
@@ -1876,8 +2000,8 @@
       // 電腦思考中：頭上冒對話泡泡
       else if (info.ai && v.pendingKind === 'turn' && v.turn === seat) kind = 'think';
     }
-    if (!kind) return { kind: '', cls: '', style: '', fx: '', front: '', back: '' };
-    return { kind, cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: ownFx(info.avatar, kind) ? '' : FX_HTML[kind] || '', front: FX_FRONT[kind] || '', back: FX_BACK[kind] || '', orbit: ORBIT[kind] || '' };
+    if (!kind) return { kind: '', cls: '', style: '', fx: '', back: '' };
+    return { kind, cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '', back: FX_BACK[kind] || '', orbit: ORBIT[kind] || '' };
   }
   function isTenpai(v) {
     const h = v.players[v.mySeat].hand || [];
@@ -1901,7 +2025,6 @@
     const rx = reactionOf(v, seat, info);
     document.querySelector(`.seat[data-rel="${rel}"]`).innerHTML = `<div class="pcard ${active ? 'active' : ''} ${rx.cls}" style="${rx.style}">
       <div class="pcat">${rx.back ? `<span class="pfx pfx-back">${rx.back}</span>` : ''}${seatCat(info.avatar, rx.kind)}${rx.orbit ? `<span class="porbit">${rx.orbit}</span>` : ''}${rx.fx ? `<span class="pfx">${rx.fx}</span>` : ''}</div>
-      ${rx.front ? `<div class="pcat pcat-front"><span class="pfx">${rx.front}</span></div>` : ''}
       <div class="pplate">
         <div class="pname">${nameHtml(info.name)}${rel === 0 ? '<span class="you">你</span>' : ''}</div>
         <div class="pscore"><i class="coin"></i>${score > 0 ? '+' : ''}${score}</div>
