@@ -927,6 +927,10 @@ body.wide .actions:has(.act.pass) .act-hint { display: none; }
 .river-top .tile.last { transform-origin: center bottom; transform: translateY(-30%) scale(1.85); }
 .river-bottom .tile.last { transform-origin: center top; transform: translateY(30%) scale(1.85); }
 body.wide .tile.last { filter: drop-shadow(0 0 2px #ffcf3a) drop-shadow(0 0 6px rgba(255,200,40,.85)); }
+/* 自己打出的那張：箭頭和光暈改成藍色，跟別人打的（橘／金）一眼分開 */
+.river-bottom .tile.last { box-shadow: 0 0 0 3px #52c8ff, 0 0 14px 4px rgba(60,170,255,.85); }
+.river-bottom .tile.last::after { border-top-color: #3fb6ff; filter: drop-shadow(0 1.5px 0 #164a7a) drop-shadow(0 -1px 0 #164a7a) drop-shadow(1px 0 0 #164a7a) drop-shadow(-1px 0 0 #164a7a); }
+body.wide .river-bottom .tile.last { filter: drop-shadow(0 0 2px #52c8ff) drop-shadow(0 0 6px rgba(60,170,255,.85)); }
 .river { overflow: visible; }
 
 /* 中央框：最新打出 */
