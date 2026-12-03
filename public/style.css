@@ -2227,3 +2227,6 @@ body.wide.tall .actions:has(.act.chi.multi) .act-hint > :not(b) { display: none;
 body.wide.tall .actions:has(.act.chi.multi) .act-hint b { font-size: 20px; }
 /* 動作鈕貓掌放大到接近字高 */
 body.wide .act:not(.text) > .pawi { width: calc(var(--kh) * .58); height: calc(var(--kh) * .58); margin-left: calc(var(--kh) * -.1); }
+/* 中文字的筆畫在字框裡偏上，貓掌跟著往上移，兩者中心對齊 */
+body.wide .act:not(.text) > .pawi { position: relative; top: calc(var(--kh) * -.048); }
+.kb .kb-i, .shop-v2 .sx-buy img, body.tall .shop-v2 .sx-buy img { position: relative; top: calc(var(--kh) * -.048); }
