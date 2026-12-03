@@ -108,7 +108,7 @@
   <div id="statsPanel" class="modal panel dp-modal hidden" role="dialog" aria-modal="true" aria-label="我的戰績">
     <div class="dpanel stats-dp">
       <button class="dp-x2" data-close aria-label="關閉">✕</button>
-      <div class="panel-head sp-head"><img class="panel-banner" src="/img/m/stats-banner.webp" alt="" width="797" height="214"><h2 class="panel-title">我的戰績</h2></div>
+      <div class="panel-head sp-head"><img class="panel-banner" src="/img/m/stats-banner.webp" alt="" width="800" height="265"><h2 class="panel-title">我的戰績</h2></div>
       <div class="sp-title" aria-hidden="true">我的戰績</div>
       <div class="sp-avatar"><img class="sp-cat" id="spCat" src="" alt=""><div class="sp-name" id="spName"></div></div>
       <div class="sp-card c1" data-label="總局數"><b id="spHands">0</b></div>
@@ -128,33 +128,42 @@
 
   <!-- 背包商城（照設計圖） -->
   <div id="shopPanel" class="modal panel dp-modal hidden" role="dialog" aria-modal="true" aria-label="商店">
-    <div class="dpanel shop-dp">
+    <div class="dpanel shop-dp shop-v2">
       <button class="hot dp-x shop-x" data-close aria-label="關閉"></button>
       <div class="shop-head"><img class="shop-banner" src="/img/m/shop-banner.webp" alt=""><div class="shop-title">背包商城</div></div>
-      <div class="shop-cats" id="shopCats">
-        <button class="hot shop-cat c-rec" data-cat="rec"><i>推薦</i></button>
-        <button class="hot shop-cat c-fx" data-cat="fx"><i>互動特效</i></button>
-        <button class="hot shop-cat c-assist" data-cat="assist"><i>輔助道具</i></button>
-        <button class="hot shop-cat c-boost" data-cat="boost"><i>加成道具</i></button>
-      </div>
-      <div class="shop-list" id="shopList"></div>
-      <div class="shop-tabs">
-        <button class="hot shop-tab t-bag" data-tab="bag"><i>我的背包</i></button>
-        <button class="hot shop-tab t-quick" data-tab="quick"><i>快捷道具</i></button>
-      </div>
-      <div class="bag-grid" id="bagGrid"></div>
-      <div class="shop-detail">
-        <div class="sd-title" id="sdTitle"></div>
-        <div class="sd-icon-wrap"><img class="sd-icon" id="sdIcon" src="/img/shop/hint.webp" alt=""></div>
-        <p class="sd-desc" id="sdDesc"></p>
-        <div class="sd-qty" id="sdQtyRow"><button class="hot sd-minus" id="sdMinus" aria-label="減少">−</button><b id="sdQty">1</b><button class="hot sd-plus" id="sdPlus" aria-label="增加">＋</button></div>
-        <div class="sd-own" id="sdOwn"></div>
-        <button class="sd-buy" id="sdBuy"><img src="/img/shop/coin.webp" alt=""><span id="sdBuyText">300 購買</span></button>
-        <button class="sd-use hidden" id="sdUse">使用</button>
-        <div class="sd-coins" id="sdCoins"></div>
+      <div class="sx-body">
+        <nav class="sx-side">
+          <div class="sx-cats" id="shopCats">
+            <button class="sx-tab t-rec" data-cat="rec"><i>推薦</i></button>
+            <button class="sx-tab t-fx" data-cat="fx"><i>互動特效</i></button>
+            <button class="sx-tab t-assist" data-cat="assist"><i>輔助道具</i></button>
+            <button class="sx-tab t-boost" data-cat="boost"><i>加成道具</i></button>
+          </div>
+          <div class="sx-side-label">背包</div>
+          <div class="sx-bags" id="shopBags">
+            <button class="sx-tab t-bag" data-tab="bag"><i>我的背包</i></button>
+            <button class="sx-tab t-quick" data-tab="quick"><i>快捷道具</i></button>
+          </div>
+        </nav>
+        <section class="sx-main">
+          <div class="sx-head"><h3 class="sx-title" id="shopViewTitle">推薦</h3><div class="sx-coins" id="sdCoins"></div></div>
+          <div class="sx-list" id="shopList"></div>
+          <div class="sx-grid" id="bagGrid"></div>
+        </section>
+        <aside class="sx-detail">
+          <div class="sx-d-title" id="sdTitle"></div>
+          <div class="sx-d-icon"><img id="sdIcon" src="/img/shop/hint.webp" alt=""></div>
+          <p class="sx-d-desc" id="sdDesc"></p>
+          <div class="sx-d-foot">
+            <div class="sx-qty" id="sdQtyRow"><button class="sx-step sx-minus" id="sdMinus" aria-label="減少"></button><b id="sdQty">1</b><button class="sx-step sx-plus" id="sdPlus" aria-label="增加"></button></div>
+            <div class="sx-own" id="sdOwn"></div>
+            <button class="sx-buy" id="sdBuy"><img src="/img/shop/coin.webp" alt=""><span id="sdBuyText">300 購買</span></button>
+            <button class="sx-use hidden" id="sdUse">使用</button>
+          </div>
+        </aside>
       </div>
       <div class="shop-login hidden" id="shopLogin">
-        <div class="shop-login-card"><p id="shopLoginText"></p><button class="btn primary big" id="shopLoginBtn" type="button">登入／註冊</button></div>
+        <div class="shop-login-card"><p id="shopLoginText"></p><button class="btn gold-main big" id="shopLoginBtn" type="button">登入／註冊</button></div>
       </div>
     </div>
   </div>

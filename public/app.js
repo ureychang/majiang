@@ -1180,38 +1180,41 @@
     renderAcct();
   }
   const fmt = (n) => n.toLocaleString('en-US');
-  S.shop = { cat: 'rec', tab: 'bag', sel: 'hint', qty: 1 };
+  S.shop = { cat: 'rec', tab: 'bag', view: 'shop', sel: 'hint', qty: 1 };
+  const SHOP_CAT_NAMES = { rec: '推薦', fx: '互動特效', assist: '輔助道具', boost: '加成道具' };
 
   function openShop() {
     S.shop.qty = 1;
-    // 牌局中打開時，直接切到快捷道具
-    S.shop.tab = inGame() ? 'quick' : 'bag';
+    // 牌局中打開時，直接切到快捷道具；平常打開商品
+    if (inGame()) { S.shop.view = 'bag'; S.shop.tab = 'quick'; } else { S.shop.view = 'shop'; }
     openPanel('#shopPanel');
     renderShop();
   }
   const inGame = () => !!(S.view && S.view.phase === 'play' && $('#game').classList.contains('active'));
   function renderShop() {
     const sh = S.shop;
-    for (const b of document.querySelectorAll('.shop-cat')) b.classList.toggle('on', b.dataset.cat === sh.cat);
-    for (const b of document.querySelectorAll('.shop-tab')) b.classList.toggle('on', b.dataset.tab === sh.tab);
+    const bagView = sh.view === 'bag';
+    $('.shop-dp').classList.toggle('view-bag', bagView);
+    $('.shop-dp').classList.toggle('sx-nodetail', !bagView && !SHOP_CATS[sh.cat].length);
+    for (const b of document.querySelectorAll('.sx-tab[data-cat]')) b.classList.toggle('on', !bagView && b.dataset.cat === sh.cat);
+    for (const b of document.querySelectorAll('.sx-tab[data-tab]')) b.classList.toggle('on', bagView && b.dataset.tab === sh.tab);
+    $('#shopViewTitle').textContent = bagView ? (sh.tab === 'quick' ? '快捷道具' : '我的背包') : SHOP_CAT_NAMES[sh.cat];
     // 商品列表
     const list = SHOP_CATS[sh.cat];
     $('#shopList').innerHTML = list.length ? list.map((id, i) => {
       const it = ITEMS[id];
-      return `<div class="srow ${sh.sel === id ? 'sel' : ''}" data-id="${id}" style="--row:${i}">
-        <span class="sr-icon"><img src="/img/shop/${id}.webp" alt=""></span>
-        <b class="sr-name">${it.name}</b><span class="sr-desc">${it.desc}</span>
-        <span class="sr-price"><img src="/img/shop/coin.webp" alt="">${fmt(it.price)}</span>
-        <button class="sr-buy" data-buy="${id}"><img src="/img/shop/btn-buy.webp" alt="購買"></button>
+      return `<div class="sx-row ${sh.sel === id ? 'sel' : ''}" data-id="${id}" style="--row:${i}">
+        <span class="sx-r-icon"><img src="/img/shop/${id}.webp" alt=""></span>
+        <span class="sx-r-text"><b>${it.name}</b><small>${it.desc}</small></span>
+        <span class="sx-r-side"><span class="sx-r-price"><img src="/img/shop/coin.webp" alt="">${fmt(it.price)}</span>
+        <button class="sx-r-buy" data-buy="${id}">購買</button></span>
       </div>`;
-    }).join('') : '<p class="shop-soon">這個分類的道具即將推出，敬請期待！</p>';
+    }).join('') : '<p class="sx-empty">這個分類的道具即將推出，敬請期待！</p>';
     // 背包格子
     const ids = BAG_ORDER.filter((id) => owned(id) > 0 && (sh.tab === 'bag' || ITEMS[id].quick));
-    let cells = ids.map((id) => `<button class="bcell ${sh.sel === id ? 'sel' : ''}" data-id="${id}"><img src="/img/shop/${id}.webp" alt="${ITEMS[id].name}"><b>x${owned(id)}</b></button>`);
-    while (cells.length < 9) cells.push('<span class="bcell empty"></span>');
-    cells.push('<span class="bcell plus">＋</span>');
-    $('#bagGrid').innerHTML = cells.join('');
-    if (!ids.length) $('#bagGrid').insertAdjacentHTML('beforeend', `<p class="bag-empty">${sh.tab === 'quick' ? '沒有可以在牌局中使用的道具' : '背包是空的'}</p>`);
+    const cells = ids.map((id) => `<button class="sx-cell ${sh.sel === id ? 'sel' : ''}" data-id="${id}"><img src="/img/shop/${id}.webp" alt="${ITEMS[id].name}"><b>x${owned(id)}</b></button>`);
+    while (cells.length < 15) cells.push('<span class="sx-cell empty"></span>');
+    $('#bagGrid').innerHTML = cells.join('') + (ids.length ? '' : `<p class="sx-empty">${sh.tab === 'quick' ? '沒有可以在牌局中使用的道具' : '背包是空的，去商品頁逛逛吧！'}</p>`);
     // 右側詳細
     const it = ITEMS[sh.sel];
     $('#sdTitle').textContent = it.name;
@@ -1222,15 +1225,14 @@
     const canBuy = !!it.price;
     $('#sdBuy').classList.toggle('disabled', !canBuy);
     $('#sdBuyText').textContent = canBuy ? `${fmt(it.price * sh.qty)} 購買` : '非賣品';
-    const quickMode = sh.tab === 'quick';
-    $('#sdQtyRow').classList.toggle('hidden', quickMode);
-    $('#sdOwn').classList.toggle('hidden', !quickMode);
-    $('#sdBuy').classList.toggle('hidden', quickMode);
-    $('#sdUse').classList.toggle('hidden', !quickMode);
+    $('#sdQtyRow').classList.toggle('hidden', bagView);
+    $('#sdOwn').classList.toggle('hidden', !bagView);
+    $('#sdBuy').classList.toggle('hidden', bagView);
+    $('#sdUse').classList.toggle('hidden', !bagView);
     $('#sdUse').disabled = !(it.quick && owned(sh.sel) > 0);
     $('#sdUse').textContent = it.quick ? (inGame() ? `使用（剩 ${owned(sh.sel)}）` : '進入牌局後可使用') : '胡牌時自動施放';
     if (!inGame() && it.quick) $('#sdUse').disabled = true;
-    $('#sdCoins').innerHTML = S.wallet ? `<img src="/img/shop/coin.webp" alt="">持有 <b>${fmt(S.wallet.coins)}</b> 金幣` : '尚未登入';
+    $('#sdCoins').innerHTML = S.wallet ? `<img src="/img/shop/coin.webp" alt=""><b>${fmt(S.wallet.coins)}</b>` : '';
     // 沒登入：蓋一層登入提示
     const lg = $('#shopLogin');
     lg.classList.toggle('hidden', !!S.wallet);
@@ -1253,15 +1255,15 @@
     } catch { toast('購買失敗，請檢查網路'); } finally { S.buying = false; }
     renderShop();
   }
-  $('#shopCats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) { S.shop.cat = b.dataset.cat; renderShop(); } });
-  document.querySelector('.shop-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { S.shop.tab = b.dataset.tab; renderShop(); } });
+  $('#shopCats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) { S.shop.cat = b.dataset.cat; S.shop.view = 'shop'; const l = SHOP_CATS[S.shop.cat]; if (l.length && !l.includes(S.shop.sel)) { S.shop.sel = l[0]; S.shop.qty = 1; } renderShop(); } });
+  $('#shopBags').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { S.shop.tab = b.dataset.tab; S.shop.view = 'bag'; renderShop(); } });
   $('#shopList').addEventListener('click', (e) => {
     const bb = e.target.closest('[data-buy]');
     if (bb) { S.shop.sel = bb.dataset.buy; buy(bb.dataset.buy, 1); return; }
-    const r = e.target.closest('.srow');
+    const r = e.target.closest('.sx-row');
     if (r) { S.shop.sel = r.dataset.id; S.shop.qty = 1; renderShop(); }
   });
-  $('#bagGrid').addEventListener('click', (e) => { const c = e.target.closest('.bcell[data-id]'); if (c) { S.shop.sel = c.dataset.id; S.shop.qty = 1; renderShop(); } });
+  $('#bagGrid').addEventListener('click', (e) => { const c = e.target.closest('.sx-cell[data-id]'); if (c) { S.shop.sel = c.dataset.id; S.shop.qty = 1; renderShop(); } });
   $('#sdMinus').onclick = () => { S.shop.qty = Math.max(1, S.shop.qty - 1); renderShop(); };
   $('#sdPlus').onclick = () => { S.shop.qty = Math.min(99, S.shop.qty + 1); renderShop(); };
   $('#sdBuy').onclick = () => buy(S.shop.sel, S.shop.qty);

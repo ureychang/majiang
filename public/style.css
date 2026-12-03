@@ -2065,10 +2065,169 @@ body.wide:not(.tall) .stats-dp::before { left: -1px; top: 130px; width: 1532px; 
 body.wide:not(.tall) .shop-dp::before { left: -5px; top: 154px; width: 1681px; height: 783px; }
 body.wide:not(.tall) .dpanel::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: 0 0 / 100% 100% no-repeat; }
 body.wide:not(.tall) .rank-dp::after { background-image: url("/img/panel/rank-over.webp"); }
-body.wide:not(.tall) .stats-dp::after { background-image: url("/img/panel/stats-over.webp"); }
+/* 戰績緞帶改用 Codex 重畫的完整版（貓耳不碰畫布頂端、沒有殘影），這層往上多長 50px */
+body.wide:not(.tall) .stats-dp::after { top: -50px; background: url("/img/m/stats-banner.webp") 364px 6px / 806px auto no-repeat, url("/img/panel/stats-over.webp") 0 50px / 1536px 1024px no-repeat; }
+body.wide:not(.tall) .sp-title { top: 157px; transform: translateY(-50%); }
 /* 商城原圖的貓耳被畫布頂端切掉，改用完整的緞帶圖；這層往上多長 40px 讓貓耳露出來 */
 body.wide:not(.tall) .shop-dp::after { top: -40px; background: url("/img/m/shop-banner.webp") 503px 13px / 665px auto no-repeat, url("/img/panel/shop-over.webp") 0 40px / 1672px 941px no-repeat; }
 /* 壓在裝飾層上面的東西：頭像底下的名字、關閉鈕 */
 body.wide:not(.tall) .sp-name, body.wide:not(.tall) .dp-x, body.wide:not(.tall) .dp-x2 { z-index: 3; }
 /* 寬版商城：新緞帶圖是空白的，標題字疊在紅色帶子正中間（帶子中心約在面板座標 y 170），並壓在 ::after 裝飾層上面 */
 body.wide:not(.tall) .shop-title { left: 636px; width: 400px; top: 170px; transform: translateY(-50%); z-index: 3; }
+/* 排行榜「得分／積分」切換鈕：和「我的戰績」同一張金色按鈕圖；沒選中的同一張圖淡成米色 */
+.rank-tabs button, body.tall .rank-tabs button { width: 168px; height: 48px; padding: 0 0 7px; border: none; border-radius: 0; box-shadow: none;
+  background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; color: #4a2614; font-size: 26px; letter-spacing: 2px; text-indent: 2px; filter: saturate(.2) brightness(1.12); }
+.rank-tabs button.on, body.tall .rank-tabs button.on { background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; box-shadow: none; filter: none; }
+.rank-tabs button:active { transform: translateY(2px); }
+body.tall .rank-tabs button { width: 88px; height: 26px; padding: 0 0 4px; font-size: .85rem; letter-spacing: 1px; text-indent: 1px; }
+/* 直式戰績：頭像框換成清過殘片的新圖（stats-avatar.webp），名字對齊框下方紅緞帶正中間 */
+body.tall .sp-avatar .sp-name { top: 84%; transform: translateY(-50%); height: auto; line-height: 1.2; padding: 0; }
+
+/* ==== 背包商城 v2：程式排版（左分頁欄／中間商品或背包／右側詳細），不再依賴底圖座標 ==== */
+.sx-tab i { font-style: normal; }
+/* 寬版：面板座標 1672×941，金框內是 x 40–1632、y 196–896 */
+body.wide:not(.tall) .shop-dp.shop-v2 { background: linear-gradient(180deg, #fff7ea, #fbe6cc) 40px 196px / 1592px 700px no-repeat; }
+body.wide:not(.tall) .shop-v2 .sx-body { position: absolute; left: 66px; top: 226px; width: 1540px; height: 646px; display: grid; grid-template-columns: 268px minmax(0, 1fr) 410px; gap: 22px; }
+.shop-v2 .sx-side { display: flex; flex-direction: column; gap: 12px; padding: 20px 14px; border-radius: 30px; background: linear-gradient(180deg, #b9845f, #9f6a48); box-shadow: inset 0 0 0 4px #8a5636, inset 0 8px 14px rgba(0,0,0,.18); }
+.shop-v2 .sx-cats, .shop-v2 .sx-bags { display: flex; flex-direction: column; gap: 12px; }
+.shop-v2 .sx-tab { position: relative; width: 100%; aspect-ratio: 500 / 160; border: none; padding: 0; cursor: pointer; border-radius: 999px;
+  background: #f7e2c8; box-shadow: inset 0 0 0 3px #d9a77a, 0 4px 0 #7a4a2c; transition: transform .12s; }
+.shop-v2 .sx-tab.on { background: linear-gradient(180deg, #ffe07a, #f5a623); box-shadow: inset 0 0 0 3px #b8740e, 0 4px 0 #7a4a2c; }
+.shop-v2 .sx-tab i { font-size: 28px; font-weight: 900; color: #8d5531; letter-spacing: 2px; }
+.shop-v2 .sx-tab.on i { color: #4a2614; }
+.shop-v2 .sx-tab:active { transform: translateY(2px); }
+.shop-v2 .sx-side-label { display: flex; align-items: center; gap: 10px; margin: 8px 4px 0; color: #ffe7c4; font-size: 24px; font-weight: 900; letter-spacing: 4px; }
+.shop-v2 .sx-side-label::before, .shop-v2 .sx-side-label::after { content: ''; flex: 1; height: 3px; border-radius: 3px; background: rgba(255,231,196,.45); }
+.shop-v2 .sx-main { display: flex; flex-direction: column; min-height: 0; padding: 16px 20px 20px; border-radius: 30px; background: #fffaf2; box-shadow: inset 0 0 0 4px #f0cfa6; }
+.shop-v2 .sx-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: 64px; margin-bottom: 10px; }
+.shop-v2 .sx-title { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 36px; font-weight: 900; color: #4a2614; }
+.shop-v2 .sx-title::before { content: ''; width: 10px; height: 34px; border-radius: 6px; background: linear-gradient(180deg, #ffd56a, #f5a623); }
+.shop-v2 .sx-coins { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 24px 0 8px; border-radius: 999px; background: linear-gradient(180deg, #6a3e26, #4a2614); box-shadow: inset 0 0 0 3px #8a5636; color: #ffe08a; font-size: 30px; font-weight: 900; }
+.shop-v2 .sx-coins:empty { display: none; }
+.shop-v2 .sx-coins img { width: 42px; }
+.shop-v2 .sx-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px; }
+.shop-v2 .sx-grid { display: none; flex: 1; min-height: 0; overflow-y: auto; position: relative; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; padding: 4px; align-content: start; }
+.shop-v2.view-bag .sx-list { display: none; }
+.shop-v2.view-bag .sx-grid { display: grid; }
+.shop-v2 .sx-row { flex: none; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 18px; height: 104px; padding: 0 16px 0 6px; box-sizing: border-box; cursor: pointer;
+  border-radius: 24px; border: 3px solid #f3d6b6; background: linear-gradient(180deg, #fffdf8, #fbe8d0); }
+.shop-v2 .sx-row.sel { border-color: #f5a623; box-shadow: 0 0 0 3px rgba(245,166,35,.3), 0 0 14px rgba(245,166,35,.45); }
+.shop-v2 .sx-r-icon { width: 92px; height: 88px; border-radius: 20px; display: grid; place-items: center; background: radial-gradient(circle, #fff6e6, #f7dcb8); }
+.shop-v2 .sx-r-icon img { max-width: 76px; max-height: 72px; }
+.shop-v2 .sx-r-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.shop-v2 .sx-r-text b { font-size: 30px; font-weight: 900; color: #4a2614; }
+.shop-v2 .sx-r-text small { font-size: 20px; font-weight: 700; color: #8d5531; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-v2 .sx-r-side { display: flex; align-items: center; gap: 14px; }
+.shop-v2 .sx-r-price { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 104px; font-size: 28px; font-weight: 900; color: #4a2614; }
+.shop-v2 .sx-r-price img { width: 32px; }
+.shop-v2 .sx-r-buy { width: 132px; height: 56px; border: none; padding: 0 0 8px; cursor: pointer; background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; color: #4a2614; font-size: 24px; font-weight: 900; letter-spacing: 2px; text-indent: 2px; }
+.shop-v2 .sx-r-buy:active { transform: translateY(2px); }
+.shop-v2 .sx-cell { position: relative; aspect-ratio: 1; border: none; padding: 0; border-radius: 22px; background: #f3dcc0; box-shadow: inset 0 0 0 3px #e8c49c, inset 0 6px 10px rgba(140,90,50,.15); }
+.shop-v2 .sx-cell[data-id] { cursor: pointer; background: linear-gradient(180deg, #fffdf8, #fbe8d0); box-shadow: inset 0 0 0 3px #f0cfa6; }
+.shop-v2 .sx-cell img { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); max-width: 70%; max-height: 66%; }
+.shop-v2 .sx-cell b { position: absolute; right: 8px; bottom: 6px; padding: 0 8px; border-radius: 10px; background: #5b3520; color: #fff; font-size: 20px; font-weight: 900; line-height: 28px; }
+.shop-v2 .sx-cell.sel { background: radial-gradient(circle, #fff3c4, #ffd56a); box-shadow: inset 0 0 0 4px #f2b42a, 0 0 14px rgba(245,166,35,.55); }
+.shop-v2 .sx-empty { margin: auto; padding: 14px 26px; border-radius: 999px; background: rgba(255,250,242,.92); text-align: center; font-size: 26px; font-weight: 900; color: #8d5531; }
+.shop-v2 .sx-grid .sx-empty { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); white-space: nowrap; box-shadow: 0 4px 14px rgba(90,50,30,.15); }
+.shop-v2 .sx-detail { display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 22px 26px 24px; border-radius: 30px; background: linear-gradient(180deg, #fffdf8, #fbe6cc); box-shadow: inset 0 0 0 4px #f0cfa6; }
+.shop-v2 .sx-d-title { align-self: stretch; padding: 12px 0 24px; text-align: center; font-size: 34px; font-weight: 900; color: #4a2614;
+  border: 0 solid transparent; border-image: url("/img/m/detail-ribbon.webp") 0 70 fill / 0 64px; }
+.shop-v2 .sx-d-icon { flex: none; width: 210px; height: 210px; margin: 14px 0 8px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, #fff3c4 0%, #ffe08a 42%, rgba(255,224,138,0) 70%); }
+.shop-v2 .sx-d-icon img { max-width: 160px; max-height: 150px; filter: drop-shadow(0 6px 8px rgba(74,38,20,.25)); }
+.shop-v2 .sx-d-desc { flex: 1; margin: 0; text-align: center; font-size: 24px; font-weight: 800; line-height: 1.45; color: #6b3a1e; }
+.shop-v2 .sx-d-foot { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.shop-v2 .sx-qty { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 76px; padding: 0 12px; box-sizing: border-box; border-radius: 999px; background: #fff3e1; box-shadow: inset 0 0 0 3px #f0cfa6; }
+.shop-v2 .sx-qty b { font-size: 38px; font-weight: 900; color: #4a2614; }
+.shop-v2 .sx-step { width: 62px; height: 56px; border: none; padding: 0; cursor: pointer; background: center / contain no-repeat; }
+.shop-v2 .sx-minus { background-image: url("/img/m/btn-minus.webp"); }
+.shop-v2 .sx-plus { background-image: url("/img/m/btn-plus.webp"); }
+.shop-v2 .sx-step:active { transform: translateY(2px); }
+.shop-v2 .sx-own { display: grid; place-items: center; width: 100%; height: 76px; border-radius: 999px; background: #fff3e1; box-shadow: inset 0 0 0 3px #f0cfa6; font-size: 30px; font-weight: 900; color: #4a2614; }
+.shop-v2 .sx-buy { display: flex; align-items: center; justify-content: center; gap: 12px; width: 320px; height: 92px; border: none; padding: 0 0 13px; cursor: pointer;
+  background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; color: #4a2614; font-size: 34px; font-weight: 900; }
+.shop-v2 .sx-buy img { width: 44px; }
+.shop-v2 .sx-buy:active:not(.disabled) { transform: translateY(2px); }
+.shop-v2 .sx-buy.disabled { filter: grayscale(.7); cursor: default; }
+.shop-v2 .sx-buy.disabled img { display: none; }
+.shop-v2 .sx-use { width: 320px; height: 84px; border: none; border-radius: 999px; cursor: pointer; background: linear-gradient(180deg, #ff8fb3, #ec4c80); box-shadow: 0 6px 0 #b02a58; color: #fff; font-size: 30px; font-weight: 900; }
+.shop-v2 .sx-use:disabled { background: linear-gradient(180deg, #efe3d4, #d8c6b0); box-shadow: 0 6px 0 #b09c85; color: #7a6450; cursor: default; font-size: 26px; }
+/* 直式：上下排列 */
+body.tall .shop-v2 .sx-body { display: flex; flex-direction: column; gap: 10px; }
+body.tall .shop-v2 .sx-side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 8px; border-radius: 16px; box-shadow: inset 0 0 0 3px #8a5636, inset 0 4px 8px rgba(0,0,0,.15); }
+body.tall .shop-v2 .sx-cats, body.tall .shop-v2 .sx-bags { display: contents; }
+body.tall .shop-v2 .sx-side-label { display: none; }
+body.tall .shop-v2 .sx-tab { box-shadow: inset 0 0 0 2px #d9a77a, 0 3px 0 #7a4a2c; }
+body.tall .shop-v2 .sx-tab.on { box-shadow: inset 0 0 0 2px #b8740e, 0 3px 0 #7a4a2c; }
+body.tall .shop-v2 .sx-tab i { font-size: .74rem; letter-spacing: 0; }
+body.tall .shop-v2 .sx-main { padding: 10px; border-radius: 16px; box-shadow: inset 0 0 0 3px #f0cfa6; }
+body.tall .shop-v2 .sx-head { height: 34px; margin-bottom: 8px; }
+body.tall .shop-v2 .sx-title { gap: 6px; font-size: 1rem; }
+body.tall .shop-v2 .sx-title::before { width: 5px; height: 18px; border-radius: 3px; }
+body.tall .shop-v2 .sx-coins { gap: 4px; height: 30px; padding: 0 12px 0 4px; font-size: .95rem; box-shadow: inset 0 0 0 2px #8a5636; }
+body.tall .shop-v2 .sx-coins img { width: 22px; }
+body.tall .shop-v2 .sx-list { overflow: visible; gap: 6px; padding: 0; }
+body.tall .shop-v2 .sx-row { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; height: 66px; padding: 0 8px 0 5px; border-radius: 14px; border-width: 2px; }
+body.tall .shop-v2 .sx-r-icon { width: 52px; height: 52px; border-radius: 12px; }
+body.tall .shop-v2 .sx-r-icon img { max-width: 44px; max-height: 42px; }
+body.tall .shop-v2 .sx-r-text { gap: 2px; }
+body.tall .shop-v2 .sx-r-text b { font-size: .95rem; }
+body.tall .shop-v2 .sx-r-text small { font-size: .68rem; }
+body.tall .shop-v2 .sx-r-side { flex-direction: column; align-items: flex-end; gap: 3px; }
+body.tall .shop-v2 .sx-r-price { min-width: 0; gap: 3px; font-size: .85rem; }
+body.tall .shop-v2 .sx-r-price img { width: 16px; }
+body.tall .shop-v2 .sx-r-buy { width: 70px; height: 28px; padding: 0 0 4px; font-size: .78rem; letter-spacing: 1px; text-indent: 1px; }
+body.tall .shop-v2 .sx-grid { overflow: visible; gap: 6px; padding: 0; }
+body.tall .shop-v2 .sx-cell { border-radius: 12px; box-shadow: inset 0 0 0 2px #e8c49c; }
+body.tall .shop-v2 .sx-cell[data-id] { box-shadow: inset 0 0 0 2px #f0cfa6; }
+body.tall .shop-v2 .sx-cell.sel { box-shadow: inset 0 0 0 3px #f2b42a; }
+body.tall .shop-v2 .sx-cell b { right: 3px; bottom: 3px; padding: 0 4px; border-radius: 6px; font-size: .62rem; line-height: 1.4; }
+body.tall .shop-v2 .sx-empty { padding: 8px 14px; font-size: .82rem; }
+body.tall .shop-v2 .sx-detail { padding: 12px 14px 14px; border-radius: 18px; box-shadow: inset 0 0 0 3px #f0cfa6; }
+body.tall .shop-v2 .sx-d-title { padding: 6px 0 10px; font-size: 1rem; border-image-width: 0 32px; }
+body.tall .shop-v2 .sx-d-icon { width: 96px; height: 96px; margin: 6px 0 4px; }
+body.tall .shop-v2 .sx-d-icon img { max-width: 72px; max-height: 68px; }
+body.tall .shop-v2 .sx-d-desc { flex: none; margin-bottom: 10px; font-size: .82rem; }
+body.tall .shop-v2 .sx-d-foot { gap: 10px; }
+body.tall .shop-v2 .sx-qty { height: 46px; padding: 0 6px; box-shadow: inset 0 0 0 2px #f0cfa6; }
+body.tall .shop-v2 .sx-qty b { font-size: 1.2rem; }
+body.tall .shop-v2 .sx-step { width: 44px; height: 40px; }
+body.tall .shop-v2 .sx-own { height: 46px; font-size: 1rem; box-shadow: inset 0 0 0 2px #f0cfa6; }
+body.tall .shop-v2 .sx-buy { gap: 8px; width: 204px; height: 58px; padding: 0 0 8px; font-size: 1.1rem; }
+body.tall .shop-v2 .sx-buy img { width: 24px; }
+body.tall .shop-v2 .sx-use { width: 204px; height: 50px; font-size: 1rem; box-shadow: 0 4px 0 #b02a58; }
+body.tall .shop-v2 .sx-use:disabled { font-size: .9rem; box-shadow: 0 4px 0 #b09c85; }
+/* v2：左下抱禮物的貓咪會蓋到分頁欄，新版只留上方緞帶 */
+body.wide:not(.tall) .shop-dp.shop-v2::after { background: url("/img/m/shop-banner.webp") 503px 13px / 665px auto no-repeat; }
+/* 直式：詳細欄改成精簡橫式，放在分頁和列表中間，點商品馬上看得到 */
+body.tall .shop-v2 .sx-detail { order: 1; display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; padding: 10px 12px 12px; }
+body.tall .shop-v2 .sx-main { order: 2; }
+body.tall .shop-v2 .sx-d-icon { grid-column: 1; grid-row: 1 / 3; width: 84px; height: 84px; margin: 0; }
+body.tall .shop-v2 .sx-d-icon img { max-width: 64px; max-height: 60px; }
+body.tall .shop-v2 .sx-d-title { grid-column: 2; align-self: end; padding: 0; border: none; border-image: none; text-align: left; font-size: 1.05rem; }
+body.tall .shop-v2 .sx-d-desc { grid-column: 2; align-self: start; margin: 0; text-align: left; font-size: .8rem; line-height: 1.35; }
+body.tall .shop-v2 .sx-d-foot { grid-column: 1 / -1; flex-direction: row; gap: 10px; margin-top: 10px; }
+body.tall .shop-v2 .sx-qty, body.tall .shop-v2 .sx-own { flex: 1; width: auto; }
+body.tall .shop-v2 .sx-buy, body.tall .shop-v2 .sx-use { flex: none; width: 150px; }
+body.tall .shop-v2 .sx-buy { height: 50px; padding-bottom: 7px; font-size: 1rem; }
+body.tall .shop-v2 .sx-use { height: 46px; font-size: .9rem; }
+body.tall .shop-v2 .sx-use:disabled { font-size: .78rem; }
+/* 背包商城分頁鈕：Codex 畫的統一膠囊圖，選中金色、沒選中奶油米色 */
+.shop-v2 .sx-tab.t-rec { background: url("/img/m/cat-rec-off.webp") center / 100% 100% no-repeat; }
+.shop-v2 .sx-tab.t-rec.on { background-image: url("/img/m/cat-rec-on.webp"); }
+.shop-v2 .sx-tab.t-fx { background: url("/img/m/cat-fx-off.webp") center / 100% 100% no-repeat; }
+.shop-v2 .sx-tab.t-fx.on { background-image: url("/img/m/cat-fx-on.webp"); }
+.shop-v2 .sx-tab.t-assist { background: url("/img/m/cat-assist-off.webp") center / 100% 100% no-repeat; }
+.shop-v2 .sx-tab.t-assist.on { background-image: url("/img/m/cat-assist-on.webp"); }
+.shop-v2 .sx-tab.t-boost { background: url("/img/m/cat-boost-off.webp") center / 100% 100% no-repeat; }
+.shop-v2 .sx-tab.t-boost.on { background-image: url("/img/m/cat-boost-on.webp"); }
+.shop-v2 .sx-tab.t-bag { background: url("/img/m/cat-bag-off.webp") center / 100% 100% no-repeat; }
+.shop-v2 .sx-tab.t-bag.on { background-image: url("/img/m/cat-bag-on.webp"); }
+.shop-v2 .sx-tab.t-quick { background: url("/img/m/cat-quick-off.webp") center / 100% 100% no-repeat; }
+.shop-v2 .sx-tab.t-quick.on { background-image: url("/img/m/cat-quick-on.webp"); }
+.shop-v2 .sx-tab, .shop-v2 .sx-tab.on, body.tall .shop-v2 .sx-tab, body.tall .shop-v2 .sx-tab.on { box-shadow: none; border-radius: 0; }
+.shop-v2 .sx-tab i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.tall .shop-v2 .sx-side { gap: 2px 4px; padding: 6px; }
+body.tall .shop-v2 .sx-side { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; padding: 6px 8px; }
+/* 空分類（加成道具即將推出）不顯示上一個商品的詳細 */
+.shop-v2.sx-nodetail .sx-detail > * { visibility: hidden; }
+body.tall .shop-v2.sx-nodetail .sx-detail { display: none; }
