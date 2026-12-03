@@ -766,7 +766,7 @@
   //   temp = 溫度：越高越常選到分數較低的牌（0 = 一定選最高分）
   //   ukeire = 是否計算進張數；defense = 防守權重（0 = 不看危險度）；claim = 可以吃碰時實際出手的機率
   const AI_LEVELS = {
-    easy: { temp: 40, ukeire: false, defense: 0, claim: 0.5 },
+    easy: { temp: 60, claim: 0.4, ukeire: false, defense: 0 }, // 2026-12 調弱：原本 temp 40 幾乎每次都打出最佳向聽，對新手太強
     normal: { temp: 14, ukeire: false, defense: 30, claim: 0.75 },
     hard: { temp: 3, ukeire: true, defense: 60, claim: 1 },
   };
