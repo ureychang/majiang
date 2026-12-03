@@ -2472,7 +2472,7 @@
     html += '<div class="modal-actions">';
     const meReady = v.seats[v.mySeat].ready;
     html += `<div class="res-row"><button class="btn gold-main" id="btnNext" ${meReady ? 'disabled' : ''}>${meReady ? '已準備' : '下一局'}</button>`;
-    html += '<button class="btn res-leave" id="btnResLeave" aria-label="離開">離開</button></div>';
+    html += '<button class="btn res-leave" id="btnResLeave">離開</button></div>';
     const waiting = v.seats.filter((s) => !s.ai && !s.ready).map((s) => s.name);
     html += `<p class="hint" id="resWait">${meReady && waiting.length ? `等待：${waiting.map(esc).join('、')}` : ''}</p>`;
     html += '<button class="btn ghost small" id="btnPeek">查看牌桌</button></div></div>';
