@@ -17,16 +17,16 @@ export default {
     if (url.pathname === '/healthz') return new Response('ok');
 
     if (url.pathname === '/api/create') {
-      if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
+      if (request.method !== 'POST') return json({ error: 'Method Not Allowed' }, 405);
       // 開房頻率限制記在 StatsDO（全站只有一個實例，計數才準）
       const lim = await statsStub(env).fetch('https://stats/create-allow', { method: 'POST', headers: { 'x-solo-ip': request.headers.get('CF-Connecting-IP') || '?' } });
       if (!lim.ok) return json({ error: '開房太頻繁，請稍後再試' }, 429);
       for (let i = 0; i < 10; i++) {
         const code = newCode();
         const r = await roomStub(env, code).fetch(`https://room/init?code=${code}`, { method: 'POST' });
-        if (r.ok) return Response.json({ code });
+        if (r.ok) return json({ code });
       }
-      return new Response('busy', { status: 503 });
+      return json({ error: '伺服器忙碌中' }, 503);
     }
 
     // 註冊、登入與錢包：全部交給 StatsDO（全站只有一個實例，金幣不會算錯）

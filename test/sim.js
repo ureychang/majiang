@@ -157,6 +157,7 @@ const names = (g) => g.result.items.map(([n, t]) => n + t).join(' ');
   const n = (sd) => MJ.scoreHand({ ...base, selfDraw: sd }).items.map(([x]) => x);
   assert(n(true).includes('半求人') && n(true).includes('自摸') && !n(true).includes('全求人'), '單吊自摸應算半求人');
   assert(n(false).includes('全求人') && !n(false).includes('半求人'), '單吊放槍應算全求人');
+  assert(!n(true).includes('獨聽') && !n(false).includes('獨聽'), '全求人／半求人不另加獨聽');
 }
 // 聽牌判斷：4 組副露、手上握 4 張同一種牌（沒有牌可等）不算聽牌
 {

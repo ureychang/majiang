@@ -2424,11 +2424,11 @@
     btn.disabled = true;
     try {
       const r = await fetch('/api/create', { method: 'POST' });
-      if (!r.ok) throw new Error(String(r.status));
-      const { code } = await r.json();
-      openRoom(code);
-    } catch {
-      toast('無法建立房間，請稍後再試');
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.code) throw new Error(data.error || '');
+      openRoom(data.code);
+    } catch (e) {
+      toast((e && e.message) || '無法建立房間，請稍後再試'); // 伺服器有說原因（例如開房太頻繁）就顯示原因
     } finally {
       btn.disabled = false;
     }

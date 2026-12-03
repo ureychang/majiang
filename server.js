@@ -53,7 +53,8 @@ const server = http.createServer((req, res) => {
   let url, pathname;
   try { url = new URL(req.url, 'http://x'); pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end(); return; } // 不合法的 % 編碼不能讓整台伺服器當掉
   if (pathname === '/healthz') { res.writeHead(200); res.end('ok'); return; }
-  if (pathname === '/api/create' && req.method === 'POST') {
+  if (pathname === '/api/create') {
+    if (req.method !== 'POST') { sendJSON(res, { error: 'Method Not Allowed' }, 405); return; } // 跟正式站一樣
     readBody(req, 1024, () => {
       if (!createLimit.allow(req.socket.remoteAddress)) { sendJSON(res, { error: '開房太頻繁，請稍後再試' }, 429); return; }
       const code = rooms.size < MAX_ROOMS ? newCode() : null;
