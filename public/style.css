@@ -2230,3 +2230,37 @@ body.wide .act:not(.text) > .pawi { width: calc(var(--kh) * .58); height: calc(v
 /* 中文字的筆畫在字框裡偏上，貓掌跟著往上移，兩者中心對齊 */
 body.wide .act:not(.text) > .pawi { position: relative; top: calc(var(--kh) * -.048); }
 .kb .kb-i, .shop-v2 .sx-buy img, body.tall .shop-v2 .sx-buy img { position: relative; top: calc(var(--kh) * -.048); }
+
+/* ===== 其餘一般按鈕、分段選項也統一成 kb 膠囊（同一套間距規則：左右 = 高 × .55，字跟著長度走） ===== */
+html .btn.btn:where(:not(.img-btn, .gold-main, .pink-sub, .res-leave, #spLogin)),
+html .seg button, html .seg button.on, html .seg.mini button {
+  --kh: 46px; --kb: url("/img/kit/btn-cream.webp"); --kb-c: #8d5531;
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: calc(var(--kh) * .14);
+  height: var(--kh); width: auto; min-width: 0; flex: none;
+  padding: calc(var(--kh) * .08) calc(var(--kh) * .55) calc(var(--kh) * .03);
+  border: 0 solid transparent; border-radius: 0; box-shadow: none; text-shadow: none; background: none; filter: none; opacity: 1;
+  border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch;
+  font-family: var(--font-ui); font-weight: 900; font-size: calc(var(--kh) * .36); line-height: 1;
+  letter-spacing: .06em; text-indent: .06em; white-space: nowrap; color: var(--kb-c); cursor: pointer; }
+html .btn.btn.primary:where(:not(.gold-main)), html .seg button.on { --kb: url("/img/kit/btn-gold.webp"); --kb-c: #4a2614; }
+html .btn.btn.danger { --kb: url("/img/kit/btn-rose.webp"); --kb-c: #fff; -webkit-text-stroke: calc(var(--kh) * .05) rgba(60,20,10,.55); paint-order: stroke fill; }
+html .btn.btn.purple { --kb: url("/img/kit/btn-purple.webp"); --kb-c: #fff; -webkit-text-stroke: calc(var(--kh) * .05) rgba(60,20,10,.55); paint-order: stroke fill; }
+html .btn.btn.small:where(:not(.gold-main)) { --kh: 38px; }
+html .btn.btn.big:where(:not(.gold-main)) { --kh: 52px; }
+html .seg button, html .seg button.on { --kh: 40px; }
+html .seg.mini button { --kh: 34px; }
+html .btn.btn:where(:not(.img-btn, .gold-main, .pink-sub, .res-leave)):active, html .seg button:active { transform: translateY(calc(var(--kh) * .04)); box-shadow: none; }
+html .btn.btn:where(:not(.img-btn)):disabled { filter: grayscale(.65) brightness(1.04); opacity: .75; cursor: default; }
+html .seg { background: none; padding: 0; gap: 8px; justify-content: center; flex-wrap: wrap; border-radius: 0; }
+html .seg.locked button:not(.on) { opacity: .5; }
+html .acct-form .btn.btn.primary { min-width: 0; padding-left: calc(var(--kh) * .55); padding-right: calc(var(--kh) * .55); }
+html .btn.btn.big:where(:not(.gold-main)) { align-self: center; margin-left: auto; margin-right: auto; display: flex; width: fit-content; }
+/* 牌桌左上「‹ 離開」也用奶油 kb 膠囊 */
+html body.wide .mode-pill, html body.wide.tall .mode-pill {
+  --kh: 66px; --kb: url("/img/kit/btn-cream.webp"); width: auto; height: var(--kh); box-sizing: border-box; display: inline-flex; flex-direction: row; align-items: center; justify-content: center;
+  gap: calc(var(--kh) * .1); padding: calc(var(--kh) * .08) calc(var(--kh) * .55) calc(var(--kh) * .03);
+  background: none; border: 0 solid transparent; border-radius: 0; box-shadow: none; border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch;
+  font-family: var(--font-ui); font-weight: 900; font-size: calc(var(--kh) * .4); line-height: 1; letter-spacing: .06em; color: #8d5531; white-space: nowrap; }
+html body.wide .mode-pill .exit-ico { font-size: 1.2em; transform: translateY(-.08em); color: #e0568a; }
+html body.wide.tall .mode-pill { --kh: 58px; }
+html body.wide .mode-pill:active { transform: translateY(calc(var(--kh) * .04)); }
