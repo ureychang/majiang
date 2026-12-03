@@ -224,7 +224,7 @@ input, button { font: inherit; }
   text-align: center; font-size: clamp(20px, 6.4vw, 28px); font-weight: 900; letter-spacing: 2px; text-indent: 2px; line-height: 1.2; color: #fff2d2;
   -webkit-text-stroke: 5px #5b1a0e; paint-order: stroke fill; text-shadow: 0 2px 0 #5b1a0e; pointer-events: none; }
 .sheet-close.panel-x { top: -12px; right: -12px; width: 52px; height: 52px; z-index: 5; border-radius: 50%;
-  background: url("/img/m/btn-x.webp") center / contain no-repeat; font-size: 0; color: transparent; }
+  background: url("/img/m/btn-x-red.webp") center / contain no-repeat; font-size: 0; color: transparent; }
 .btn.gold-main { height: 56px; padding: 0; border: none; border-radius: 999px; box-shadow: none; text-shadow: none;
   background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; color: #4a2614; font-size: 1.15rem; font-weight: 900; letter-spacing: 2px; text-indent: 2px;
   padding-bottom: 7px; } /* 按鈕圖下方有 15% 的立體厚邊，字要對齊上面的按鈕面，不是整張圖的中心 */
@@ -1605,7 +1605,7 @@ body.tall .dpanel { border: 6px solid #f2b42a; border-radius: 28px; box-shadow: 
 body.tall .rank-dp::before, body.tall .stats-dp::before, body.tall .shop-dp::before { content: none; }
 body.tall .rank-x, body.tall .dp-x2, body.tall .shop-x {
   position: absolute; left: auto; right: -10px; top: -10px; width: 52px; height: 52px; z-index: 5;
-  background: url("/img/m/btn-x.webp") center / contain no-repeat !important; border: none; border-radius: 50%; box-shadow: none; font-size: 0; color: transparent;
+  background: url("/img/m/btn-x-red.webp") center / contain no-repeat !important; border: none; border-radius: 50%; box-shadow: none; font-size: 0; color: transparent;
 }
 body.tall .rank-x::after { content: none; }
 
@@ -2012,10 +2012,10 @@ body.tall .sp-head .panel-title { font-size: clamp(17px, 5.6vw, 23px); -webkit-t
   -webkit-text-stroke: 9px #5b1a0e; paint-order: stroke fill; text-shadow: 0 4px 0 #5b1a0e, 0 6px 6px rgba(0,0,0,.25);
 }
 body.tall .sp-title { display: none; }
-/* 寬版關閉鈕統一用同一顆金框奶油色 ✕（btn-x.webp，和排行榜原圖、設定、好友對戰一樣） */
+/* 關閉鈕統一用商城原圖那顆紅色 ✕（btn-x-red.webp，從 shop-panel.webp 裁出）；排行榜底圖裡畫死的金色 ✕ 也用它蓋掉 */
 .dp-x2 { left: 1418px; top: 104px; width: 120px; height: 120px; border: none; box-shadow: none; font-size: 0; color: transparent;
-  background: url("/img/m/btn-x.webp") center / contain no-repeat; }
-.shop-x { left: 1522px; top: 117px; width: 116px; height: 116px; background: url("/img/m/btn-x.webp") center / contain no-repeat; }
+  background: url("/img/m/btn-x-red.webp") center / contain no-repeat; }
+.shop-x { left: 1522px; top: 117px; width: 116px; height: 116px; background: url("/img/m/btn-x-red.webp") center / contain no-repeat; }
 /* 排行榜直式：緞帶標題在最上面，頒獎台改用沒有外框、沒有內建 ✕ 的 rank-podium.webp */
 body.tall .rank-dp > .panel-head { order: -2; margin-bottom: 2px; }
 body.tall .rank-dp { margin-top: 30px; }
@@ -2026,3 +2026,14 @@ body.tall .rank-titlebar .panel-title { top: 64%; }
   background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; color: #4a2614; font-size: 32px; letter-spacing: 2px; text-indent: 2px; padding: 0 0 11px; }
 body.tall .rank-me { width: 204px; height: 56px; padding: 0 0 7px; font-size: 1.15rem; border: none; }
 .rank-me:active { transform: translateY(2px); }
+
+/* ---- 面板共用外框：排行榜底圖的金框＋底角貓掌（panel-frame.webp 372×372，九宮格每格 124）----
+   框圖往外推 8px、再吃進 6px 的邊框，排版尺寸和原本的 6px 金邊一樣，不影響裡面內容的位置 */
+.sheet.gold-panel, body.tall .dpanel, .modal-card {
+  border: 6px solid transparent; border-radius: 0;
+  border-image: url("/img/m/panel-frame.webp") 124 fill / 40px / 8px;
+  background: none; box-shadow: none;
+  filter: drop-shadow(0 10px 16px rgba(74,38,20,.38));
+}
+body.wide:not(.tall) .rank-x { left: 1292px; top: 92px; width: 140px; height: 140px; border: none; box-shadow: none; font-size: 0; color: transparent;
+  background: url("/img/m/btn-x-red.webp") center / contain no-repeat; }
