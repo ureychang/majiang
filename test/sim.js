@@ -563,10 +563,10 @@ const asyncTests = (async () => {
     rr.onMessage(ws4[host], JSON.stringify({ t: 'start' }));
     rr.matchEnd({ scores: [100, -50, -20, -30] });
     assert.strictEqual(ratings.length, 1, '一圈結束記積分');
-    assert.strictEqual(ratingLv[0], 'normal', '四個真人同桌沒有電腦：難度設困難也照普通算');
+    assert.strictEqual(ratingLv[0], 'hard', '四個真人同桌也照房間設定的難度算');
     const bySub = Object.fromEntries(ratings[0].map((x) => [x.sub, x]));
     const seatOf = (i) => rr.members[i].seat;
-    assert.strictEqual(bySub.rate_a.points, [30, -30, 10, -10][seatOf(0)], '依座位得分給名次積分');
+    assert.strictEqual(bySub.rate_a.points, [60, -60, 20, -20][seatOf(0)], '依座位得分給名次積分（困難 ×2）');
     assert(ws4[0].sent.some((m) => m.t === 'match'), '通知玩家名次');
     rr.table.seats[seatOf(1)].ai = true;
     rr.handEndChecks();
@@ -575,7 +575,7 @@ const asyncTests = (async () => {
     assert.strictEqual(ratings.length, 2, '有人被代打過，其他人照算');
     assert.strictEqual(ratings[1].length, 3, '被代打過的人那圈不算');
     assert(!ratings[1].some((x) => x.sub === 'rate_b'));
-    assert.strictEqual(ratings[1].find((x) => x.sub === 'rate_a').points, [30, -30, 10, -10][seatOf(0)], '名次照四家得分排');
+    assert.strictEqual(ratings[1].find((x) => x.sub === 'rate_a').points, [60, -60, 20, -20][seatOf(0)], '名次照四家得分排（困難 ×2）');
     // 局中斷線被代打、局結束前又連回來：這一局的戰績、金幣不算，這一圈也不算
     rr.markAi(seatOf(0));
     const recs = rr.accountRecords([0, 1, 2, 3].map((seat) => ({ seat, delta: 0, win: false, tsumo: false, dealin: false, tai: 0 })));
@@ -605,7 +605,7 @@ const asyncTests = (async () => {
     const st2 = new S2.MemoryStats();
     assert(st2.recordRating(ratings[0], 'hard'));
     assert(st2.recordRating(ratings[0], 'normal'));
-    assert.strictEqual(st2.topRating()[0].rating, 60, '名次積分各難度合計');
+    assert.strictEqual(st2.topRating()[0].rating, 120, '名次積分各難度合計（第一名每圈 +60，記兩次）');
     assert(st2.recordRating(ratings[1], 'hard'), '少於四個帳號也能記');
     assert(!st2.recordRating([]), '至少一個帳號');
     assert(!st2.recordRating([ratings[0][0], ratings[0][0]]), '帳號不能重複');

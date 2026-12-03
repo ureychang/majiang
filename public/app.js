@@ -833,7 +833,7 @@
       const rline = `<div class="sp-row"><img class="sp-ico" src="/img/panel/icon-win.webp" alt=""><b class="sp-mode">名次積分</b>
         ${rt ? `<span>${rt.games} 圈</span><span>一位 ${rt.firsts} 次</span><span class="sp-delta ${rt.rating < 0 ? 'neg' : 'pos'}">${signed(rt.rating)}</span>` : '<span>尚無紀錄（好友場打完一整圈才算）</span>'}</div>`;
       const g = (lv, w) => MJShop.coinGain(lv, w);
-      $('#spList').innerHTML = line + rline + `<p class="sp-empty">有電腦的好友場，拿到的積分和金幣依電腦難度：簡單減半、普通照算、困難加倍（每局金幣 ${g('easy', false)}／${g('normal', false)}／${g('hard', false)}，胡牌再 +${g('easy', true) - g('easy', false)}／+${g('normal', true) - g('normal', false)}／+${g('hard', true) - g('hard', false)}）。四個真人同桌照普通算。休閒場是練習模式，不記戰績。</p>`;
+      $('#spList').innerHTML = line + rline + `<p class="sp-empty">好友場拿到的積分和金幣依房間設定的電腦難度：簡單減半、普通照算、困難加倍（每局金幣 ${g('easy', false)}／${g('normal', false)}／${g('hard', false)}，胡牌再 +${g('easy', true) - g('easy', false)}／+${g('normal', true) - g('normal', false)}／+${g('hard', true) - g('hard', false)}）。四個真人同桌也照設定的難度算。休閒場是練習模式，不記戰績。</p>`;
       return;
     }
     if (!d.recent.length) { $('#spList').innerHTML = '<p class="sp-empty">還沒有紀錄，打完一局就會出現在這裡。</p>'; return; }
