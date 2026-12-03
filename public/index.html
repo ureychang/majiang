@@ -93,11 +93,13 @@
   <!-- 排行榜（照設計圖） -->
   <div id="rankPanel" class="modal panel dp-modal hidden" role="dialog" aria-modal="true" aria-label="排行榜">
     <div class="dpanel rank-dp">
+      <button class="hot dp-x rank-x" data-close aria-label="關閉"></button>
+      <div class="panel-head rank-titlebar"><img class="panel-banner" src="/img/m/rank-banner.webp" alt="" width="680" height="213"><h2 class="panel-title">排行榜</h2></div>
       <div class="rank-tabs" id="rankMode"><button data-mode="points">得分</button><button data-mode="rating">積分</button></div>
-      <div class="rank-head"><button class="hot dp-x rank-x" data-close aria-label="關閉"></button><img class="rank-head-img" src="/img/m/rank-head.webp" alt=""><div id="podium"></div></div>
+      <div class="rank-head"><img class="rank-head-img" src="/img/m/rank-podium.webp" alt="" width="900" height="191"><div id="podium"></div></div>
       <div id="rankRows"></div>
       <p class="rank-empty hidden" id="rankEmpty">還沒有人上榜，快來打一局！</p>
-      <button class="rank-me" id="rankToMe">📊 我的戰績</button>
+      <button class="rank-me" id="rankToMe">我的戰績</button>
     </div>
   </div>
 
@@ -105,7 +107,8 @@
   <div id="statsPanel" class="modal panel dp-modal hidden" role="dialog" aria-modal="true" aria-label="我的戰績">
     <div class="dpanel stats-dp">
       <button class="dp-x2" data-close aria-label="關閉">✕</button>
-      <img class="sp-banner" src="/img/m/stats-banner.webp" alt="">
+      <div class="panel-head sp-head"><img class="panel-banner" src="/img/m/stats-banner.webp" alt="" width="797" height="214"><h2 class="panel-title">我的戰績</h2></div>
+      <div class="sp-title" aria-hidden="true">我的戰績</div>
       <div class="sp-avatar"><img class="sp-cat" id="spCat" src="" alt=""><div class="sp-name" id="spName"></div></div>
       <div class="sp-card c1" data-label="總局數"><b id="spHands">0</b></div>
       <div class="sp-card c2" data-label="胡牌"><b id="spWins">0</b></div>

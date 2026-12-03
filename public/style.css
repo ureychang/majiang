@@ -215,11 +215,12 @@ input, button { font: inherit; }
 .sheet.gold-panel { overflow: visible; max-height: none; margin: auto; padding: 0 18px 18px; border: 6px solid #f2b42a; border-radius: 28px;
   background: linear-gradient(180deg, #fff9ef, #fbe6cc); box-shadow: 0 7px 0 #c07a0c, 0 18px 44px rgba(74,38,20,.45); }
 .modal.panel { overflow-y: auto; } /* 面板比畫面高時改由外層捲動，彩帶標題才不會被切掉 */
-.modal.panel:has(> .gold-panel) { padding-top: 60px; }
-.room-sheet.gold-panel { width: calc(100% - 32px); margin: 64px auto 24px; }
+/* 網頁延伸到瀏海／狀態列底下（viewport-fit=cover），頂端留白要加上那段高度，緞帶才不會被狀態列蓋掉 */
+.modal.panel:has(> .gold-panel) { padding-top: calc(60px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.room-sheet.gold-panel { width: calc(100% - 32px); margin: calc(64px + env(safe-area-inset-top, 0px)) auto calc(24px + env(safe-area-inset-bottom, 0px)); }
 .panel-head { position: relative; flex: none; width: 96%; margin: -50px auto -4px; }
 .panel-banner { display: block; width: 100%; height: auto; }
-.sheet .panel-title { position: absolute; left: 0; right: 0; top: 74%; transform: translateY(-50%); margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0;
+.sheet .panel-title, body.tall .dpanel .panel-title { position: absolute; left: 0; right: 0; top: 74%; transform: translateY(-50%); margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0;
   text-align: center; font-size: clamp(20px, 6.4vw, 28px); font-weight: 900; letter-spacing: 2px; text-indent: 2px; line-height: 1.2; color: #fff2d2;
   -webkit-text-stroke: 5px #5b1a0e; paint-order: stroke fill; text-shadow: 0 2px 0 #5b1a0e; pointer-events: none; }
 .sheet-close.panel-x { top: -12px; right: -12px; width: 52px; height: 52px; z-index: 5; border-radius: 50%;
@@ -1610,13 +1611,13 @@ body.tall .rank-x::after { content: none; }
 
 /* ---- 排行榜 ---- */
 body.tall .rank-dp { padding: 8px 10px 14px; gap: 8px; overflow: visible; }
-body.tall .rank-head { display: block; position: relative; margin: -2px -4px 0; }
-body.tall .rank-head-img { display: block; width: 100%; }
+body.tall .rank-head { display: block; position: relative; margin: 4px 0 0; }
+body.tall .rank-head-img { display: block; width: 100%; height: auto; }
 body.tall #podium { position: absolute; inset: 0; display: block; }
 body.tall #podium .pod { position: absolute !important; border: none; transform: translate(-50%, -50%); background: #fff6ea; }
-body.tall #podium .pod.p1 { left: 49.8% !important; top: 45.7% !important; width: 9.6% !important; height: auto !important; aspect-ratio: 1; }
-body.tall #podium .pod.p2 { left: 26.3% !important; top: 57.6% !important; width: 8.2% !important; height: auto !important; aspect-ratio: 1; }
-body.tall #podium .pod.p3 { left: 73.4% !important; top: 57.6% !important; width: 8.2% !important; height: auto !important; aspect-ratio: 1; }
+body.tall #podium .pod.p1 { left: 50.5% !important; top: 38.9% !important; width: 10% !important; height: auto !important; aspect-ratio: 1; }
+body.tall #podium .pod.p2 { left: 24.4% !important; top: 49.6% !important; width: 8.9% !important; height: auto !important; aspect-ratio: 1; }
+body.tall #podium .pod.p3 { left: 75.6% !important; top: 49.6% !important; width: 8.9% !important; height: auto !important; aspect-ratio: 1; }
 body.tall .rank-tabs { order: -1; margin-top: 4px; }
 body.tall .rank-tabs button { border: 3px solid #fff; box-shadow: 0 3px 0 #e0b688; background: #f7e2c8; color: #8d5531; }
 body.tall .rank-tabs button.on { background: linear-gradient(180deg, #ffd56a, #f5a623); color: #4a2614; box-shadow: 0 3px 0 #c07a0c; }
@@ -1721,7 +1722,6 @@ body.tall .rr-cat img { z-index: 1; }
 body.tall .rr-cat::after { z-index: 0; }
 
 /* 直式排行榜：用頒獎台圖上自帶的 ✕ 當關閉鈕 */
-body.tall .rank-head .rank-x { left: 91.9%; top: 35.6%; right: auto; width: 10%; height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); background: none !important; }
 body.tall .stats-dp { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 body.tall .sp-banner { max-width: 86%; min-width: 0; }
 /* 直式戰績：修正 */
@@ -1749,7 +1749,7 @@ body.tall .shop-cats .shop-cat.c-boost { background: url("/img/m/cat-boost.webp"
 body.tall .shop-tabs .shop-tab.t-bag { background: url("/img/m/tab-bag.webp") center / contain no-repeat !important; }
 body.tall .shop-tabs .shop-tab.t-quick { background: url("/img/m/tab-quick.webp") center / contain no-repeat !important; }
 /* 直式面板：整個視窗捲動（讓招牌、✕ 可以凸出面板外） */
-body.tall .dp-modal { overflow-y: auto; align-items: flex-start; padding: 46px 12px 24px; -webkit-overflow-scrolling: touch; }
+body.tall .dp-modal { overflow-y: auto; align-items: flex-start; padding: calc(46px + env(safe-area-inset-top, 0px)) 12px calc(24px + env(safe-area-inset-bottom, 0px)); -webkit-overflow-scrolling: touch; }
 body.tall .dpanel { max-height: none; overflow: visible; margin: 0 auto; }
 
 /* 前景特效層：位置跟貓一樣，疊在名牌上面，不放貓圖 */
@@ -1996,3 +1996,33 @@ body.fx-off *, body.fx-off *::before, body.fx-off *::after { animation-iteration
 
 /* 帳號表單的送出鈕只有兩個字，不要拉滿整列 */
 .acct-form .btn.primary { align-self: center; min-width: 160px; padding-left: 36px; padding-right: 36px; }
+
+/* 直式的戰績／排行榜也用和設定、好友、商城同一條緞帶標題（寬版照原設計圖，不顯示） */
+.dpanel > .panel-head { display: none; }
+body.tall .dpanel > .panel-head { display: block; position: relative !important; width: 92%; margin: -44px auto -4px; }
+body.tall .stats-dp > .panel-head { grid-column: 1 / -1; justify-self: center; }
+/* 戰績保留自己的橫幅圖（貓抱麻將牌），緞帶比商城那條細，字跟著縮小，字的樣式和其他面板一樣 */
+body.tall .stats-dp > .sp-head { width: 100%; margin: -40px auto -2px; }
+body.tall .sp-head .panel-title { font-size: clamp(17px, 5.6vw, 23px); -webkit-text-stroke: 4px #5b1a0e; }
+
+/* 寬版：戰績的紅緞帶補上標題（和商城的標題字同一種樣式）；直式改用上面的 panel-head */
+.sp-title {
+  position: absolute; left: 560px; top: 142px; width: 440px; text-align: center; pointer-events: none; z-index: 2;
+  font-size: 52px; font-weight: 900; letter-spacing: 2px; text-indent: 2px; line-height: 1.2; color: #fff2d2;
+  -webkit-text-stroke: 9px #5b1a0e; paint-order: stroke fill; text-shadow: 0 4px 0 #5b1a0e, 0 6px 6px rgba(0,0,0,.25);
+}
+body.tall .sp-title { display: none; }
+/* 寬版關閉鈕統一用同一顆金框奶油色 ✕（btn-x.webp，和排行榜原圖、設定、好友對戰一樣） */
+.dp-x2 { left: 1418px; top: 104px; width: 120px; height: 120px; border: none; box-shadow: none; font-size: 0; color: transparent;
+  background: url("/img/m/btn-x.webp") center / contain no-repeat; }
+.shop-x { left: 1522px; top: 117px; width: 116px; height: 116px; background: url("/img/m/btn-x.webp") center / contain no-repeat; }
+/* 排行榜直式：緞帶標題在最上面，頒獎台改用沒有外框、沒有內建 ✕ 的 rank-podium.webp */
+body.tall .rank-dp > .panel-head { order: -2; margin-bottom: 2px; }
+body.tall .rank-dp { margin-top: 30px; }
+/* 排行榜用自己的皇冠緞帶，帶子中心在圖高 64% */
+body.tall .rank-titlebar .panel-title { top: 64%; }
+/* 「我的戰績」改成和其他面板主按鈕同一套金色按鈕圖（原本是帶 emoji 的粉紅膠囊，跟整體不搭） */
+.rank-me { width: 290px; height: 82px; top: 930px; left: 623px; border: none; border-radius: 0; box-shadow: none;
+  background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; color: #4a2614; font-size: 32px; letter-spacing: 2px; text-indent: 2px; padding: 0 0 11px; }
+body.tall .rank-me { width: 204px; height: 56px; padding: 0 0 7px; font-size: 1.15rem; border: none; }
+.rank-me:active { transform: translateY(2px); }
