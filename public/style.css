@@ -1197,7 +1197,7 @@ body.wide.tall .hgroup .gtag { bottom: -34px; font-size: 17px; padding: 0 8px; z
 body.wide.tall .hgroup::after { bottom: -9px; }
 /* 手機：只排出現在能按的按鈕，置中一排，放大好按（約 84×44 CSS px），離手牌遠一點；「過」是次要按鈕，小一點、淡一點 */
 body.wide.tall .actions {
-  display: flex; position: absolute; left: 0; right: 0; top: -104px; height: 96px; z-index: 6;
+  display: flex; position: absolute; left: 0; right: 0; top: -54px; height: 96px; z-index: 6; /* 貼著兩排手牌的上緣，少壓到自己前面的河 */
   justify-content: center; align-items: flex-end; gap: 14px; pointer-events: none;
 }
 body.wide.tall .actions > * { pointer-events: auto; }
@@ -1208,9 +1208,9 @@ body.wide.tall .act.multi.alt { margin-left: -186px; } /* 多種吃法：其他�
 body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act { width: 140px; }
 body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act.pass { width: 116px; }
 body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act.multi.alt { margin-left: -154px; }
-body.wide.tall .act.text { position: absolute; left: 230px !important; top: 104px; width: auto; }
+body.wide.tall .act.text { position: absolute; left: 230px !important; top: 54px; width: auto; }
 body.wide.tall .actions:has(.act.multi) .act-hint { top: -96px; }
-body.wide.tall .act-hint { left: 50%; top: 104px; font-size: 24px; max-width: 700px; white-space: normal; text-align: center; justify-content: center; flex-wrap: wrap; }
+body.wide.tall .act-hint { left: 50%; top: 54px; font-size: 24px; max-width: 700px; white-space: normal; text-align: center; justify-content: center; flex-wrap: wrap; }
 body.wide.tall .countdown { right: 6px; top: -40px; }
 
 /* 底部列 */
