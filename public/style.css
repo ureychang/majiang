@@ -1950,7 +1950,7 @@ body.wide:not(.tall) .shop-title { left: 636px; width: 400px; top: 170px; transf
 .rank-tabs button.on, body.tall .rank-tabs button.on { background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; box-shadow: none; filter: none; }
 .rank-tabs button:active { transform: translateY(2px); }
 body.tall .rank-tabs button { width: 88px; height: 26px; padding: 0 0 4px; font-size: .85rem; letter-spacing: 1px; text-indent: 1px; }
-/* 直式戰績：頭像框換成清過殘片的新圖（stats-avatar.webp），名字對齊框下方紅緞帶正中間 */
+/* 直式戰績：頭像框換成清過殘片的新圖，名字對齊框下方紅緞帶正中間 */
 body.tall .sp-avatar .sp-name { top: 84%; transform: translateY(-50%); height: auto; line-height: 1.2; padding: 0; }
 
 /* ==== 背包商城 v2：程式排版（左分頁欄／中間商品或背包／右側詳細），不再依賴底圖座標 ==== */
@@ -2221,3 +2221,9 @@ html body.tall .rank-me { --kh: 50px; left: auto; transform: none; }
 html #spLogin { --kh: 80px; margin: 24px auto 0; }
 html body.tall #spLogin { --kh: 46px; }
 body.wide:not(.tall) .rank-tabs button { --kh: 66px; }
+/* 直向牌桌多種吃法：提示只留「點橘色牌組選擇吃法」一行（誰打出哪張，牌框上已有金框標示），寬度剛好擠進左右兩家名牌之間，不會疊到名牌 */
+body.wide.tall .actions:has(.act.chi.multi) .act-hint { font-size: 0; gap: 0; padding: 6px 18px; white-space: nowrap; max-width: none; }
+body.wide.tall .actions:has(.act.chi.multi) .act-hint > :not(b) { display: none; }
+body.wide.tall .actions:has(.act.chi.multi) .act-hint b { font-size: 20px; }
+/* 動作鈕貓掌放大到接近字高 */
+body.wide .act:not(.text) > .pawi { width: calc(var(--kh) * .58); height: calc(var(--kh) * .58); margin-left: calc(var(--kh) * -.1); }
