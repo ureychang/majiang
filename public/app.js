@@ -2308,9 +2308,9 @@
   function actBtn(cls, label, tiles, onClick, claim) {
     const b = document.createElement('button');
     b.className = 'act ' + cls;
-    b.setAttribute('aria-label', label); // 寬版只顯示按鈕圖，文字藏起來了，讀屏軟體靠這個
-    const img = ['chi', 'pong', 'kong', 'hu', 'pass'].includes(cls) ? `<img class="act-img" src="/img/ui/act-${cls}.webp" alt="">` : '';
-    b.innerHTML = img + `<span class="pawi">🐾</span><span class="act-label">${label}</span>`;
+    b.setAttribute('aria-label', label);
+    // 底圖（/img/kit/btn-*.webp）不帶字，貓掌和字都由程式疊上去，字體跟全遊戲一致
+    b.innerHTML = `<span class="pawi">🐾</span><span class="act-label">${label}</span>`;
     if (tiles && tiles.length) {
       const tray = document.createElement('span');
       tray.className = 'act-tiles';

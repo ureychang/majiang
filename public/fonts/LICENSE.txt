@@ -1,0 +1,6 @@
+These files are subsets of GenSen Maru Gothic TW (源泉圓體) by ButTaiwan,
+a modified font of Source Han Sans (Copyright 2014-2017 Adobe, with Reserved Font Name 'Source').
+https://github.com/ButTaiwan/gensen-font
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Full license text: https://openfontlicense.org/open-font-license-official-text/

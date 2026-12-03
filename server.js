@@ -14,6 +14,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.ico': 'image/x-icon', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg',
+  '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8',
 };
 const ROOM_IDLE_MS = 10 * 60 * 1000;
 
