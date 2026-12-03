@@ -2078,14 +2078,25 @@
     const fb = document.querySelector('.felt-bottom');
     if (S.tall) {
       // 直向：手牌排兩排，牌放大
-      const perRow = Math.ceil(tiles.length / 2) + 0.3;
-      const tw = Math.min(100, 760 / perRow); // 先放大，畫完後若超過兩排再縮（fitTallHand）
+      // 牌的大小只看副露組數（休閒場、好友場一樣大，摸牌、打牌之間也不會一大一小跳動），不看分組；
+      // 排不下兩排時 fitTallHand 先收間距、最後才縮牌
+      const perRow = Math.ceil((17 - 3 * p.melds.length) / 2);
+      const tw = Math.min(100, 680 / perRow);
       fb.style.setProperty('--tw', `${tw.toFixed(1)}px`);
+      el.classList.remove('tight');
     } else if (S.wide) {
       const extra = p.melds.reduce((n, m) => n + m.tiles.length, 0) + p.flowers.length;
-      const tw = Math.min(80, (1330 - 12 * (p.melds.length + 1) - (S.hints ? 70 : 0)) / (tiles.length + 0.4 + 0.62 * extra));
+      // 用固定張數（17 減副露）算，摸牌、打牌之間牌的大小不跳動
+      const tw = Math.min(80, (1250 - 12 * (p.melds.length + 1) - (S.hints ? 70 : 0)) / (17 - 3 * p.melds.length + 0.4 + 0.62 * extra));
       fb.style.setProperty('--tw', `${tw.toFixed(1)}px`);
     } else fb.style.removeProperty('--tw');
+    // 同一局、同樣副露數時，沿用之前排不下而縮過的大小，免得摸牌那張進來時縮、打出去又放大
+    const fitKey = `${S.tall ? 't' : 'w'}-${v.handNo}-${p.melds.length}-${p.flowers.length}-${S.hints ? 1 : 0}`;
+    if ((S.tall || S.wide) && S.twFit && S.twFit.key === fitKey) {
+      const cur = parseFloat(fb.style.getPropertyValue('--tw'));
+      if (S.twFit.tw < cur) fb.style.setProperty('--tw', `${S.twFit.tw.toFixed(1)}px`);
+      if (S.twFit.tight) el.classList.add('tight');
+    }
 
     // 提示：打哪張能聽牌
     const seen = seenCounts(v);
@@ -2186,6 +2197,7 @@
     bindHandDrag(el, v);
     if (S.tall) fitTallHand(fb, el);
     else if (S.wide) fitWideHand(fb);
+    if (S.tall || S.wide) S.twFit = { key: fitKey, tw: parseFloat(fb.style.getPropertyValue('--tw')), tight: el.classList.contains('tight') };
   }
   // 直向：手牌盡量大，但最多兩排（超過就一點點縮小）
   // 手牌拖曳：按住一張牌拖到別的位置放開，就照玩家的意思重新排（點一下仍是選牌／出牌）
@@ -2285,6 +2297,7 @@
   function fitTallHand(fb, el) {
     const topOf = (t) => { let y = 0; while (t && t !== el && t !== fb) { y += t.offsetTop; t = t.offsetParent; } return Math.round(y / 10); };
     const rows = () => new Set([...el.querySelectorAll('.tile')].map(topOf)).size;
+    if (rows() > 2) el.classList.add('tight'); // 先把分組、花色之間的空隙收掉
     let tw = parseFloat(fb.style.getPropertyValue('--tw')) || 70;
     for (let i = 0; i < 20 && tw > 48 && rows() > 2; i++) { tw -= 2; fb.style.setProperty('--tw', `${tw.toFixed(1)}px`); }
   }

@@ -824,7 +824,7 @@ body.wide .seat-right { left: 1346px; top: 230px; width: 285px; height: 275px; }
 body.wide .seat-right .pcat { left: 22px; top: 0; }
 body.wide .seat-right .pplate { left: 4px; top: 170px; }
 body.wide .seat-bottom { left: 8px; top: 546px; width: 285px; height: 300px; }
-body.wide .seat-bottom .pcat { left: 4px; top: 0; width: 262px; }
+body.wide .seat-bottom .pcat { left: 15px; top: 20px; width: 240px; } /* 和其他三家一樣大 */
 body.wide .seat-bottom .pplate { left: 8px; top: 200px; }
 
 /* 各家副露、花牌（放在名牌旁邊） */
@@ -1202,8 +1202,11 @@ body.wide.tall .felt-bottom {
 body.wide.tall .me-bar { position: absolute; left: 258px; top: 356px; width: 486px; height: 210px; flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: 8px 10px; --sw: 48px; padding: 0; }
 body.wide.tall .me-bar:has(.melds > :nth-child(3)) { --sw: 44px; } /* 三組以上縮一點，四組槓也排得下 */
 body.wide.tall .me-bar .melds { flex-wrap: wrap; gap: 8px 8px; justify-content: flex-start; }
-body.wide.tall .hand { padding-bottom: 32px; flex-wrap: wrap; max-width: 726px; justify-content: center; align-content: flex-end; row-gap: 44px; }
-body.wide.tall .hand.grouped { gap: 44px 5px; }
+body.wide.tall .hand { padding-bottom: 32px; flex-wrap: wrap; flex: none; width: 744px; max-width: none; justify-content: center; align-content: flex-end; row-gap: 44px; } /* 比桌面框寬一點、置中，九張一排也放得下 */
+body.wide.tall .hand.grouped { gap: 44px 4px; }
+body.wide.tall .hand.tight.grouped { column-gap: 1px; }
+body.wide.tall .hand.grouped .tile { --w: var(--tw); } /* 直向不要再打 93 折，分組和不分組一樣大 */
+body.wide.tall .hand.tight > .suit-gap { margin-left: 4px !important; }
 body.wide.tall .hgroup .gtag { bottom: -34px; font-size: 17px; padding: 0 8px; z-index: 3; }
 body.wide.tall .hgroup::after { bottom: -9px; }
 /* 手機：只排出現在能按的按鈕，置中一排，放大好按（約 84×44 CSS px），離手牌遠一點；「過」是次要按鈕，小一點、淡一點 */
