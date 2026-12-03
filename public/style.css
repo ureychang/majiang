@@ -220,7 +220,7 @@ input, button { font: inherit; }
 .room-sheet.gold-panel { width: calc(100% - 32px); margin: calc(64px + env(safe-area-inset-top, 0px)) auto calc(24px + env(safe-area-inset-bottom, 0px)); }
 .panel-head { position: relative; flex: none; width: 96%; margin: -50px auto -4px; }
 .panel-banner { display: block; width: 100%; height: auto; }
-.sheet .panel-title, body.tall .dpanel .panel-title { position: absolute; left: 0; right: 0; top: 74%; transform: translateY(-50%); margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0;
+.sheet .panel-title, body.tall .dpanel .panel-title { position: absolute; left: 0; right: 0; top: 76.5%; transform: translateY(-50%); margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0;
   text-align: center; font-size: clamp(20px, 6.4vw, 28px); font-weight: 900; letter-spacing: 2px; text-indent: 2px; line-height: 1.2; color: #fff2d2;
   -webkit-text-stroke: 5px #5b1a0e; paint-order: stroke fill; text-shadow: 0 2px 0 #5b1a0e; pointer-events: none; }
 .sheet-close.panel-x { top: -12px; right: -12px; width: 52px; height: 52px; z-index: 5; border-radius: 50%;
@@ -1685,7 +1685,7 @@ body.tall .sp-card.c5 { grid-column: 2 / 4; }
 body.tall .shop-dp { padding: 0 10px 14px; margin-top: 34px; overflow: visible; }
 body.tall .shop-head { display: block; position: relative; margin: -44px auto -4px; width: 92%; }
 body.tall .shop-banner { display: block; width: 100%; }
-body.tall .shop-head .shop-title { display: block; position: absolute; left: 0; right: 0; top: 74%; transform: translateY(-50%); width: auto; font-size: clamp(18px, 6vw, 28px); -webkit-text-stroke: 5px #5b1a0e; text-shadow: 0 2px 0 #5b1a0e; }
+body.tall .shop-head .shop-title { display: block; position: absolute; left: 0; right: 0; top: 76.5%; transform: translateY(-50%); width: auto; font-size: clamp(18px, 6vw, 28px); -webkit-text-stroke: 5px #5b1a0e; text-shadow: 0 2px 0 #5b1a0e; }
 body.tall .shop-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 body.tall .shop-cat { aspect-ratio: 237 / 81; padding: 0; border-radius: 999px; background: center / contain no-repeat !important; }
 body.tall .shop-cat i { display: none; }
@@ -2030,11 +2030,11 @@ body.tall .rank-titlebar .panel-title { top: 64%; }
 body.tall .rank-me { width: 204px; height: 56px; padding: 0 0 7px; font-size: 1.15rem; border: none; }
 .rank-me:active { transform: translateY(2px); }
 
-/* ---- 面板共用外框：排行榜底圖的金框＋底角貓掌（panel-frame.webp 372×372，九宮格每格 124）----
+/* ---- 面板共用外框：Codex 重畫的金框（panel-frame.webp 512×512，九宮格角 85；不帶貓掌）----
    框圖往外推 8px、再吃進 6px 的邊框，排版尺寸和原本的 6px 金邊一樣，不影響裡面內容的位置 */
 .sheet.gold-panel, body.tall .dpanel, .modal-card, .log-panel {
   border: 6px solid transparent; border-radius: 30px;
-  border-image: url("/img/m/panel-frame.webp") 124 fill / 40px / 8px;
+  border-image: url("/img/m/panel-frame.webp") 85 fill / 40px / 8px;
   background: none;
   /* 陰影用 box-shadow（跟著圓角走），不要用 filter：iOS Safari 會把加了 filter 的元素裡凸出去的東西裁掉，好友對戰的緞帶標題就被切了 */
   box-shadow: 0 12px 20px rgba(74,38,20,.38);
@@ -2052,3 +2052,23 @@ body.tall .stats-dp > .sp-tab.on::before { border-radius: 14px; box-shadow: 0 0 
   background: url("/img/m/btn-buy-big.webp") center / 100% 100% no-repeat; color: #4a2614; font-size: 32px; font-weight: 900; letter-spacing: 2px; text-indent: 2px; }
 body.tall #spLogin { width: 204px; height: 56px; margin-top: 12px; padding: 0 0 7px; font-size: 1.05rem; }
 #spLogin:active { transform: translateY(2px); }
+
+/* ---- 寬版三張面板拆層：底圖只有框內內容（*-base），外框用共用金框（::before），上方彩帶與角落裝飾另一層（*-over，::after）----
+   圖層畫布和原圖同尺寸、同座標，按鈕和文字的位置都不用動 */
+body.wide:not(.tall) .rank-dp { background-image: url("/img/panel/rank-base.webp"); }
+body.wide:not(.tall) .stats-dp { background-image: url("/img/panel/stats-base.webp"); }
+body.wide:not(.tall) .shop-dp { background-image: url("/img/panel/shop-base.webp"); }
+body.wide:not(.tall) .dpanel::before { content: ''; position: absolute; box-sizing: border-box; pointer-events: none;
+  border: 110px solid transparent; border-image: url("/img/m/panel-ring.webp") 85 / 110px; } /* 中空版金框：框內透明，不會蓋到底圖內容 */
+body.wide:not(.tall) .rank-dp::before { left: 46px; top: 103px; width: 1442px; height: 888px; }
+body.wide:not(.tall) .stats-dp::before { left: -1px; top: 130px; width: 1532px; height: 874px; }
+body.wide:not(.tall) .shop-dp::before { left: -5px; top: 154px; width: 1681px; height: 783px; }
+body.wide:not(.tall) .dpanel::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: 0 0 / 100% 100% no-repeat; }
+body.wide:not(.tall) .rank-dp::after { background-image: url("/img/panel/rank-over.webp"); }
+body.wide:not(.tall) .stats-dp::after { background-image: url("/img/panel/stats-over.webp"); }
+/* 商城原圖的貓耳被畫布頂端切掉，改用完整的緞帶圖；這層往上多長 40px 讓貓耳露出來 */
+body.wide:not(.tall) .shop-dp::after { top: -40px; background: url("/img/m/shop-banner.webp") 503px 13px / 665px auto no-repeat, url("/img/panel/shop-over.webp") 0 40px / 1672px 941px no-repeat; }
+/* 壓在裝飾層上面的東西：頭像底下的名字、關閉鈕 */
+body.wide:not(.tall) .sp-name, body.wide:not(.tall) .dp-x, body.wide:not(.tall) .dp-x2 { z-index: 3; }
+/* 寬版商城：新緞帶圖是空白的，標題字疊在紅色帶子正中間（帶子中心約在面板座標 y 170），並壓在 ::after 裝飾層上面 */
+body.wide:not(.tall) .shop-title { left: 636px; width: 400px; top: 170px; transform: translateY(-50%); z-index: 3; }
