@@ -1441,6 +1441,8 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 .pcard .pcat .pcat-spr.sx-win { animation-duration: 1.6s; }
 /* 放槍：石化、靈魂飄出再吸回，動作更長 */
 .pcard .pcat .pcat-spr.sx-dealin { animation-duration: 2s; }
+/* 聽牌：偷笑一輪 */
+.pcard .pcat .pcat-spr.sx-tenpai { animation-duration: 1.6s; }
 .pcard .pcat .pcat-spr.sx-yum, .pcard .pcat .pcat-spr.sx-love { animation-duration: 1.5s; animation-iteration-count: 1; animation-fill-mode: forwards; }
 .pcard.rx-play .pcat-img { animation: rx-play 2.1s var(--ease-in-out) both; animation-delay: var(--rxd, 0ms); }
 /* 貓：盯著球 → 蹲低 → 撲上去拍 → 開心跳一下 */
