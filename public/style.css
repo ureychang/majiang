@@ -1137,7 +1137,7 @@ body.wide.tall .seat-left .pplate, body.wide.tall .seat-right .pplate { left: 4p
 body.wide.tall .seat-left .pplate .wind, body.wide.tall .seat-right .pplate .wind { display: none; }
 body.wide.tall .seat-left .pname, body.wide.tall .seat-right .pname { max-width: none; font-size: 25px; }
 body.wide.tall .seat-bottom { display: block; left: 14px; top: 1306px; width: 240px; height: 90px; } /* 靠左，右邊整塊留給自己的碰槓 */
-body.wide.tall .seat-bottom .pcat { display: none; }
+body.wide.tall .seat-bottom .pcat { left: 52px; top: -118px; width: 130px; } /* 自己的貓坐在名牌上方的桌緣（手牌下面、右邊碰槓區不受影響） */
 body.wide.tall .seat-bottom .pplate { left: 0; top: 0; transform: scale(.82); transform-origin: left top; }
 
 /* 副露、花牌 */
