@@ -2474,7 +2474,7 @@
     html += `<button class="btn gold-main big" id="btnNext" ${meReady ? 'disabled' : ''}>${meReady ? '已準備，等待其他玩家…' : '下一局'}</button>`;
     const waiting = v.seats.filter((s) => !s.ai && !s.ready).map((s) => s.name);
     if (meReady && waiting.length) html += `<p class="hint">等待：${waiting.map(esc).join('、')}</p>`;
-    html += '<button class="btn ghost small" id="btnPeek">查看牌桌</button></div></div>';
+    html += '<div class="res-sub"><button class="btn ghost small" id="btnPeek">查看牌桌</button><button class="btn res-leave" id="btnResLeave">離開</button></div></div></div>';
     box.innerHTML = html;
     box.classList.remove('hidden');
     $('#btnNext').onclick = () => ready();
@@ -2491,6 +2491,7 @@
       S.endTick = setInterval(tick, 1000);
     }
     $('#btnPeek').onclick = () => { S.hideResult = true; render(); showPeekBar(); };
+    $('#btnResLeave').onclick = () => exitGame(); // 局與局之間離開：好友對戰不記逃跑（伺服器只在牌局進行中記）
   }
 
   function showPeekBar() {
