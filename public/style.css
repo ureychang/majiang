@@ -1212,12 +1212,20 @@ body.wide.tall .actions {
 }
 body.wide.tall .actions > * { pointer-events: auto; }
 body.wide.tall .act { position: relative; left: auto !important; top: auto; flex: none; width: 172px; }
-body.wide.tall .act.hu { width: 180px; }
+/* 四張按鈕圖寬度不同（186/174/170/178），設一樣寬會讓「吃」的膠囊比「碰」矮一截；照原圖寬度等比縮小，膠囊才一樣高 */
+body.wide.tall .act.chi { width: 181px; }
+body.wide.tall .act.pong { width: 169px; }
+body.wide.tall .act.kong { width: 165px; }
+body.wide.tall .act.hu { width: 173px; }
 body.wide.tall .act.pass { width: 138px; margin-left: 10px; filter: saturate(.55) brightness(.97); opacity: .92; }
-body.wide.tall .act.multi.alt { margin-left: -186px; } /* 多種吃法：其他選項疊在第一顆上，只露出上方的牌框 */
+body.wide.tall .act.multi.alt { margin-left: -195px; } /* 多種吃法：其他選項疊在第一顆上，只露出上方的牌框 */
 body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act { width: 140px; }
+body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act.chi { width: 147px; }
+body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act.pong { width: 137px; }
+body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act.kong { width: 134px; }
+body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act.hu { width: 141px; }
 body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act.pass { width: 116px; }
-body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act.multi.alt { margin-left: -154px; }
+body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act.multi.alt { margin-left: -161px; }
 body.wide.tall .act.text { position: absolute; left: 230px !important; top: 54px; width: auto; }
 body.wide.tall .actions:has(.act.multi) .act-hint { top: -96px; }
 body.wide.tall .act-hint { left: 50%; top: 54px; font-size: 24px; max-width: 700px; white-space: normal; text-align: center; justify-content: center; flex-wrap: wrap; }
