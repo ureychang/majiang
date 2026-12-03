@@ -13,14 +13,15 @@
   // 牌局中按「使用」就用掉的道具（煙火是胡牌時自動施放）
   const FX_ITEMS = ['paw', 'fish', 'yarn', 'heart', 'can'];
   const START = { coins: 2000, items: { hint: 3, time: 1, paw: 2, yarn: 3, fish: 5, heart: 1, firework: 1, can: 2 } };
-  // 每局金幣依電腦難度：簡單減半、困難加倍（普通是基準）
+  // 好友場拿到的金幣和積分依電腦難度加權：簡單減半、困難加倍（普通是基準；四個真人同桌照普通算，見 lib/room.js）
   const COIN_PER_HAND = 20;
   const COIN_PER_WIN = 100;
-  const COIN_RATE = { easy: 0.5, normal: 1, hard: 2 };
+  const LEVEL_RATE = { easy: 0.5, normal: 1, hard: 2 };
+  const levelRate = (level) => LEVEL_RATE[level] || 1;
   const coinGain = (level, win) => {
-    const k = COIN_RATE[level] || 1;
+    const k = levelRate(level);
     return Math.round(COIN_PER_HAND * k) + (win ? Math.round(COIN_PER_WIN * k) : 0);
   };
   const MAX_QTY = 99; // 一次最多買幾個
-  return { PRICES, ITEM_IDS, FX_ITEMS, START, COIN_PER_HAND, COIN_PER_WIN, COIN_RATE, coinGain, MAX_QTY };
+  return { PRICES, ITEM_IDS, FX_ITEMS, START, COIN_PER_HAND, COIN_PER_WIN, LEVEL_RATE, levelRate, coinGain, MAX_QTY };
 });

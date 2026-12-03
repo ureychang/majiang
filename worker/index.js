@@ -41,7 +41,7 @@ export default {
 
     // 戰績／排行榜
     if (url.pathname === '/api/leaderboard' && request.method === 'GET') {
-      return statsStub(env).fetch(`https://stats/top?mode=${normKind(url.searchParams.get('mode'))}&level=${normLevel(url.searchParams.get('level'))}`);
+      return statsStub(env).fetch(`https://stats/top?mode=${normKind(url.searchParams.get('mode'))}`);
     }
     if (url.pathname === '/api/player' && request.method === 'GET') { // 自己的戰績：要登入
       const auth = request.headers.get('Authorization');
@@ -184,7 +184,7 @@ export class StatsDO {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS acct_rating (
       sub TEXT PRIMARY KEY, name TEXT NOT NULL, rating INTEGER NOT NULL DEFAULT 0,
       games INTEGER NOT NULL DEFAULT 0, firsts INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0)`);
-    // 2026-12-04 起戰績和名次積分依電腦難度（easy / normal / hard）分開累計；上面的 acct_stats / acct_rating 保留舊資料但不再讀寫
+    // 2026-12-04 起戰績和名次積分存在這兩張表（每個難度一列，讀的時候合計）；上面的 acct_stats / acct_rating 保留舊資料但不再讀寫
     this.sql.exec(`CREATE TABLE IF NOT EXISTS acct_lv (
       sub TEXT NOT NULL, level TEXT NOT NULL, name TEXT NOT NULL,
       hands INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, tsumo INTEGER NOT NULL DEFAULT 0,
@@ -314,12 +314,14 @@ export class StatsDO {
       }
       return json({ ok: true });
     }
-    if (url.pathname === '/top') { // 排行榜：每個難度各自排
-      const mode = normKind(url.searchParams.get('mode')), level = normLevel(url.searchParams.get('level'));
+    if (url.pathname === '/top') { // 排行榜：各難度合計（難度只影響每局拿到的分數）
+      const mode = normKind(url.searchParams.get('mode'));
       const rows = mode === 'rating'
-        ? this.sql.exec('SELECT name, rating, games, firsts FROM acct_rating_lv WHERE level = ? ORDER BY rating DESC, firsts DESC, games ASC LIMIT 50', level).toArray()
-        : this.sql.exec('SELECT name, hands, wins, points, coins, best_tai FROM acct_lv WHERE level = ? ORDER BY points DESC, wins DESC LIMIT 50', level).toArray();
-      return json({ mode, level, rows });
+        ? this.sql.exec(`SELECT MAX(name) AS name, SUM(rating) AS rating, SUM(games) AS games, SUM(firsts) AS firsts FROM acct_rating_lv
+            GROUP BY sub ORDER BY rating DESC, firsts DESC, games ASC LIMIT 50`).toArray()
+        : this.sql.exec(`SELECT MAX(name) AS name, SUM(hands) AS hands, SUM(wins) AS wins, SUM(points) AS points, SUM(coins) AS coins, MAX(best_tai) AS best_tai
+            FROM acct_lv GROUP BY sub ORDER BY points DESC, wins DESC LIMIT 50`).toArray();
+      return json({ mode, rows });
     }
     if (url.pathname === '/player') {
       const sub = await this.accounts.session(bearer(request.headers.get('Authorization')));

@@ -732,13 +732,12 @@
 
   // ---------- 排行榜／戰績 ----------
   S.rankMode = 'points'; // points：每局得分累計；rating：名次積分
-  S.rankLevel = LEVEL_NAMES[S.level] ? S.level : 'normal'; // 排行榜依電腦難度分開排
   const catFor = (name) => { if (name === myName()) return S.avatar; let h = 0; for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0; return AVATARS[h % AVATARS.length]; };
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 
   function openStats(tab) {
-    if (tab === 'rank') { openPanel('#rankPanel'); loadRank(S.rankMode, S.rankLevel); }
+    if (tab === 'rank') { openPanel('#rankPanel'); loadRank(S.rankMode); }
     else { openPanel('#statsPanel'); loadMe(); }
   }
   async function getJSON(url) {
@@ -749,19 +748,19 @@
   // 排行榜：頒獎台前三名 + 前五列（自己不在前五時，第五列換成自己）
   const PODIUM = [[765, 208, 66], [433, 262, 56], [1100, 262, 56]];
   const ROW_Y = [513, 607, 703, 795, 882];
-  async function loadRank(mode, level) {
-    S.rankMode = mode; S.rankLevel = level;
-    for (const b of document.querySelectorAll('#rankMode button')) b.classList.toggle('on', b.dataset.mode ? b.dataset.mode === mode : b.dataset.level === level);
+  async function loadRank(mode) {
+    S.rankMode = mode;
+    for (const b of document.querySelectorAll('#rankMode button')) b.classList.toggle('on', b.dataset.mode === mode);
     $('#podium').innerHTML = ''; $('#rankRows').innerHTML = '';
     $('#rankEmpty').classList.add('hidden');
     let d;
-    try { d = await getJSON(`/api/leaderboard?mode=${mode}&level=${level}`); } catch { $('#rankEmpty').textContent = '讀取失敗，請稍後再試'; $('#rankEmpty').classList.remove('hidden'); return; }
-    if (S.rankMode !== mode || S.rankLevel !== level) return;
+    try { d = await getJSON(`/api/leaderboard?mode=${mode}`); } catch { $('#rankEmpty').textContent = '讀取失敗，請稍後再試'; $('#rankEmpty').classList.remove('hidden'); return; }
+    if (S.rankMode !== mode) return;
     const me = S.acct.token ? S.acct.username : null; // 排行榜依帳號累計，顯示帳號名稱
     // 積分榜：rating 是名次積分總和，games 是打完的圈數，firsts 是拿第一的次數
     const rows = d.rows.map((r, i) => ({ ...r, rank: i + 1 }));
     const rated = mode === 'rating';
-    if (!rows.length) { $('#rankEmpty').textContent = `${LEVEL_NAMES[level]}難度${rated ? '：好友場打完一圈就上榜' : '還沒有人上榜，快來打一局！'}`; $('#rankEmpty').classList.remove('hidden'); return; }
+    if (!rows.length) { $('#rankEmpty').textContent = rated ? '好友場打完一圈就上榜' : '還沒有人上榜，快來打一局！'; $('#rankEmpty').classList.remove('hidden'); return; }
     $('#podium').innerHTML = rows.slice(0, 3).map((r, i) => {
       const [x, y, rad] = PODIUM[i];
       return `<div class="pod p${i + 1}" style="left:${x - rad}px;top:${y - rad}px;width:${rad * 2}px;height:${rad * 2}px" title="${esc(r.name)}">${rankCat(catFor(r.name))}</div>
@@ -818,16 +817,18 @@
     $('#spPoints').classList.toggle('neg', sum.points < 0);
     $('#spBest').textContent = `${sum.best_tai} 台`;
     if (S.spTab === 'overview') {
-      // 每個難度一組：得分（局數、胡、放槍、賺的金幣）＋名次積分
-      const lvRows = Object.keys(LEVEL_NAMES).map((lv) => {
-        const m = d.levels.find((x) => x.level === lv), rt = d.ratings.find((x) => x.level === lv);
-        const line = `<div class="sp-row"><img class="sp-ico" src="/img/panel/icon-win.webp" alt=""><b class="sp-mode"><span class="sp-tag lv-${lv}">${LEVEL_NAMES[lv]}</span></b>
-          ${m ? `<span>${m.hands} 局</span><span>胡 ${m.wins}（自摸 ${m.tsumo}）</span><span>放槍 ${m.dealin}</span><span>🪙 ${fmt(m.coins)}</span><span class="sp-delta ${m.points < 0 ? 'neg' : 'pos'}">${signed(m.points)}</span>` : '<span>尚無紀錄</span>'}</div>`;
-        const rline = rt ? `<div class="sp-row"><img class="sp-ico" src="/img/panel/icon-win.webp" alt=""><b class="sp-mode">${LEVEL_NAMES[lv]}・名次積分</b>
-          <span>${rt.games} 圈</span><span>一位 ${rt.firsts} 次</span><span class="sp-delta ${rt.rating < 0 ? 'neg' : 'pos'}">${signed(rt.rating)}</span></div>` : '';
-        return line + rline;
-      }).join('');
-      $('#spList').innerHTML = lvRows + `<p class="sp-empty">好友對戰依電腦難度分開記分。每局金幣：簡單 ${MJShop.coinGain('easy', false)}（胡 +${MJShop.coinGain('easy', true) - MJShop.coinGain('easy', false)}）、普通 ${MJShop.coinGain('normal', false)}（胡 +${MJShop.coinGain('normal', true) - MJShop.coinGain('normal', false)}）、困難 ${MJShop.coinGain('hard', false)}（胡 +${MJShop.coinGain('hard', true) - MJShop.coinGain('hard', false)}）。名次積分要好友場打完一整圈才算；休閒場是練習模式，不記戰績。</p>`;
+      // 戰績不分難度合在一起；難度只影響每局拿到的積分和金幣（簡單減半、困難加倍）
+      const m = d.levels.length ? d.levels.reduce((x, y) => {
+        for (const k of ['hands', 'wins', 'tsumo', 'dealin', 'points', 'coins']) x[k] += y[k];
+        return x;
+      }, { hands: 0, wins: 0, tsumo: 0, dealin: 0, points: 0, coins: 0 }) : null;
+      const rt = d.ratings.length ? d.ratings.reduce((x, y) => ({ rating: x.rating + y.rating, games: x.games + y.games, firsts: x.firsts + y.firsts }), { rating: 0, games: 0, firsts: 0 }) : null;
+      const line = `<div class="sp-row"><img class="sp-ico" src="/img/panel/icon-win.webp" alt=""><b class="sp-mode">好友對戰</b>
+        ${m ? `<span>${m.hands} 局</span><span>胡 ${m.wins}（自摸 ${m.tsumo}）</span><span>放槍 ${m.dealin}</span><span>🪙 ${fmt(m.coins)}</span><span class="sp-delta ${m.points < 0 ? 'neg' : 'pos'}">${signed(m.points)}</span>` : '<span>尚無紀錄</span>'}</div>`;
+      const rline = `<div class="sp-row"><img class="sp-ico" src="/img/panel/icon-win.webp" alt=""><b class="sp-mode">名次積分</b>
+        ${rt ? `<span>${rt.games} 圈</span><span>一位 ${rt.firsts} 次</span><span class="sp-delta ${rt.rating < 0 ? 'neg' : 'pos'}">${signed(rt.rating)}</span>` : '<span>尚無紀錄（好友場打完一整圈才算）</span>'}</div>`;
+      const g = (lv, w) => MJShop.coinGain(lv, w);
+      $('#spList').innerHTML = line + rline + `<p class="sp-empty">有電腦的好友場，拿到的積分和金幣依電腦難度：簡單減半、普通照算、困難加倍（每局金幣 ${g('easy', false)}／${g('normal', false)}／${g('hard', false)}，胡牌再 +${g('easy', true) - g('easy', false)}／+${g('normal', true) - g('normal', false)}／+${g('hard', true) - g('hard', false)}）。四個真人同桌照普通算。休閒場是練習模式，不記戰績。</p>`;
       return;
     }
     if (!d.recent.length) { $('#spList').innerHTML = '<p class="sp-empty">還沒有紀錄，打完一局就會出現在這裡。</p>'; return; }
@@ -841,9 +842,8 @@
     }).join('');
   }
   $('#rankMode').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (b && b.dataset.mode) loadRank(b.dataset.mode, S.rankLevel);
-    else if (b && b.dataset.level) loadRank(S.rankMode, b.dataset.level);
+    const b = e.target.closest('button[data-mode]');
+    if (b) loadRank(b.dataset.mode);
   });
   $('#rankToMe').onclick = () => openStats('me');
   document.querySelectorAll('.sp-tab').forEach((b) => b.addEventListener('click', () => {

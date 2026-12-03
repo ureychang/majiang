@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const Room = require('./lib/room');
-const { MemoryStats, RateLimiter, normKind, normLevel } = require('./lib/stats');
+const { MemoryStats, RateLimiter, normKind } = require('./lib/stats');
 const { Accounts, MemoryAccountStore, handleAccountApi, ACCOUNT_PATHS, bearer } = require('./lib/account');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -77,8 +77,8 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (pathname === '/api/leaderboard') {
-    const mode = normKind(url.searchParams.get('mode')), level = normLevel(url.searchParams.get('level'));
-    sendJSON(res, { mode, level, rows: mode === 'rating' ? stats.topRating(level) : stats.top(level) });
+    const mode = normKind(url.searchParams.get('mode'));
+    sendJSON(res, { mode, rows: mode === 'rating' ? stats.topRating() : stats.top() });
     return;
   }
   if (pathname === '/api/player') { // 自己的戰績：要登入

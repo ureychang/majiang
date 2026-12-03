@@ -90,12 +90,10 @@ for (let g = 0; g < N; g++) {
   st.record('online', 'normal', [{ sub: 'kitty', name: 'Kitty', delta: 300, win: true, tai: 3 }, { sub: 'dog', name: 'Dog', delta: -300, dealin: true }]);
   assert(!st.record('solo', 'hard', [{ sub: 'kitty', name: 'Kitty', delta: 50, win: true, tai: 0 }]), '休閒場是練習模式，不記戰績');
   st.record('online', 'hard', [{ sub: 'kitty', name: 'Kitty', delta: 50, win: true, tai: 0 }]);
-  assert.deepStrictEqual(st.top('normal').map((r) => [r.name, r.hands, r.points]), [['Kitty', 1, 300], ['Dog', 1, -300]], '依難度分開排行');
-  assert.deepStrictEqual(st.top('hard').map((r) => [r.name, r.hands, r.points]), [['Kitty', 1, 50]]);
-  assert.strictEqual(st.top('easy').length, 0);
+  assert.deepStrictEqual(st.top().map((r) => [r.name, r.hands, r.points]), [['Kitty', 2, 350], ['Dog', 1, -300]], '排行榜各難度合計');
   const me = st.player('kitty', 'Kitty');
   assert.strictEqual(me.levels.length, 2); assert.strictEqual(me.recent.length, 2);
-  assert(!('sub' in me.levels[0]) && !('sub' in st.top('normal')[0]), '戰績不外露帳號鍵值');
+  assert(!('sub' in me.levels[0]) && !('sub' in st.top()[0]), '戰績不外露帳號鍵值');
   assert(!st.record('online', 'normal', [{ sub: 'kitty', name: 'Kitty', delta: 0, coins: -5 }]), '金幣數字不合理不記');
   st.record('online', 'easy', [{ sub: 'kitty', name: 'Kitty', delta: 10, win: true, tai: 1, coins: 60 }]);
   assert.strictEqual(st.player('kitty', 'Kitty').levels.find((l) => l.level === 'easy').coins, 60, '依難度累計賺到的金幣');
@@ -361,8 +359,8 @@ const asyncTests = (async () => {
     st.remove('a');
     st.recordRating([{ sub: 'a', name: 'A', place: 1, points: 30 }], 'hard');
     st.remove('a');
-    assert.deepStrictEqual(st.top('normal').map((r) => r.name), ['B'], '刪除帳號後排行榜不再出現');
-    assert.strictEqual(st.topRating('hard').length, 0, '名次積分也刪掉');
+    assert.deepStrictEqual(st.top().map((r) => r.name), ['B'], '刪除帳號後排行榜不再出現');
+    assert.strictEqual(st.topRating().length, 0, '名次積分也刪掉');
     assert.strictEqual(st.player('a', 'A').recent.length, 0);
   }
   // 打錯目前的密碼也算進鎖定
@@ -415,12 +413,23 @@ const asyncTests = (async () => {
   assert.strictEqual(recs.length, 1); assert.strictEqual(recs[0].mode, 'online');
   assert.strictEqual(recs[0].list[0].coins, Shop.COIN_PER_HAND, '戰績記下這局發的金幣');
   assert.deepStrictEqual(recs[0].list.map((x) => [x.sub, x.name, x.delta]), [['player2', 'player2', -100]], '戰績用帳號，不用暱稱');
+  // 有電腦的困難桌：記進戰績的得分和金幣都加倍
+  room.rateLevel = 'hard';
+  room.table.onHandEnd([{ seat: sa, name: '甲', delta: 150, win: true }]);
+  await new Promise((res) => setTimeout(res, 20));
+  assert.deepStrictEqual([recs[1].list[0].delta, recs[1].list[0].coins, recs[1].level], [300, 240, 'hard'], '困難：得分、金幣加倍');
+  assert.strictEqual(acc.wallet('player2').coins, c0 + Shop.COIN_PER_HAND + 240, '困難的金幣真的發進錢包');
+  room.rateLevel = 'easy';
+  room.table.onHandEnd([{ seat: sa, name: '甲', delta: -75, win: false }]);
+  await new Promise((res) => setTimeout(res, 20));
+  assert.deepStrictEqual([recs[2].list[0].delta, recs[2].list[0].coins], [-37, 10], '簡單：得分、金幣減半');
+  const c1 = acc.wallet('player2').coins;
   // 斷線由電腦代打的局：不記戰績、不發金幣
   room.table.seats[sa].ai = true;
   room.table.onHandEnd([{ seat: sa, name: '甲', delta: 500, win: true }]);
   await new Promise((res) => setTimeout(res, 20));
-  assert.strictEqual(recs.length, 1, '電腦代打的局不記');
-  assert.strictEqual(acc.wallet('player2').coins, c0 + Shop.COIN_PER_HAND, '電腦代打的局不發金幣');
+  assert.strictEqual(recs.length, 3, '電腦代打的局不記');
+  assert.strictEqual(acc.wallet('player2').coins, c1, '電腦代打的局不發金幣');
   room.destroy();
 
   // 登入的玩家在牌桌上顯示帳號名稱
@@ -547,10 +556,13 @@ const asyncTests = (async () => {
     const ws4 = toks.map(() => ws());
     toks.forEach((tk, i) => rr.onMessage(ws4[i], JSON.stringify({ t: 'hello', id: `r${i}`, name: `p${i}`, token: tk })));
     await new Promise((res) => setTimeout(res, 20));
-    rr.onMessage(ws4[0], JSON.stringify({ t: 'start' }));
+    const host = rr.members.findIndex((x) => x.id === rr.hostId);
+    rr.onMessage(ws4[host], JSON.stringify({ t: 'level', level: 'hard' }));
+    assert.strictEqual(rr.aiLevel, 'hard');
+    rr.onMessage(ws4[host], JSON.stringify({ t: 'start' }));
     rr.matchEnd({ scores: [100, -50, -20, -30] });
     assert.strictEqual(ratings.length, 1, '一圈結束記積分');
-    assert.strictEqual(ratingLv[0], 'normal', '名次積分帶上房間難度');
+    assert.strictEqual(ratingLv[0], 'normal', '四個真人同桌沒有電腦：難度設困難也照普通算');
     const bySub = Object.fromEntries(ratings[0].map((x) => [x.sub, x]));
     const seatOf = (i) => rr.members[i].seat;
     assert.strictEqual(bySub.rate_a.points, [30, -30, 10, -10][seatOf(0)], '依座位得分給名次積分');
@@ -591,8 +603,8 @@ const asyncTests = (async () => {
     assert.strictEqual(new Set(Object.values(TableN.CAT_NAMES)).size, 24, '名字不重複');
     const st2 = new S2.MemoryStats();
     assert(st2.recordRating(ratings[0], 'hard'));
-    assert.strictEqual(st2.topRating('hard')[0].rating, 30);
-    assert.strictEqual(st2.topRating('normal').length, 0, '名次積分依難度分開');
+    assert(st2.recordRating(ratings[0], 'normal'));
+    assert.strictEqual(st2.topRating()[0].rating, 60, '名次積分各難度合計');
     assert(st2.recordRating(ratings[1], 'hard'), '少於四個帳號也能記');
     assert(!st2.recordRating([]), '至少一個帳號');
     assert(!st2.recordRating([ratings[0][0], ratings[0][0]]), '帳號不能重複');
