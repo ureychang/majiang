@@ -2471,21 +2471,23 @@
     }
     html += '<div class="modal-actions">';
     const meReady = v.seats[v.mySeat].ready;
-    html += `<button class="btn gold-main big" id="btnNext" ${meReady ? 'disabled' : ''}>${meReady ? '已準備，等待其他玩家…' : '下一局'}</button>`;
+    html += `<div class="res-row"><button class="btn gold-main" id="btnNext" ${meReady ? 'disabled' : ''}>${meReady ? '已準備' : '下一局'}</button>`;
+    html += '<button class="btn res-leave" id="btnResLeave">離開</button></div>';
     const waiting = v.seats.filter((s) => !s.ai && !s.ready).map((s) => s.name);
-    if (meReady && waiting.length) html += `<p class="hint">等待：${waiting.map(esc).join('、')}</p>`;
-    html += '<div class="res-sub"><button class="btn ghost small" id="btnPeek">查看牌桌</button><button class="btn res-leave" id="btnResLeave">離開</button></div></div></div>';
+    html += `<p class="hint" id="resWait">${meReady && waiting.length ? `等待：${waiting.map(esc).join('、')}` : ''}</p>`;
+    html += '<button class="btn ghost small" id="btnPeek">查看牌桌</button></div></div>';
     box.innerHTML = html;
     box.classList.remove('hidden');
     $('#btnNext').onclick = () => ready();
-    // 好友對戰：結算畫面有時限（伺服器 endDeadline），按鈕上顯示幾秒後自動開下一局
+    // 好友對戰：結算畫面有時限（伺服器 endDeadline），按鈕下方顯示幾秒後自動開下一局（按鈕只放短字，兩顆按鈕才排得下一列）
     clearInterval(S.endTick);
     if (v.endDeadline) {
+      const base = meReady && waiting.length ? `等待：${waiting.map(esc).join('、')}・` : '';
       const tick = () => {
-        const btn = $('#btnNext');
-        if (!btn || !S.view || S.view.endDeadline !== v.endDeadline) { clearInterval(S.endTick); return; }
+        const el = $('#resWait');
+        if (!el || !S.view || S.view.endDeadline !== v.endDeadline) { clearInterval(S.endTick); return; }
         const left = Math.max(0, Math.ceil((v.endDeadline - (Date.now() + S.clockOffset)) / 1000));
-        btn.textContent = `${meReady ? '已準備，等待其他玩家…' : '下一局'}（${left} 秒後自動開始）`;
+        el.innerHTML = `${base}${left} 秒後自動開始下一局`;
       };
       tick();
       S.endTick = setInterval(tick, 1000);

@@ -204,9 +204,11 @@ input, button { font: inherit; }
 .field input[readonly] { background: var(--cream-2); color: var(--brown-2); cursor: default; }
 .field input[readonly]:focus { border-color: var(--cream-3); }
 .join-row { display: flex; gap: 8px; align-items: center; }
-.modal-actions .res-sub { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 4px; } /* 結算畫面：查看牌桌、離開 */
-.btn.res-leave { height: 44px; padding: 0 30px; border: 3px solid #d99a2b; border-radius: 999px; background: #fff4dc; box-shadow: 0 3px 0 #c07a0c;
-  color: #6b3a22; font-size: 1rem; font-weight: 900; letter-spacing: 2px; text-indent: 2px; }
+.modal-actions .res-row { display: flex; justify-content: center; align-items: center; gap: 12px; } /* 結算畫面：下一局、離開並排 */
+.modal-actions .res-row .btn { flex: none; width: auto; min-width: 136px; height: 52px; padding: 0 26px 6px; }
+.modal-actions #resWait:empty { display: none; }
+.btn.res-leave { border: 3px solid #d99a2b; border-radius: 999px; background: #fff4dc; box-shadow: 0 3px 0 #c07a0c;
+  color: #6b3a22; font-size: 1.1rem; font-weight: 900; letter-spacing: 2px; text-indent: 2px; padding-bottom: 3px !important; }
 .btn.res-leave:active { transform: translateY(2px); box-shadow: 0 1px 0 #c07a0c; }
 /* 金框面板（好友對戰、設定、等待房間共用）：沿用背包商城的設計——紅彩帶貓咪標題、金色外框、金色圓形關閉鈕、金色主按鈕、粉紅次按鈕 */
 .sheet.gold-panel { overflow: visible; max-height: none; margin: auto; padding: 0 18px 18px; border: 6px solid #f2b42a; border-radius: 28px;
