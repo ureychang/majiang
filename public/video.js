@@ -17,7 +17,7 @@
     selfEl: null,
     busy: { video: false, audio: false }, // 各自鎖住，連按鏡頭再按麥克風也不會被吃掉
     fails: new Map(), // seat -> { n, until }：連線失敗後等一段時間再重連（2、4、8…秒，最多 60 秒）
-    // 自己按過鏡頭或麥克風才開始連線：沒按過就不建連線、也不回應別人的 offer，避免 ICE 候選洩漏公網 IP
+    // 自己按過鏡頭或麥克風才主動發起連線；沒按過的人只接受別人的連線（只收看、不送畫面），這樣一方開視訊另一方也看得到
     joined: false,
     lastView: null,
   };
@@ -118,7 +118,7 @@
   }
   async function handleSignal(from, d) {
     if (!R.active || !d || typeof d !== 'object' || from === R.mySeat) return;
-    if (!R.joined) return; // 還沒開過鏡頭／麥克風：不回應任何握手
+    // 還沒開過鏡頭／麥克風也照樣回應：只收看對方的畫面和聲音
     let p = R.peers.get(from) || createPeer(from);
     try {
       if (d.desc) {
@@ -150,13 +150,13 @@
     if (!R.active || R.mySeat !== v.mySeat) { stop(); R.active = true; R.mySeat = v.mySeat; }
     R.lastView = v;
     showBar(true);
-    if (!R.joined) return;
     for (let s = 0; s < 4; s++) {
       if (s === R.mySeat) continue;
       const info = (v.seats && v.seats[s]) || {};
       const live = info.human && info.connected;
       const f = R.fails.get(s);
-      if (live && !R.peers.has(s) && !(f && Date.now() < f.until)) createPeer(s);
+      // 沒開過鏡頭／麥克風的人不主動連（等開了的人來連），但對方斷線一樣要收掉
+      if (R.joined && live && !R.peers.has(s) && !(f && Date.now() < f.until)) createPeer(s);
       if (!live && R.peers.has(s)) dropPeer(s);
     }
   }
