@@ -1941,6 +1941,7 @@ body.fx-off *, body.fx-off *::before, body.fx-off *::after { animation-iteration
 /* 休閒場結算：依難度顯示「在好友場可得」的積分和金幣（只顯示，不計入） */
 .solo-gain { margin: .5rem auto 0; padding: .35rem .9rem; width: fit-content; max-width: 100%; text-align: center; font-size: .9rem; color: #7a4a2a; background: #fff3dc; border: 2px dashed #e9b97c; border-radius: 12px; }
 .solo-gain b { font-size: 1.05em; }
+.solo-gain span { white-space: nowrap; }
 .solo-gain b.plus { color: #2f9a4a; }
 .solo-gain b.minus { color: #d0463f; }
 .solo-gain small { display: block; font-size: .75em; color: #a07a5a; }

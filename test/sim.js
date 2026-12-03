@@ -419,6 +419,7 @@ const asyncTests = (async () => {
   await new Promise((res) => setTimeout(res, 20));
   assert.deepStrictEqual([recs[1].list[0].delta, recs[1].list[0].coins, recs[1].level], [300, 240, 'hard'], '困難：得分、金幣加倍');
   assert.strictEqual(acc.wallet('player2').coins, c0 + Shop.COIN_PER_HAND + 240, '困難的金幣真的發進錢包');
+  assert(a.sent.some((m) => m.t === 'wallet' && m.gain === 240 && m.pts === 300 && m.level === 'hard'), '通知玩家這局記進戰績的加權得分');
   room.rateLevel = 'easy';
   room.table.onHandEnd([{ seat: sa, name: '甲', delta: -75, win: false }]);
   await new Promise((res) => setTimeout(res, 20));

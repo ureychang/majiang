@@ -648,7 +648,12 @@
         break;
       case 'wallet': // 伺服器錢包更新：每局金幣、用掉的道具
         if (S.acct.token) setWallet(msg.wallet);
-        if (msg.gain) setTimeout(() => toast(`🪙 獲得 ${msg.gain} 金幣${msg.win ? '（胡牌獎勵）' : ''}`), 1200);
+        if (msg.gain) {
+          const k = MJShop.levelRate(msg.level);
+          const pts = typeof msg.pts === 'number' ? `・戰績 ${signed(msg.pts)} 分` : '';
+          const rate = k !== 1 && LEVEL_NAMES[msg.level] ? `（電腦${LEVEL_NAMES[msg.level]} ×${k}）` : '';
+          setTimeout(() => toast(`🪙 獲得 ${msg.gain} 金幣${msg.win ? '（含胡牌獎勵）' : ''}${pts}${rate}`), 1200);
+        }
         break;
       case 'chat':
         addChat(msg);
@@ -2462,7 +2467,7 @@
     if (S.mode === 'solo' && LEVEL_NAMES[v.aiLevel]) {
       const win = r.type === 'win' && r.winner === v.mySeat;
       const pts = Math.round(r.delta[v.mySeat] * MJShop.levelRate(v.aiLevel));
-      html += `<p class="solo-gain">電腦${LEVEL_NAMES[v.aiLevel]}：這局在好友場可得 <b class="${pts < 0 ? 'minus' : pts > 0 ? 'plus' : ''}">${pts > 0 ? '+' : ''}${pts}</b> 分、🪙 <b>${MJShop.coinGain(v.aiLevel, win)}</b> 金幣<small>休閒場是練習模式，不計入</small></p>`;
+      html += `<p class="solo-gain"><span>電腦${LEVEL_NAMES[v.aiLevel]}：</span><span>這局在好友場可得</span> <span><b class="${pts < 0 ? 'minus' : pts > 0 ? 'plus' : ''}">${pts > 0 ? '+' : ''}${pts}</b> 分、</span><span>🪙 <b>${MJShop.coinGain(v.aiLevel, win)}</b> 金幣</span><small>休閒場是練習模式，不計入</small></p>`;
     }
     html += '<div class="modal-actions">';
     const meReady = v.seats[v.mySeat].ready;
