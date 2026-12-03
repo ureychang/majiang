@@ -71,13 +71,14 @@
   const catSrc = (a) => `/img/cats/${AVATARS.includes(a) ? a : 'c01'}.webp`;
   const catImg = (a, cls) => `<img class="${cls || 'avatar'}" src="${catSrc(a)}" alt="">`;
   // 表情動畫（8 格精靈圖，tools/build_expressions.py 產生）：有圖的貓在這些反應時改播動畫
-  // 十二種表情 24 隻貓都畫好了（yum、love、win 在下面補上）；之後若新增只畫了部分貓的表情，在這裡改成列出有圖的貓
+  // 十三種表情 24 隻貓都畫好了（yum、love、win、dealin 在下面補上）；之後若新增只畫了部分貓的表情，在這裡改成列出有圖的貓
   const EXPR = Object.fromEntries(['happy', 'angry', 'sad', 'slam', 'think', 'nervous', 'scared', 'sleepy', 'play'].map((k) => [k, AVATARS]));
   EXPR.yum = AVATARS;
   EXPR.win = AVATARS; // 胡牌：驚喜→舉手歡呼噴紙花→落回，圖裡畫了紙花、閃光、星星
+  EXPR.dealin = AVATARS; // 放槍：僵住→臉發青→石化→靈魂飄出→吸回→嘆氣，圖裡畫了裂痕、靈魂、小烏雲
   EXPR.love = AVATARS;
-  // 放槍（shock）、自己打出的牌被吃碰槓（mad）時播生氣動畫；一局結束沒胡的人（slump）播難過動畫；聽牌（tenpai）播開心動畫
-  const EXPR_OF = { win: 'win', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'yum', love: 'love', tenpai: 'happy', shock: 'angry', mad: 'angry', slump: 'sad', slam: 'slam', think: 'think', hurry: 'nervous', flinch: 'scared', sleep: 'sleepy', off: 'sleepy', play: 'play' };
+  // 放槍（shock）播放槍動畫；自己打出的牌被吃碰槓（mad）時播生氣動畫；一局結束沒胡的人（slump）播難過動畫；聽牌（tenpai）播開心動畫
+  const EXPR_OF = { win: 'win', chi: 'happy', pong: 'happy', kong: 'happy', yum: 'yum', love: 'love', tenpai: 'happy', shock: 'dealin', mad: 'angry', slump: 'sad', slam: 'slam', think: 'think', hurry: 'nervous', flinch: 'scared', sleep: 'sleepy', off: 'sleepy', play: 'play' };
   // 表情精靈圖自己畫了特效（生氣的💢、難過的淚滴、思考泡泡、毛線球……），不再疊程式特效；只有吃碰槓、聽牌、胡牌還有程式畫的特效
   const seatCat = (a, kind) => {
     const ex = EXPR_OF[kind];
