@@ -1155,7 +1155,7 @@ body.wide.tall .seat-left .pplate, body.wide.tall .seat-right .pplate { left: 4p
 body.wide.tall .seat-left .pplate .wind, body.wide.tall .seat-right .pplate .wind { display: none; }
 body.wide.tall .seat-left .pname, body.wide.tall .seat-right .pname { max-width: none; font-size: 25px; }
 body.wide.tall .seat-bottom { display: block; left: 14px; top: 1306px; width: 240px; height: 90px; } /* 靠左，右邊整塊留給自己的碰槓 */
-body.wide.tall .seat-bottom .pcat { left: 52px; top: -118px; width: 130px; } /* 自己的貓坐在名牌上方的桌緣（手牌下面、右邊碰槓區不受影響） */
+body.wide.tall .seat-bottom .pcat { left: 36px; top: -128px; width: 160px; } /* 自己的貓和其他家一樣大，坐在名牌上方的桌緣（手牌下面、右邊碰槓區不受影響） */
 body.wide.tall .seat-bottom .pplate { left: 0; top: 0; transform: scale(.82); transform-origin: left top; }
 
 /* 副露、花牌 */
@@ -1183,7 +1183,7 @@ body.wide.tall .ci-last { top: calc(100% - 22px); font-size: 22px; }
 
 /* 下方：按鈕、手牌 */
 body.wide.tall .felt-bottom {
-  left: 12px; top: 832px; width: 726px; height: 344px; /* 底邊 1176：兩排手牌連標籤都在綠色桌面內 */
+  left: 12px; top: 806px; width: 726px; height: 344px; /* 底邊 1150：兩排手牌連標籤都在綠色桌面內，下面留給自己的貓 */
   flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px;
 }
 /* 自己的碰槓和花牌：名牌右邊整塊空間（桌緣到底部按鈕上方），牌放大到看得清楚 */
