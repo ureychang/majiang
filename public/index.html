@@ -37,9 +37,9 @@
 
   <!-- 設定 -->
   <div id="settingsPanel" class="modal panel hidden" role="dialog" aria-modal="true" aria-label="設定">
-    <div class="sheet">
-      <button class="sheet-close" data-close aria-label="關閉">✕</button>
-      <h2>設定</h2>
+    <div class="sheet gold-panel">
+      <button class="sheet-close panel-x" data-close aria-label="關閉">✕</button>
+      <div class="panel-head"><img class="panel-banner" src="/img/m/shop-banner.webp" alt="" width="680" height="232"><h2 class="panel-title">設定</h2></div>
       <div class="field">
         <span>選擇你的貓咪</span>
         <div class="avatar-grid" id="avatarGrid"></div>
@@ -86,7 +86,7 @@
         </ul>
       </details>
       <button class="btn big" id="btnRankS">🏆 排行榜／我的戰績</button>
-      <button class="btn primary big" data-close>完成</button>
+      <button class="btn gold-main big" data-close>完成</button>
     </div>
   </div>
 
@@ -157,15 +157,15 @@
 
   <!-- 好友對戰 -->
   <div id="friendsPanel" class="modal panel hidden" role="dialog" aria-modal="true" aria-label="好友對戰">
-    <div class="sheet purple">
-      <button class="sheet-close" data-close aria-label="關閉">✕</button>
-      <h2 class="friends-title"><img src="/img/ui/friends-title.webp" alt="好友對戰" width="604" height="279"></h2>
+    <div class="sheet gold-panel">
+      <button class="sheet-close panel-x" data-close aria-label="關閉">✕</button>
+      <div class="panel-head"><img class="panel-banner" src="/img/m/shop-banner.webp" alt="" width="680" height="232"><h2 class="panel-title">好友對戰</h2></div>
       <p class="sub">開一個房間，把邀請連結傳給朋友，2～4 人一起打，空位由電腦補上。</p>
-      <button id="btnCreate" class="btn img-btn" aria-label="建立房間"><span class="vh">建立房間</span></button>
+      <button id="btnCreate" class="btn gold-main big">建立房間</button>
       <div class="divider"><span>或輸入朋友的房號</span></div>
       <div class="join-row">
         <input id="codeInput" maxlength="4" placeholder="房號" autocapitalize="characters" autocomplete="off">
-        <button id="btnJoin" class="btn img-btn" aria-label="加入"><span class="vh">加入</span></button>
+        <button id="btnJoin" class="btn pink-sub">加入</button>
       </div>
     </div>
   </div>
@@ -174,8 +174,8 @@
   <section id="room" class="screen">
     <div class="lobby-sky"></div>
     <div class="lobby-desk"></div>
-    <div class="sheet room-sheet purple">
-      <h2>好友對戰</h2>
+    <div class="sheet room-sheet gold-panel">
+      <div class="panel-head"><img class="panel-banner" src="/img/m/shop-banner.webp" alt="" width="680" height="232"><h2 class="panel-title">好友對戰</h2></div>
       <p class="sub">房號</p>
       <div id="roomCode" class="room-code">----</div>
       <button id="btnCopy" class="btn small">📋 複製邀請連結</button>
@@ -185,7 +185,7 @@
         <span>電腦難度<em id="levelNote" class="note"></em></span>
         <div class="seg" id="levelRoom"><button data-level="easy">簡單</button><button data-level="normal">普通</button><button data-level="hard">困難</button></div>
       </div>
-      <button id="btnStart" class="btn purple big">開始遊戲</button>
+      <button id="btnStart" class="btn gold-main big">開始遊戲</button>
       <p id="waitHost" class="hint">等待房主開始遊戲…</p>
       <button id="btnLeaveRoom" class="btn ghost">離開房間</button>
     </div>
