@@ -2268,3 +2268,29 @@ html body.wide .mode-pill, html body.wide.tall .mode-pill {
 html body.wide .mode-pill .exit-ico { font-size: 1.2em; transform: translateY(-.08em); color: #e0568a; }
 html body.wide.tall .mode-pill { --kh: 58px; }
 html body.wide .mode-pill:active { transform: translateY(calc(var(--kh) * .04)); }
+
+/* ===== 設計師檢查後的修正（純 CSS） ===== */
+/* 名牌上的「電腦」標籤：字放大、改成暖棕色，跟整套暖色一致 */
+.pname .ai-tag { font-size: .78em; background: #b98a66; padding: .1em .5em; vertical-align: .1em; }
+/* 網頁版設定／好友對戰面板：放大 1.25 倍（約 500px 寬、內文約 16px） */
+@media (min-width: 1100px) and (min-height: 700px) {
+  body.wide:not(.tall) .modal.panel > .sheet { zoom: 1.25; }
+}
+/* 短說明平均分行，不讓「補上。」這種兩三個字單獨掉到下一行 */
+.sheet p.sub, .sheet .hint, .sheet .field > span, .sheet .divider span { text-wrap: balance; }
+.sheet p, .sheet li { text-wrap: pretty; }
+/* 等待房間「電腦難度」標題置中，跟面板其他內容一致 */
+.room-sheet .field > span { display: block; text-align: center; }
+/* 登入／註冊／忘記密碼是分頁：比送出按鈕小一號，看得出不是同一種按鈕 */
+html .seg.acct-tabs button { --kh: 34px; }
+/* 直式戰績：上方 5 格把標籤放回來（放在卡片下方） */
+body.tall .stats-dp > .sp-card { margin-bottom: 1.35em; }
+body.tall .stats-dp > .sp-card::before { content: attr(data-label); position: absolute; left: -4px; right: -4px; top: calc(100% + .2em); bottom: auto;
+  text-align: center; font-size: .72rem; font-weight: 800; color: #8d5531; white-space: nowrap; }
+/* 戰績沒有內容可捲時，藏起上下捲動鈕（app.js 會加 .no-scroll） */
+.stats-dp.no-scroll .sp-up, .stats-dp.no-scroll .sp-down { display: none; }
+/* 商城列表：購買鈕和說明字放大 */
+.shop-v2 .sx-r-buy { --kh: 58px; width: auto; }
+.shop-v2 .sx-r-text small { font-size: 22px; }
+/* 設定裡的勾選框、音量滑桿：改成金色，跟整套按鈕一致 */
+.sheet input[type="checkbox"], .sheet input[type="range"] { accent-color: #f5a623; }

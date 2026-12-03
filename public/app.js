@@ -859,6 +859,13 @@
   }));
   document.querySelector('.sp-up').onclick = () => $('#spList').scrollBy({ top: -260, behavior: 'smooth' });
   document.querySelector('.sp-down').onclick = () => $('#spList').scrollBy({ top: 260, behavior: 'smooth' });
+  // 清單短到不用捲時，藏起上下捲動鈕
+  {
+    const list = $('#spList');
+    const syncScroll = () => list.closest('.stats-dp').classList.toggle('no-scroll', list.scrollHeight <= list.clientHeight + 4);
+    new MutationObserver(syncScroll).observe(list, { childList: true, subtree: true });
+    new ResizeObserver(syncScroll).observe(list);
+  }
   $('#btnRank').onclick = () => openStats('rank');
   $('#btnStats').onclick = () => openStats('me');
   $('#btnBagG').onclick = openShop;
