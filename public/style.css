@@ -1765,8 +1765,16 @@ body.wide.tall .fx-callout { width: 200px; }
 .pfx .fx-bolt svg { width: 100%; height: 100%; display: block; overflow: visible; }
 /* 閃電頂端淡入，看起來是從空中劈下來，不會有一刀切平的頭 */
 .pfx .fx-bolt svg { -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%); mask-image: linear-gradient(180deg, transparent 0%, #000 22%); }
-.fx-bolt .bolt-glow { fill: #b06cff; stroke: #7d3fe0; stroke-width: 6; stroke-linejoin: round; filter: drop-shadow(0 0 8px #c39bff) drop-shadow(0 0 16px #a46cff); }
-.fx-bolt .bolt-core { fill: #fff; transform: scale(.5); transform-origin: 50% 50%; transform-box: fill-box; }
+/* 畫布左右各留 40 單位給光暈：頂端淡入的遮罩只蓋得到框內，光暈超出框會被切掉 */
+.pfx .fx-bolt { width: 89%; }
+.fx-bolt .b-out { fill: #5b22b8; stroke: #5b22b8; stroke-width: 5; stroke-linejoin: round; filter: drop-shadow(0 0 6px #d4b3ff) drop-shadow(0 0 14px #a46cff); }
+.fx-bolt .b-fill { fill: url(#boltGrad); }
+.fx-bolt .b-core { fill: #fff; stroke: #fff; stroke-width: .5; }
+/* 兩種形狀交替，閃的時候像真的電光在跳 */
+.fx-bolt .b1 { animation: bolt-a 1.2s steps(1) both; animation-delay: var(--rxd, 0ms); }
+.fx-bolt .b2 { opacity: 0; animation: bolt-b 1.2s steps(1) both; animation-delay: var(--rxd, 0ms); }
+@keyframes bolt-a { 0%, 22% { opacity: 1; } 23%, 33% { opacity: 0; } 34%, 100% { opacity: 1; } }
+@keyframes bolt-b { 0%, 22% { opacity: 0; } 23%, 33% { opacity: 1; } 34%, 100% { opacity: 0; } }
 @keyframes bolt-strike {
   0% { clip-path: inset(-30% -150% 100% -150%); opacity: 1; }
   14% { clip-path: inset(-30% -150% -30% -150%); opacity: 1; }
