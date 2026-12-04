@@ -2322,8 +2322,8 @@ body.tall .stats-dp > .sp-card::before { content: attr(data-label); position: ab
 .rbtn { position: absolute; inset: 0; display: block; background: url("/img/ui/btn-round.webp") center / contain no-repeat; container-type: inline-size;
   filter: drop-shadow(0 4px 5px rgba(90,50,30,.3)); }
 .hot .rbtn { inset: -16px; }
-.rbtn .rb-ico, .round-btn .rbtn .rb-ico, .hot .rbtn .rb-ico { position: absolute; left: 28%; top: 20.7%; width: 44%; height: 44%; object-fit: contain; filter: none; }
-.rbtn i { position: absolute; left: 0; right: 0; top: 66.7%; text-align: center; font-style: normal; font-family: var(--font-ui); font-weight: 700;
+.rbtn .rb-ico, .round-btn .rbtn .rb-ico, .hot .rbtn .rb-ico { position: absolute; left: 28%; top: 14.8%; width: 44%; height: 44%; object-fit: contain; filter: none; }
+.rbtn i { position: absolute; left: 0; right: 0; top: 60.8%; text-align: center; font-style: normal; font-family: var(--font-ui); font-weight: 700;
   font-size: 16cqw; line-height: 1; color: #5a2e17; white-space: nowrap; }
 
 /* 牌桌右上方鈕、底部鈕：空底＋圖示＋字 */
