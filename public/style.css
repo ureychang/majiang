@@ -1924,15 +1924,12 @@ body.tall #spLogin { width: 204px; height: 56px; margin-top: 12px; padding: 0 0 
 
 /* ---- 寬版三張面板拆層：底圖只有框內內容（*-base），外框用共用金框（::before），上方彩帶與角落裝飾另一層（*-over，::after）----
    圖層畫布和原圖同尺寸、同座標，按鈕和文字的位置都不用動 */
-body.wide:not(.tall) .rank-dp { background-image: url("/img/panel/rank-base.webp"); }
 body.wide:not(.tall) .shop-dp { background-image: url("/img/panel/shop-base.webp"); }
 body.wide:not(.tall) .dpanel::before { content: ''; position: absolute; box-sizing: border-box; pointer-events: none;
   border: 110px solid transparent; border-image: url("/img/m/panel-ring.webp") 85 / 110px; } /* 中空版金框：框內透明，不會蓋到底圖內容 */
-body.wide:not(.tall) .rank-dp::before { left: 46px; top: 103px; width: 1442px; height: 888px; }
 body.wide:not(.tall) .stats-dp::before { left: -1px; top: 130px; width: 1532px; height: 874px; }
 body.wide:not(.tall) .shop-dp::before { left: -5px; top: 154px; width: 1681px; height: 783px; }
 body.wide:not(.tall) .dpanel::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: 0 0 / 100% 100% no-repeat; }
-body.wide:not(.tall) .rank-dp::after { background-image: url("/img/panel/rank-over.webp"); }
 /* 戰績緞帶改用 Codex 重畫的完整版（貓耳不碰畫布頂端、沒有殘影），這層往上多長 50px */
 body.wide:not(.tall) .sp-title { top: 157px; transform: translateY(-50%); }
 /* 商城原圖的貓耳被畫布頂端切掉，改用完整的緞帶圖；這層往上多長 40px 讓貓耳露出來 */
@@ -2384,3 +2381,27 @@ body.tall .stats-dp .sp-tab.sp-tab i { left: 36%; right: 4%; top: 22%; bottom: 2
 body.tall .stats-dp .sp-tab.sp-tab.on i { color: #4a2614; }
 /* 新牌桌背景：小老鼠移到右側地板空處 */
 body.wide .toy-mouse { left: 1478px; top: 578px; width: 124px; }
+
+/* ---- 排行榜 v2（寬版）：rank-blank.webp 已含外框、緞帶、頒獎台；排名列每列一張圖（前三名金銀銅，其餘米色），文字疊上去 ----
+   排名列圖由 Codex 的 1300×150 原圖把名字欄與兩個數值欄的中段拉長成 1906×150，在面板上顯示成 1245×98 */
+body.wide:not(.tall) .rank-dp { background: url("/img/panel/rank-blank.webp") 0 0 / 100% 100% no-repeat,
+  radial-gradient(circle at 768px 247px, #fff6ea 52px, transparent 53px), radial-gradient(circle at 578px 269px, #fff6ea 48px, transparent 49px),
+  radial-gradient(circle at 958px 269px, #fff6ea 48px, transparent 49px); } /* 頒獎台三個頭像框中間是透明的，沒人上榜時墊米色 */
+body.wide:not(.tall) .rank-dp::before, body.wide:not(.tall) .rank-dp::after { content: none; }
+body.wide:not(.tall) .rank-x { left: 1384px; top: 70px; width: 124px; height: 124px; z-index: 3; }
+body.wide:not(.tall) .rank-tabs { left: 128px; top: 186px; flex-direction: column; gap: 14px; }
+body.wide:not(.tall) .pod { background: #fff6ea; }
+body.wide:not(.tall) .pod-name { z-index: 2; font-size: 24px; line-height: 34px; max-width: 170px; }
+body.wide:not(.tall) .rrow { left: 145px; width: 1245px; height: 98px; background: url("/img/panel/rank-row-plain.webp") 0 0 / 100% 100% no-repeat; }
+body.wide:not(.tall) .rrow:nth-child(1) { background-image: url("/img/panel/rank-row-gold.webp"); }
+body.wide:not(.tall) .rrow:nth-child(2) { background-image: url("/img/panel/rank-row-silver.webp"); }
+body.wide:not(.tall) .rrow:nth-child(3) { background-image: url("/img/panel/rank-row-bronze.webp"); }
+body.wide:not(.tall) .rrow.me::before { inset: 4px 2px; border-radius: 49px; }
+body.wide:not(.tall) .rr-num, body.wide:not(.tall) .rr-num.baked { display: block; left: 60px; top: 22px; width: 60px; font-size: 34px; line-height: 54px; color: #fff;
+  text-shadow: 0 0 3px #6b3a1e, 0 2px 0 #6b3a1e; }
+body.wide:not(.tall) .rrow:nth-child(n+4) .rr-num { color: #6b3a1e; text-shadow: none; }
+body.wide:not(.tall) .rr-cat { left: 162px; top: 27px; width: 44px; height: 44px; }
+body.wide:not(.tall) .rr-name { left: 244px; top: 27px; width: 370px; font-size: 30px; color: #4a2614; }
+body.wide:not(.tall) .rr-pts { left: 690px; top: 27px; width: 224px; font-size: 30px; }
+body.wide:not(.tall) .rr-win { left: 988px; top: 29px; width: 224px; font-size: 24px; }
+

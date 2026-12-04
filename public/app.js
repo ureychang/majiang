@@ -751,8 +751,8 @@
     return r.json();
   }
   // 排行榜：頒獎台前三名 + 前五列（自己不在前五時，第五列換成自己）
-  const PODIUM = [[765, 208, 66], [433, 262, 56], [1100, 262, 56]];
-  const ROW_Y = [513, 607, 703, 795, 882];
+  const PODIUM = [[768, 247, 48], [578, 269, 44], [958, 269, 44]];
+  const ROW_Y = [451, 553, 655, 757, 859];
   async function loadRank(mode) {
     S.rankMode = mode;
     for (const b of document.querySelectorAll('#rankMode button')) b.classList.toggle('on', b.dataset.mode === mode);
@@ -769,7 +769,7 @@
     $('#podium').innerHTML = rows.slice(0, 3).map((r, i) => {
       const [x, y, rad] = PODIUM[i];
       return `<div class="pod p${i + 1}" style="left:${x - rad}px;top:${y - rad}px;width:${rad * 2}px;height:${rad * 2}px" title="${esc(r.name)}">${rankCat(catFor(r.name))}</div>
-        <div class="pod-name" style="left:${x - 80}px;top:${y + rad - 40}px">${esc(r.name)}</div>`;
+        <div class="pod-name" style="left:${x - 80}px;top:${y + rad + 48}px">${esc(r.name)}</div>`;
     }).join('');
     const show = rows.slice(0, 5);
     const mine = rows.find((r) => r.name === me);
