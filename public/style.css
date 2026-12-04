@@ -743,12 +743,12 @@ body.wide:not(.tall) .lobby-stage::before {
 .hot:hover { filter: brightness(1.06); background: rgba(255,255,255,.06); }
 .ls-solo { left: 296px; top: 300px; width: 526px; height: 424px; }
 .ls-friends { left: 848px; top: 300px; width: 524px; height: 428px; }
-.ls-settings { left: 1544px; top: 32px; width: 102px; height: 104px; border-radius: 50%; }
+.ls-settings { left: 1544px; top: 60px; width: 102px; height: 104px; border-radius: 50%; }
 /* 設定鈕：用獨立的按鈕圖整個蓋住背景原本畫的圓鈕（含陰影），背景不做修補 */
 .ls-settings img { position: absolute; left: -21px; top: -19px; width: 144px; height: 147px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(90,50,30,.3)); pointer-events: none; }
 .ls-settings:hover { background: transparent; }
 /* 排行榜鈕：使用者提供的按鈕圖（素材/btn-rank-settings.webp 左半），放在設定左邊、同樣大小 */
-.ls-rank { left: 1420px; top: 32px; width: 102px; height: 104px; border-radius: 50%; }
+.ls-rank { left: 1420px; top: 60px; width: 102px; height: 104px; border-radius: 50%; }
 .ls-rank img { position: absolute; left: -21px; top: -19px; width: 144px; height: 147px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(90,50,30,.3)); pointer-events: none; }
 .ls-rank:hover { background: transparent; }
 
@@ -2292,19 +2292,19 @@ body.tall .stats-dp > .sp-card::before { content: attr(data-label); position: ab
 /* 模式卡（大廳寬版熱區、直式／窄版共用） */
 .mcard { position: relative; display: block; width: 100%; aspect-ratio: 520 / 450; container-type: inline-size; }
 .mcard .mc-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.mcard .mc-title { position: absolute; left: 11%; right: 10%; top: 61.5%; height: 19.5%; display: flex; align-items: center; justify-content: center; gap: 2.6cqw;
-  font-family: var(--font-ui); font-weight: 900; font-size: 10.6cqw; line-height: 1; letter-spacing: .06em; color: #fff;
+.mcard .mc-title { position: absolute; left: 11%; right: 11.6%; top: 61.5%; padding-left: .06em; /* 對齊按鈕條中心（字距會多在右邊留一格） */ height: 19.5%; display: flex; align-items: center; justify-content: center; gap: 2.6cqw;
+  font-family: var(--font-ui); font-weight: 700; font-size: 10.6cqw; line-height: 1; letter-spacing: .06em; color: #fff;
   -webkit-text-stroke: .17em var(--mc); paint-order: stroke fill; white-space: nowrap; }
 .mcard .mc-ico { width: 13cqw; height: 13cqw; object-fit: contain; flex: none; animation: none; }
 .mcard .mc-sub { position: absolute; left: 8%; right: 8%; top: 82.5%; height: 12%; display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-ui); font-weight: 900; font-size: 5.6cqw; letter-spacing: .1em; color: var(--mc); white-space: nowrap; }
+  font-family: var(--font-ui); font-weight: 700; font-size: 5.6cqw; letter-spacing: .1em; padding-left: .1em; color: var(--mc); white-space: nowrap; }
 .mc-solo { --mc: #c4476a; }
 .mc-friends { --mc: #7a52c0; }
 .mode-card img { animation: none; }
 .mode-card .mcard { animation: card-bob 3.2s var(--ease-in-out) infinite; }
 .mode-card + .mode-card .mcard { animation-delay: -1.6s; }
 .hot .mcard { width: 556px; margin: -34px 0 0 -15px; filter: drop-shadow(0 10px 12px rgba(107,58,30,.28)); }
-.ls-logo { position: absolute; left: 26px; top: 14px; width: 430px; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(107,58,30,.25)); }
+.ls-logo { position: absolute; left: 26px; top: 44px; width: 430px; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(107,58,30,.25)); }
 
 /* 圓鈕：空圓底＋圖示＋字 */
 .round-btn { position: relative; }
@@ -2312,7 +2312,7 @@ body.tall .stats-dp > .sp-card::before { content: attr(data-label); position: ab
   filter: drop-shadow(0 4px 5px rgba(90,50,30,.3)); }
 .hot .rbtn { inset: -16px; }
 .rbtn .rb-ico, .round-btn .rbtn .rb-ico, .hot .rbtn .rb-ico { position: absolute; left: 28%; top: 15%; width: 44%; height: 44%; object-fit: contain; filter: none; }
-.rbtn i { position: absolute; left: 0; right: 0; top: 61%; text-align: center; font-style: normal; font-family: var(--font-ui); font-weight: 900;
+.rbtn i { position: absolute; left: 0; right: 0; top: 61%; text-align: center; font-style: normal; font-family: var(--font-ui); font-weight: 700;
   font-size: 16cqw; line-height: 1; color: #5a2e17; white-space: nowrap; }
 
 /* 牌桌右上方鈕、底部鈕：空底＋圖示＋字 */
