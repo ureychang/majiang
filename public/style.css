@@ -274,6 +274,8 @@ input, button { font: inherit; }
   line-height: 1; flex-shrink: 0; position: relative;
   font-family: "Songti TC", "Noto Serif TC", "PMingLiU", serif; font-weight: 800;
   color: #222;
+  /* 牌放在吃碰槓按鈕裡時不要繼承按鈕文字的描邊和字距，不然小牌的字會糊成一團 */
+  -webkit-text-stroke: 0; letter-spacing: 0; text-indent: 0;
 }
 .tile .n { font-size: calc(var(--w) * .48); }
 .tile .suit { width: 90%; height: auto; max-height: 90%; display: block; }
@@ -1660,6 +1662,8 @@ body.tall .round-btn.btn-settings-img { width: 66px; height: 66px; margin: -3px 
   animation: banner-in .45s var(--ease-back), fade-out .4s var(--ease-in) 1.5s forwards;
 }
 @keyframes banner-in { from { transform: translate(-50%, -50%) scale(.3); opacity: 0; } }
+/* 直式：中央框跟左右兩家名牌同高，橫幅放正中會壓到名牌，往下移到中央框下半部 */
+body.wide.tall .fx-banner { margin-top: 60px; }
 
 /* ── 吃、碰：名牌閃一次金框＋上方字卡 ── */
 .pcard.rx-chi .pplate, .pcard.rx-pong .pplate { animation: plate-flash 1s var(--ease-out) backwards; animation-delay: var(--rxd, 0ms); }
