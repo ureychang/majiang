@@ -473,7 +473,7 @@ input, button { font: inherit; }
 .hand .tile.drawn { margin-left: calc(var(--tw) * .35); }
 .hand .tile.drawn::before, .hand .tile.sel::before {
   content: ''; position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
-  border: 8px solid transparent; border-top: 10px solid var(--gold); filter: drop-shadow(0 1px 0 #b8860b);
+  border: 8px solid transparent; border-top: 10px solid #3fb6ff; filter: drop-shadow(0 1px 0 #164a7a);
 }
 .hand:not(.can-play) .tile { cursor: default; }
 
@@ -886,10 +886,10 @@ body.wide .actions { display: contents; }
 body.wide .me-bar { flex-wrap: nowrap; gap: 8px; --sw: calc(var(--tw) * .62); padding-bottom: 4px; }
 body.wide .hand { min-height: 0; padding-top: 0; gap: 3px; }
 body.wide .hand .tile.drawn { margin-left: calc(var(--tw) * .3); }
-body.wide .hand .tile.sel { transform: translateY(-20px) !important; box-shadow: none; filter: drop-shadow(0 0 6px rgba(255,200,60,.95)); }
+body.wide .hand .tile.sel { transform: translateY(-20px) !important; box-shadow: none; filter: drop-shadow(0 0 6px rgba(60,170,255,.95)); }
 body.wide .hand .tile.drawn::before, body.wide .hand .tile.sel::before {
-  top: -46px; border-width: 20px; border-top-width: 26px; border-top-color: #ffa41b;
-  filter: drop-shadow(0 0 0 #6b3a1e) drop-shadow(1.5px 0 0 #6b3a1e) drop-shadow(-1.5px 0 0 #6b3a1e) drop-shadow(0 2px 0 #6b3a1e) drop-shadow(0 3px 4px rgba(0,0,0,.35));
+  top: -46px; border-width: 20px; border-top-width: 26px; border-top-color: #3fb6ff; /* 自己要打的牌：箭頭跟自己打出的河牌一樣用藍色 */
+  filter: drop-shadow(0 0 0 #164a7a) drop-shadow(1.5px 0 0 #164a7a) drop-shadow(-1.5px 0 0 #164a7a) drop-shadow(0 2px 0 #164a7a) drop-shadow(0 3px 4px rgba(0,0,0,.35));
   animation: tri-bob 1s var(--ease-in-out) infinite;
 }
 @keyframes tri-bob { 50% { transform: translate(-50%, -6px); } }
