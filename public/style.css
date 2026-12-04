@@ -2295,10 +2295,10 @@ body.tall .stats-dp > .sp-card::before { content: attr(data-label); position: ab
 .mcard .mc-ico { width: 13cqw; height: 13cqw; object-fit: contain; flex: none; animation: none; }
 /* 兩張卡片的圖示：看得到的部分一樣高
    （爪印圖內容 117×105、貓頭圖內容 124×76，都在 128 方格裡，所以框的大小不同） */
-.mcard .mc-title { justify-content: center; padding: 0 0 0 .06em; gap: 0; }
+.mcard .mc-title { justify-content: center; padding: 0 0 0 .06em; gap: 0; transform: translateY(-.76cqw); } /* 字的筆畫和按鈕條上下等距：整列上移，圖示再往回拉到原位 */
 /* 圖示＋字整組置中在按鈕條上；圖示和字之間看得到的距離兩張都是 3cqw（扣掉圖檔四周的透明邊） */
-.mcard .mc-ico { width: 14cqw; height: 14cqw; margin: 0 2.34cqw 0 -.55cqw; position: relative; top: -.27cqw; }
-.mc-friends .mc-ico { width: 19.4cqw; height: 19.4cqw; margin: 0 2.7cqw 0 -.3cqw; top: -.9cqw; }
+.mcard .mc-ico { width: 14cqw; height: 14cqw; margin: 0 2.34cqw 0 -.55cqw; position: relative; top: .49cqw; }
+.mc-friends .mc-ico { width: 19.4cqw; height: 19.4cqw; margin: 0 2.7cqw 0 -.3cqw; top: -.14cqw; }
 .mcard .mc-sub { position: absolute; left: 8%; right: 8%; top: 82.5%; height: 12%; display: flex; align-items: center; justify-content: center;
   font-family: var(--font-ui); font-weight: 700; font-size: 5.6cqw; letter-spacing: .1em; padding-left: .1em; color: var(--mc); white-space: nowrap; }
 .mc-solo { --mc: #c4476a; }
