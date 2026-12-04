@@ -14,10 +14,11 @@
   <!-- 大廳 -->
   <section id="lobby" class="screen active">
     <div class="lobby-stage stage-box">
-      <button class="hot ls-solo" data-go="solo" aria-label="休閒場：單機對電腦"></button>
-      <button class="hot ls-friends" data-go="friends" aria-label="好友對戰：開房間多人"></button>
-      <button class="hot ls-rank" id="btnRankL" aria-label="排行榜"><img src="/img/ui/btn-rank-round.webp" alt=""></button>
-      <button class="hot ls-settings" data-go="settings" aria-label="設定"><img src="/img/ui/btn-settings.webp" alt=""></button>
+      <img class="ls-logo" src="/img/logo.webp" alt="喵喵麻將">
+      <button class="hot ls-solo" data-go="solo" aria-label="休閒場：單機對電腦"><span class="mcard mc-solo"><img class="mc-img" src="/img/card-solo.webp" alt=""><b class="mc-title"><img class="mc-ico" src="/img/kit/ico-paw-white.webp" alt="">休閒場</b><small class="mc-sub">輕鬆對戰・自由玩</small></span></button>
+      <button class="hot ls-friends" data-go="friends" aria-label="好友對戰：開房間多人"><span class="mcard mc-friends"><img class="mc-img" src="/img/card-friends.webp" alt=""><b class="mc-title"><img class="mc-ico" src="/img/kit/ico-people.webp" alt="">好友對戰</b><small class="mc-sub">邀請好友・一起玩</small></span></button>
+      <button class="hot ls-rank" id="btnRankL" aria-label="排行榜"><span class="rbtn"><img class="rb-ico" src="/img/kit/ico-trophy.webp" alt=""><i>排行榜</i></span></button>
+      <button class="hot ls-settings" data-go="settings" aria-label="設定"><span class="rbtn"><img class="rb-ico" src="/img/kit/ico-gear.webp" alt=""><i>設定</i></span></button>
     </div>
     <div class="lobby-sky"></div>
     <div class="lobby-desk"></div>
@@ -25,13 +26,13 @@
     <header class="lobby-top">
       <img class="logo-img" src="/img/logo.webp" alt="喵喵麻將">
       <div class="round-btns">
-        <button class="round-btn btn-settings-img" id="btnRank" aria-label="排行榜"><img src="/img/ui/btn-rank-round.webp" alt=""></button>
-        <button class="round-btn btn-settings-img" id="btnSettings" aria-label="設定"><img src="/img/ui/btn-settings.webp" alt=""></button>
+        <button class="round-btn btn-settings-img" id="btnRank" aria-label="排行榜"><span class="rbtn"><img class="rb-ico" src="/img/kit/ico-trophy.webp" alt=""><i>排行榜</i></span></button>
+        <button class="round-btn btn-settings-img" id="btnSettings" aria-label="設定"><span class="rbtn"><img class="rb-ico" src="/img/kit/ico-gear.webp" alt=""><i>設定</i></span></button>
       </div>
     </header>
     <main class="mode-cards">
-      <button class="mode-card" id="btnSolo" aria-label="休閒場：單機對電腦"><img src="/img/card-solo.webp" alt="休閒場 輕鬆對戰・自由玩"></button>
-      <button class="mode-card" id="btnFriends" aria-label="好友對戰：開房間多人"><img src="/img/card-friends.webp" alt="好友對戰 邀請好友・一起玩"></button>
+      <button class="mode-card" id="btnSolo" aria-label="休閒場：單機對電腦"><span class="mcard mc-solo"><img class="mc-img" src="/img/card-solo.webp" alt=""><b class="mc-title"><img class="mc-ico" src="/img/kit/ico-paw-white.webp" alt="">休閒場</b><small class="mc-sub">輕鬆對戰・自由玩</small></span></button>
+      <button class="mode-card" id="btnFriends" aria-label="好友對戰：開房間多人"><span class="mcard mc-friends"><img class="mc-img" src="/img/card-friends.webp" alt=""><b class="mc-title"><img class="mc-ico" src="/img/kit/ico-people.webp" alt="">好友對戰</b><small class="mc-sub">邀請好友・一起玩</small></span></button>
     </main>
     <button class="me-chip" id="btnMe"><img id="meCat" class="me-cat" src="" alt=""><span id="meName">玩家</span><span class="dot">·</span><span>電腦<b id="meLevel">普通</b></span><span class="edit">✎</span></button>
     <p id="connStatus" class="conn"></p>
@@ -221,8 +222,8 @@
       </div>
       <div class="seat seat-top" data-rel="2"></div>
       <div class="g-icons">
-        <button class="sq-btn" id="btnRankG"><img class="sq-img" src="/img/ui/btn-rank.webp" alt=""><img class="sq-ico" src="/img/icon-rank.webp" alt=""><span>排行榜</span></button>
-        <button class="sq-btn" id="btnBagG" aria-label="背包商城"><img class="sq-img" src="/img/ui/btn-bag.webp" alt=""><img class="sq-ico" src="/img/icon-bag.webp" alt=""><span>背包商城</span></button>
+        <button class="sq-btn" id="btnRankG"><img class="sq-img" src="/img/ui/btn-square-wide.webp" alt=""><img class="sq-ico" src="/img/kit/ico-trophy.webp" alt=""><span>排行榜</span></button>
+        <button class="sq-btn" id="btnBagG" aria-label="背包商城"><img class="sq-img" src="/img/ui/btn-square-wide.webp" alt=""><img class="sq-ico" src="/img/kit/ico-backpack.webp" alt=""><span>背包商城</span></button>
       </div>
     </header>
     <div class="g-mid">
@@ -252,13 +253,13 @@
       <button id="rtcMic" class="rtc-btn" aria-pressed="false" title="開啟麥克風" aria-label="麥克風"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><path class="slash" d="M3 3l18 18"/></svg></button>
     </div>
     <footer class="g-foot">
-      <button id="btnLog" class="foot-btn"><img class="fb-img" src="/img/ui/btn-info.webp" alt=""><i class="ico-info">i</i><span>聊天視窗</span></button>
+      <button id="btnLog" class="foot-btn"><img class="fb-img" src="/img/ui/btn-foot.webp" alt=""><img class="fb-ico" src="/img/kit/ico-chat.webp" alt=""><span>聊天視窗</span></button>
       <div id="roundInfo" class="status-bar"></div>
-      <button id="btnStats" class="foot-btn"><img class="fb-img" src="/img/ui/btn-stats.webp" alt=""><i class="ico-bars"><b></b><b></b><b></b></i><span>戰績</span></button>
+      <button id="btnStats" class="foot-btn"><img class="fb-img" src="/img/ui/btn-foot.webp" alt=""><img class="fb-ico" src="/img/kit/ico-chart.webp" alt=""><span>戰績</span></button>
     </footer>
     </div>
     <aside id="logPanel" class="log-panel hidden" aria-label="聊天室">
-      <img class="log-title" src="/img/ui/chat-title.webp" alt="聊天室">
+      <div class="log-title"><span>聊天室</span></div>
       <button type="button" id="logClose" class="log-close" aria-label="關閉聊天視窗" title="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="log-list" id="logList"></div>
       <form id="chatForm" class="chat-form">
