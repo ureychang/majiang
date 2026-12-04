@@ -223,8 +223,8 @@ input, button { font: inherit; }
 .panel-head { position: relative; flex: none; width: 96%; margin: -50px auto -4px; }
 .panel-banner { display: block; width: 100%; height: auto; }
 .sheet .panel-title, body.tall .dpanel .panel-title { position: absolute; left: 0; right: 0; top: 76.5%; transform: translateY(-50%); margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0;
-  text-align: center; font-size: clamp(20px, 6.4vw, 28px); font-weight: 900; letter-spacing: 2px; text-indent: 2px; line-height: 1.2; color: #fff2d2;
-  -webkit-text-stroke: 5px #5b1a0e; paint-order: stroke fill; text-shadow: 0 2px 0 #5b1a0e; pointer-events: none; }
+  text-align: center; font-size: clamp(20px, 6.4vw, 28px); font-weight: 700; letter-spacing: 2px; text-indent: 2px; line-height: 1.2; color: #fff2d2;
+  -webkit-text-stroke: 4px #5b1a0e; paint-order: stroke fill; text-shadow: 0 2px 0 #5b1a0e; pointer-events: none; }
 .sheet-close.panel-x { top: -12px; right: -12px; width: 52px; height: 52px; z-index: 5; border-radius: 50%;
   background: url("/img/m/btn-x-red.webp") center / contain no-repeat; font-size: 0; color: transparent; }
 .btn.gold-main { height: 56px; padding: 0; border: none; border-radius: 999px; box-shadow: none; text-shadow: none;
@@ -247,7 +247,7 @@ input, button { font: inherit; }
 .rules summary { cursor: pointer; font-weight: 700; }
 .rules ul { padding-left: 18px; line-height: 1.6; margin: 8px 0 0; }
 
-.room-code { font-size: 3rem; font-weight: 900; text-align: center; letter-spacing: 12px; text-indent: 12px; color: #6b3a22; line-height: 1; } /* text-indent 抵掉最後一個字後面的字距，房號才會正中 */
+.room-code { font-size: 3rem; font-weight: 700; text-align: center; letter-spacing: 12px; text-indent: 12px; color: #6b3a22; line-height: 1; } /* text-indent 抵掉最後一個字後面的字距，房號才會正中 */
 #btnCopy { align-self: center; }
 .members { list-style: none; padding: 0; margin: 4px 0; display: flex; flex-direction: column; gap: 6px; }
 .members li {
@@ -272,7 +272,7 @@ input, button { font: inherit; }
   box-shadow: 0 calc(var(--w) * .1) 0 var(--tile-side), 0 calc(var(--w) * .14) calc(var(--w) * .2) rgba(74,38,20,.35);
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
   line-height: 1; flex-shrink: 0; position: relative;
-  font-family: "Songti TC", "Noto Serif TC", "PMingLiU", serif; font-weight: 800;
+  font-family: "Songti TC", "Noto Serif TC", "PMingLiU", serif; font-weight: 700;
   color: #222;
   /* 牌放在吃碰槓按鈕裡時不要繼承按鈕文字的描邊和字距，不然小牌的字會糊成一團 */
   -webkit-text-stroke: 0; letter-spacing: 0; text-indent: 0;
@@ -588,7 +588,7 @@ input, button { font: inherit; }
   padding: 18px; width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto;
   box-shadow: 0 7px 0 #c07a0c, 0 20px 60px rgba(74,38,20,.45);
 }
-.modal-card h2 { margin: 0 0 4px; text-align: center; font-size: 1.7rem; letter-spacing: 2px; color: #fff2d2; -webkit-text-stroke: 5px #5b1a0e; paint-order: stroke fill; text-shadow: 0 2px 0 #5b1a0e; }
+.modal-card h2 { margin: 0 0 4px; text-align: center; font-size: 1.7rem; letter-spacing: 2px; color: #fff2d2; -webkit-text-stroke: 4px #5b1a0e; paint-order: stroke fill; text-shadow: 0 2px 0 #5b1a0e; }
 .modal-card .sub { margin-bottom: 10px; color: var(--brown-2); }
 .win-hand { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0; background: var(--felt); border-radius: 16px; padding: 12px 8px 14px; }
 .win-hand .tile { --w: calc(var(--sw) * 1.05); }
@@ -611,7 +611,7 @@ input, button { font: inherit; }
 
 .big-call {
   position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%);
-  font-size: clamp(56px, 15vw, 110px); font-weight: 900; color: #fff;
+  font-size: clamp(56px, 15vw, 110px); font-weight: 700; color: #fff;
   -webkit-text-stroke: 6px var(--pink); paint-order: stroke fill;
   text-shadow: 0 6px 0 #b02a58, 0 12px 30px rgba(0,0,0,.35); pointer-events: none; z-index: 40;
   animation: call .9s var(--ease-out) forwards;
@@ -1101,8 +1101,8 @@ body.tall .rank-x, body.tall .dp-x2 {
   background: radial-gradient(circle at 50% 35%, #fffaf1, #f6dfc4); border: 3px solid #e9a63a; color: #5b3520; font-size: 18px; font-weight: 700;
 }
 body.tall .rank-x::after { content: '✕'; font-size: 18px; font-weight: 700; color: #5b3520; }
-body.tall .rank-dp::before { content: '🏆 排行榜'; position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 1.15rem; font-weight: 900; color: #4a2614; }
-body.tall .stats-dp::before { content: '📊 我的戰績'; position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 1.15rem; font-weight: 900; color: #4a2614; }
+body.tall .rank-dp::before { content: '🏆 排行榜'; position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 1.15rem; font-weight: 700; color: #4a2614; }
+body.tall .stats-dp::before { content: '📊 我的戰績'; position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 1.15rem; font-weight: 700; color: #4a2614; }
 body.tall .rank-tabs { justify-content: center; }
 body.tall .rank-tabs button { font-size: .85rem; padding: 4px 14px; border-width: 2px; box-shadow: 0 3px 0 #e0b688; }
 body.tall #podium { display: flex; justify-content: center; align-items: flex-end; gap: 14px; }
@@ -1316,7 +1316,7 @@ body.wide:not(.tall) .shop-dp { transform: translate(-50%, -50%) scale(var(--sk,
 .fx-fly { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
 
 /* ---- 直向手機：商城改成上下排列 ---- */
-body.tall .shop-dp::before { content: '🛍️ 背包商城'; position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 1.15rem; font-weight: 900; color: #4a2614; }
+body.tall .shop-dp::before { content: '🛍️ 背包商城'; position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 1.15rem; font-weight: 700; color: #4a2614; }
 body.tall .shop-dp > * { position: static; inset: auto; width: auto; height: auto; pointer-events: auto; }
 body.tall .shop-x { position: absolute; left: auto; right: 8px; top: 8px; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fffaf1, #f6dfc4); border: 3px solid #e9a63a; }
 body.tall .shop-x::after { content: '✕'; font-size: 18px; font-weight: 700; color: #5b3520; }
@@ -1324,8 +1324,8 @@ body.tall .shop-x::after { content: '✕'; font-size: 18px; font-weight: 700; co
 /* 商城標題（彩帶上的字） */
 .shop-title {
   position: absolute; left: 700px; top: 128px; width: 260px; text-align: center; pointer-events: none;
-  font-size: 58px; font-weight: 900; letter-spacing: 2px; line-height: 1.2; color: #fff2d2;
-  -webkit-text-stroke: 9px #5b1a0e; paint-order: stroke fill;
+  font-size: 58px; font-weight: 700; letter-spacing: 2px; line-height: 1.2; color: #fff2d2;
+  -webkit-text-stroke: 7px #5b1a0e; paint-order: stroke fill;
   text-shadow: 0 4px 0 #5b1a0e, 0 6px 6px rgba(0,0,0,.25);
 }
 body.tall .shop-title { display: none; }
@@ -1595,7 +1595,7 @@ body.tall .sp-card.c5 { grid-column: 2 / 4; }
 body.tall .shop-dp { padding: 0 10px 14px; margin-top: 34px; overflow: visible; }
 body.tall .shop-head { display: block; position: relative; margin: -44px auto -4px; width: 92%; }
 body.tall .shop-banner { display: block; width: 100%; }
-body.tall .shop-head .shop-title { display: block; position: absolute; left: 0; right: 0; top: 76.5%; transform: translateY(-50%); width: auto; font-size: clamp(18px, 6vw, 28px); -webkit-text-stroke: 5px #5b1a0e; text-shadow: 0 2px 0 #5b1a0e; }
+body.tall .shop-head .shop-title { display: block; position: absolute; left: 0; right: 0; top: 76.5%; transform: translateY(-50%); width: auto; font-size: clamp(18px, 6vw, 28px); -webkit-text-stroke: 4px #5b1a0e; text-shadow: 0 2px 0 #5b1a0e; }
 
  /* 九宮格：彩帶兩端照原比例，只拉長中間 */
 
@@ -1640,7 +1640,7 @@ body.tall .round-btn.btn-settings-img { width: 66px; height: 66px; margin: -3px 
 .fx-count {
   position: absolute; transform: translate(-50%, -100%); width: 40px; height: 40px; border-radius: 50%;
   display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #fff6c4, #f7c548 60%, #d9961a);
-  color: #6a3a12; font-weight: 900; font-size: 1.3rem; border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.25);
+  color: #6a3a12; font-weight: 700; font-size: 1.3rem; border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.25);
   animation: count-pop .32s var(--ease-back);
 }
 @keyframes count-pop { from { transform: translate(-50%, -60%) scale(.2); opacity: 0; } }
@@ -1653,7 +1653,7 @@ body.tall .round-btn.btn-settings-img { width: 66px; height: 66px; margin: -3px 
 @keyframes fade-out { to { opacity: 0; } }
 .fx-banner {
   position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: 10px 28px; border-radius: 18px;
-  background: linear-gradient(180deg, #ff7a6b, #e0443a); color: #fff; font-weight: 900; font-size: 2rem;
+  background: linear-gradient(180deg, #ff7a6b, #e0443a); color: #fff; font-weight: 700; font-size: 2rem;
   border: 4px solid #fff; box-shadow: 0 6px 0 #a82a22, 0 10px 24px rgba(0,0,0,.35); text-shadow: 0 2px 0 rgba(0,0,0,.25);
   animation: banner-in .45s var(--ease-back), fade-out .4s var(--ease-in) 1.5s forwards;
 }
@@ -1768,7 +1768,7 @@ body.wide.tall .hand.grouped > .suit-gap { margin-left: 14px; }
 @keyframes fx-time-ring { from { transform: scale(.5); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
 .fx-time-tag { position: fixed; z-index: 62; pointer-events: none; display: flex; align-items: center; gap: 6px; transform: translate(-50%, -50%);
   padding: 6px 16px 6px 10px; border-radius: 999px; background: linear-gradient(180deg, #7fe08a, #34b24a); color: #fff; border: 3px solid #fff;
-  font-size: 24px; font-weight: 900; white-space: nowrap; text-shadow: 0 2px 0 #1f7a30; box-shadow: 0 6px 14px rgba(31,122,48,.4);
+  font-size: 24px; font-weight: 700; white-space: nowrap; text-shadow: 0 2px 0 #1f7a30; box-shadow: 0 6px 14px rgba(31,122,48,.4);
   animation: fx-time-tag 1.7s var(--ease-out) forwards; }
 .fx-time-tag svg { width: 30px; height: 30px; }
 @keyframes fx-time-tag {
@@ -1882,13 +1882,13 @@ body.tall .dpanel > .panel-head { display: block; position: relative !important;
 body.tall .stats-dp > .panel-head { grid-column: 1 / -1; justify-self: center; }
 /* 戰績保留自己的橫幅圖（貓抱麻將牌），緞帶比商城那條細，字跟著縮小，字的樣式和其他面板一樣 */
 body.tall .stats-dp > .sp-head { width: 100%; margin: -40px auto -2px; }
-body.tall .sp-head .panel-title { font-size: clamp(17px, 5.6vw, 23px); -webkit-text-stroke: 4px #5b1a0e; }
+body.tall .sp-head .panel-title { font-size: clamp(17px, 5.6vw, 23px); -webkit-text-stroke: 3px #5b1a0e; }
 
 /* 寬版：戰績的紅緞帶補上標題（和商城的標題字同一種樣式）；直式改用上面的 panel-head */
 .sp-title {
   position: absolute; left: 560px; top: 142px; width: 440px; text-align: center; pointer-events: none; z-index: 2;
-  font-size: 52px; font-weight: 900; letter-spacing: 2px; text-indent: 2px; line-height: 1.2; color: #fff2d2;
-  -webkit-text-stroke: 9px #5b1a0e; paint-order: stroke fill; text-shadow: 0 4px 0 #5b1a0e, 0 6px 6px rgba(0,0,0,.25);
+  font-size: 52px; font-weight: 700; letter-spacing: 2px; text-indent: 2px; line-height: 1.2; color: #fff2d2;
+  -webkit-text-stroke: 7px #5b1a0e; paint-order: stroke fill; text-shadow: 0 4px 0 #5b1a0e, 0 6px 6px rgba(0,0,0,.25);
 }
 body.tall .sp-title { display: none; }
 /* 關閉鈕統一用商城原圖那顆紅色 ✕（btn-x-red.webp，從 shop-panel.webp 裁出）；排行榜底圖裡畫死的金色 ✕ 也用它蓋掉 */
@@ -2302,10 +2302,11 @@ body.tall .stats-dp > .sp-card::before { content: attr(data-label); position: ab
 .mcard .mc-ico { width: 13cqw; height: 13cqw; object-fit: contain; flex: none; animation: none; }
 /* 兩張卡片的圖示：看得到的部分一樣高
    （爪印圖內容 117×105、貓頭圖內容 124×76，都在 128 方格裡，所以框的大小不同） */
-.mcard .mc-title { justify-content: center; padding: 0 0 0 .06em; gap: 0; transform: translateY(-.76cqw); } /* 字的筆畫和按鈕條上下等距：整列上移，圖示再往回拉到原位 */
+.mcard .mc-title { justify-content: center; padding: 0 0 0 .06em; gap: 0; transform: translateY(.65cqw); } /* 字的筆畫和按鈕條（米色框內的彩色面）上下等距；圖示再往回拉到原位 */
+.mc-friends .mc-title { transform: translateY(1.22cqw); } /* 紫色按鈕條比粉色的低 2px，字也再低一點 */
 /* 圖示＋字整組置中在按鈕條上；圖示和字之間看得到的距離兩張都是 3cqw（扣掉圖檔四周的透明邊） */
-.mcard .mc-ico { width: 14cqw; height: 14cqw; margin: 0 2.34cqw 0 -.55cqw; position: relative; top: .49cqw; }
-.mc-friends .mc-ico { width: 19.4cqw; height: 19.4cqw; margin: 0 2.7cqw 0 -.3cqw; top: -.14cqw; }
+.mcard .mc-ico { width: 14cqw; height: 14cqw; margin: 0 2.34cqw 0 -.55cqw; position: relative; top: -1.13cqw; }
+.mc-friends .mc-ico { width: 19.4cqw; height: 19.4cqw; margin: 0 2.7cqw 0 -.3cqw; top: -1.86cqw; }
 .mcard .mc-sub { position: absolute; left: 8%; right: 8%; top: 82.5%; height: 12%; display: flex; align-items: center; justify-content: center;
   font-family: var(--font-ui); font-weight: 700; font-size: 5.6cqw; letter-spacing: .1em; padding-left: .1em; color: var(--mc); white-space: nowrap; }
 .mc-solo { --mc: #c4476a; }
@@ -2342,7 +2343,7 @@ body.wide #btnStats { left: 1405px; top: 852px; width: 255px; }
 /* 聊天室標題牌 */
 .log-panel .log-title { aspect-ratio: 392 / 172; background: url("/img/ui/chat-title.webp") center / 100% 100% no-repeat; container-type: inline-size; }
 .log-panel .log-title span { position: absolute; left: 10%; right: 10%; top: 58%; height: 30%; display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-ui); font-weight: 900; font-size: 13cqw; letter-spacing: .2em; color: #5a2e17; }
+  font-family: var(--font-ui); font-weight: 700; font-size: 13cqw; letter-spacing: .2em; color: #5a2e17; }
 
 /* 我的戰績 v2：空面板＋分頁底＋卡片底，圖示和字由程式疊上 */
 .sp-card.c1 { --ico: url("/img/kit/ico-swords.webp"); } .sp-card.c2 { --ico: url("/img/kit/ico-trophy.webp"); }
