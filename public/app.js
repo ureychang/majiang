@@ -1797,6 +1797,9 @@
       // 直式：自己剛打出的牌不在第一排時往上放大，免得蓋到下面的提示條
       const lastT = rel === 0 && river.querySelector('.tile.last');
       if (lastT) lastT.classList.toggle('up', lastT.offsetTop > river.firstElementChild.offsetTop + 2);
+      // 左右兩家：最新那張在第一排時，上方就是名牌，箭頭改到牌的下方往上指（直式才用得到）
+      const sideT = (rel === 1 || rel === 3) && river.querySelector('.tile.last');
+      if (sideT) sideT.classList.toggle('row1', sideT.offsetTop <= river.firstElementChild.offsetTop + 2);
     }
 
     // 中央資訊：局數、剩餘張數，四周是各家的風位
