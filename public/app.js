@@ -1794,6 +1794,9 @@
         river.appendChild(tileEl(t, 'rv' + (isLast ? ' last' : '')));
       });
       fitRiver(river);
+      // 直式：自己剛打出的牌不在第一排時往上放大，免得蓋到下面的提示條
+      const lastT = rel === 0 && river.querySelector('.tile.last');
+      if (lastT) lastT.classList.toggle('up', lastT.offsetTop > river.firstElementChild.offsetTop + 2);
     }
 
     // 中央資訊：局數、剩餘張數，四周是各家的風位

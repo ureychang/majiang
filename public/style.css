@@ -906,7 +906,7 @@ body.wide .act.text > * { display: inline; }
 body.wide .act.text .act-label { font-size: 28px; color: #fff; background: linear-gradient(180deg, #5bb0ff, #2a7de0); border: 4px solid #fff; border-radius: 999px; padding: 8px 30px; box-shadow: 0 5px 0 #1b54a2; }
 body.wide .act.text .pawi { display: none; }
 /* 有多種吃法：改成一排可選的牌組 */
-body.wide .act-hint { position: absolute; left: 543px; /* 對齊中央框（設計稿 x=843），不是手牌區的中間 */ top: -76px; transform: translateX(-50%); font-size: 24px; padding: 8px 26px; border: 3px solid #fff; white-space: nowrap; }
+body.wide .act-hint { position: absolute; left: 543px; /* 對齊中央框（設計稿 x=843），不是手牌區的中間 */ top: -22px; /* 往下讓開自己剛打出、放大的那張河牌 */ transform: translateX(-50%); font-size: 24px; padding: 8px 26px; border: 3px solid #fff; white-space: nowrap; }
 body.wide .act-hint .tile { --sw: 34px; }
 body.wide .countdown { position: absolute; right: -6px; top: -64px; font-size: 26px; padding: 6px 16px; border-width: 3px; }
 body.wide .actions:has(.act.pass) .act-hint { display: none; }
@@ -934,6 +934,9 @@ body.wide .tile.last { filter: drop-shadow(0 0 2px #ffcf3a) drop-shadow(0 0 6px 
 .river-bottom .tile.last::after { border-top-color: #3fb6ff; filter: drop-shadow(0 1.5px 0 #164a7a) drop-shadow(0 -1px 0 #164a7a) drop-shadow(1px 0 0 #164a7a) drop-shadow(-1px 0 0 #164a7a); }
 /* 自己的牌往下放大，filter 跟外光暈疊在一起時光暈上緣會被切成一條直線：只留外光暈 */
 body.wide .river-bottom .tile.last { filter: none; }
+/* 直式：牌河正下方就是提示條和手牌。第一排往下放大（不推），第二排以後往上放大（app.js 加 .up），都不蓋到提示 */
+body.wide.tall .river-bottom .tile.last { transform-origin: center top; transform: scale(1.85); }
+body.wide.tall .river-bottom .tile.last.up { transform-origin: center bottom; }
 .river { overflow: visible; }
 
 /* 中央框：最新打出 */
@@ -1194,7 +1197,7 @@ body.wide.tall .river { --rw: 44px; gap: 4px 3px; }
 body.wide.tall .river-top { left: 236px; top: 318px; width: 278px; height: 184px; }
 body.wide.tall .river-left { left: 8px; top: 590px; width: 236px; height: 250px; justify-content: flex-end; align-content: flex-start; }
 body.wide.tall .river-right { left: 506px; top: 590px; width: 236px; height: 250px; justify-content: flex-start; align-content: flex-start; }
-body.wide.tall .river-bottom { left: 236px; top: 694px; width: 278px; height: 150px; }
+body.wide.tall .river-bottom { left: 236px; top: 694px; width: 278px; height: 120px; } /* 底下留給提示條 */
 body.wide.tall .center-info { left: 244px; top: 508px; transform: scale(.85); transform-origin: left top; }
 body.wide.tall .ci-box { justify-content: flex-start; padding-top: 12px; gap: 0; } /* 數字往上，避開下緣的風位 */
 body.wide.tall .ci-left { font-size: 32px; line-height: 1; }
@@ -1240,7 +1243,7 @@ body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act.pass { 
 body.wide.tall .actions:has(.act.chi):has(.act.pong):has(.act.kong) .act.multi.alt { margin-left: -161px; }
 body.wide.tall .act.text { position: absolute; left: 230px !important; top: 54px; width: auto; }
 body.wide.tall .actions:has(.act.multi) .act-hint { top: -96px; }
-body.wide.tall .act-hint { left: 50%; top: 54px; font-size: 24px; max-width: 700px; white-space: normal; text-align: center; justify-content: center; flex-wrap: wrap; }
+body.wide.tall .act-hint { left: 50%; top: 67px; font-size: 24px; max-width: 700px; white-space: normal; text-align: center; justify-content: center; flex-wrap: wrap; }
 body.wide.tall .countdown { right: 6px; top: -40px; }
 
 /* 底部列 */
