@@ -27,6 +27,7 @@
   const LEVEL_NAMES = { easy: '簡單', normal: '普通', hard: '困難' };
   if (LEVEL_NAMES[store.get('mj_level')]) S.level = store.get('mj_level');
   S.hints = store.get('mj_hints') !== '0';
+  S.auto = store.get('mj_auto') === '1'; // 聽牌後：true＝電腦自動出牌（摸什麼打什麼、能胡就胡），false＝人工出牌
   S.avatar = store.get('mj_avatar');
   if (!MJTable.validAvatar(S.avatar)) { S.avatar = MJTable.pickAvatars([], 1)[0]; store.set('mj_avatar', S.avatar); }
   // 玩家 ID 以分頁為單位（重新整理仍可接回原座位）
@@ -665,6 +666,7 @@
         break;
       case 'ack': // 伺服器收到操作：過期的畫面不提示（新畫面已經送來），其他失敗顯示原因
         if (!msg.ok && !msg.stale && msg.error) toast(msg.error);
+        if (!msg.ok && S.sentView) { S.sentView = null; render(); } // 沒打成：收掉的牌放回來
         break;
       case 'error':
         toast(msg.msg);
@@ -872,6 +874,10 @@
   $('#btnRankG').onclick = () => openStats('rank');
   $('#btnRankL').onclick = () => openStats('rank');
   $('#btnRankS').onclick = () => openStats('rank');
+  document.querySelectorAll('#autoSeg button').forEach((x) => {
+    x.classList.toggle('on', (x.dataset.auto === 'on') === S.auto);
+    x.onclick = () => setAuto(x.dataset.auto === 'on');
+  });
   $('#hintToggle').checked = S.hints;
   $('#hintToggle').addEventListener('change', (e) => {
     S.hints = e.target.checked;
@@ -1817,6 +1823,7 @@
 
     renderHand(v);
     renderActions(v);
+    autoPlay(v);
     if (S.wide && !S.tall) fitWideHand(document.querySelector('.felt-bottom')); // 按鈕畫上去之後再量一次
     renderResult(v);
   }
@@ -2000,6 +2007,66 @@
     if (!kind) return { kind: '', cls: '', style: '', fx: '', back: '' };
     return { kind, cls: `rx rx-${kind}`, style: `--rxd:-${Math.round(delay)}ms`, fx: FX_HTML[kind] || '', back: FX_BACK[kind] || '' };
   }
+  // 打牌：好友房要等伺服器來回（從台灣可能繞到美國），先在畫面上把牌收掉、鎖住手牌，不必乾等
+  function sendDiscard(t, te) {
+    if (!S.table) {
+      S.sentView = S.view; // 每次伺服器送來的都是新的畫面物件：同一個物件＝還沒回應
+      if (te) te.classList.add('sending');
+      const h = $('#hand'); if (h) h.classList.remove('can-play');
+    }
+    act({ type: 'discard', tile: t });
+  }
+  // 聽牌了沒（輪到自己時不算剛摸進來那張）
+  function tenpaiNow(v) {
+    const me = v.players[v.mySeat];
+    const h = me.hand || [];
+    if (h.length % 3 === 1) return isTenpai(v);
+    if (h.length % 3 === 2 && me.hasDrawn) {
+      const rest = h.slice(0, -1).filter((t) => t < 34);
+      return MJ.waitsOf(MJ.countsOf(rest)).length > 0;
+    }
+    return false;
+  }
+  // 聽牌自動出牌：每個畫面只排一次，700ms 後畫面沒變、模式還是自動才動手
+  function autoPlay(v) {
+    if (!S.auto || v.phase !== 'play' || !v.options || S.sentView === v || !tenpaiNow(v)) return;
+    if (S.autoView === v) return;
+    S.autoView = v;
+    later(() => {
+      const cur = S.view;
+      if (!S.auto || !cur || cur !== v || !cur.options) return;
+      const opt = cur.options;
+      if (opt.kind === 'turn') {
+        const tsumo = opt.actions.find((a) => a.type === 'tsumo');
+        if (tsumo) return act(tsumo);
+        const me = cur.players[cur.mySeat];
+        if (!me.hasDrawn) return;
+        const t = me.hand[me.hand.length - 1];
+        const te = document.querySelector('#hand .tile.drawn');
+        S.selected = -1;
+        sendDiscard(t, te);
+      } else {
+        const hu = opt.actions.find((a) => a.type === 'hu');
+        act(hu || { type: 'pass' });
+      }
+    }, 700);
+  }
+  function autoChip(v) {
+    const b = document.createElement('button');
+    b.className = `auto-chip${S.auto ? ' on' : ''}`;
+    b.type = 'button';
+    b.innerHTML = S.auto ? '聽牌：<b>電腦自動出牌</b>' : '聽牌：<b>人工出牌</b>';
+    b.title = '點一下切換';
+    b.onclick = () => setAuto(!S.auto);
+    return b;
+  }
+  function setAuto(on) {
+    S.auto = on;
+    store.set('mj_auto', on ? '1' : '0');
+    document.querySelectorAll('#autoSeg button').forEach((x) => x.classList.toggle('on', (x.dataset.auto === 'on') === on));
+    S.autoView = null;
+    if (S.view) render();
+  }
   function isTenpai(v) {
     const h = v.players[v.mySeat].hand || [];
     if (h.length % 3 !== 1) return false;
@@ -2084,7 +2151,7 @@
     const el = $('#hand');
     el.innerHTML = '';
     const opt = v.options;
-    const canPlay = !!(opt && opt.kind === 'turn' && v.phase === 'play');
+    const canPlay = !!(opt && opt.kind === 'turn' && v.phase === 'play') && S.sentView !== v; // 好友房：牌已送出、伺服器還沒回新畫面前不能再點
     const key = `${v.handNo}-${v.turn}-${p.hand.length}-${v.pendingKind}-${p.melds.length}`;
     if (!canPlay || key !== S.selKey) S.selected = -1;
     S.selKey = key;
@@ -2176,7 +2243,7 @@
         if (!canPlay) return;
         if (S.selected === i) {
           S.selected = -1;
-          act({ type: 'discard', tile: t });
+          sendDiscard(t, te);
         } else {
           S.selected = i;
           S.selTile = t;
@@ -2365,6 +2432,7 @@
       const ws = S.hints && myHand.length % 3 === 1 ? waitsInfo(myHand, seenCounts(v)) : [];
       hint.innerHTML = ws.length ? `${waiting}<span class="ting-now">聽牌中：<b>${waitsText(ws)}</b></span>` : waiting;
       el.appendChild(hint);
+      if (tenpaiNow(v)) el.appendChild(autoChip(v));
       return;
     }
     if (opt.kind === 'turn') {
@@ -2403,6 +2471,7 @@
       el.appendChild(actBtn('pass', '過', [t], () => act({ type: 'pass' })));
       if (spreadChoices(el, 'chi') > 1) hint.innerHTML += '・<b>點橘色牌組選擇吃法</b>';
     }
+    if (tenpaiNow(v)) el.appendChild(autoChip(v));
     if (v.deadline) {
       const cd = document.createElement('span');
       cd.className = 'countdown';

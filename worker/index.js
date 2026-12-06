@@ -55,7 +55,16 @@ export default {
       return roomStub(env, code).fetch(request);
     }
 
-    return env.ASSETS.fetch(request);
+    // 圖片和字型（共約 80MB）讓瀏覽器存著：原本每次開網頁都要跑一趟美國機房確認有沒有更新
+    const res = await env.ASSETS.fetch(request);
+    if (res.status === 200 && /^\/(img|fonts)\//.test(url.pathname)) {
+      const out = new Response(res.body, res);
+      out.headers.set('cache-control', url.pathname.startsWith('/fonts/')
+        ? 'public, max-age=2592000, stale-while-revalidate=2592000'
+        : 'public, max-age=3600, stale-while-revalidate=604800'); // 圖片：1 小時內直接用，之後先用舊的、背景再更新
+      return out;
+    }
+    return res;
   },
 };
 

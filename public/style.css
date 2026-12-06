@@ -2434,3 +2434,13 @@ b, strong { font-weight: 700; }
 /* 複製邀請連結：📋 表情符號的字型行高較高，把同一行的字往上擠，補回 1.5px */
 html #btnCopy.btn { padding-top: calc(var(--kh) * .025 + 1.5px); padding-bottom: calc(var(--kh) * .085 - 1.5px); }
 html #btnRankS.btn { padding-top: calc(var(--kh) * .025 + 1.2px); padding-bottom: calc(var(--kh) * .085 - 1.2px); }
+/* 聽牌自動出牌：切換鈕（人工＝奶油色，自動＝藍色） */
+.auto-chip { font: inherit; font-weight: 700; font-size: .85rem; color: var(--brown-dark); background: #fff7e6; border: 2px solid #fff; border-radius: 999px; padding: 5px 12px 3px; box-shadow: 0 2px 0 rgba(74,38,20,.35); cursor: pointer; white-space: nowrap; }
+.auto-chip b { color: #c2345e; }
+.auto-chip.on { color: #fff; background: linear-gradient(180deg, #5bb0ff, #2a7de0); box-shadow: 0 2px 0 #1b54a2; }
+.auto-chip.on b { color: #fff; }
+body.wide .auto-chip { position: absolute; left: 20px; top: -82px; font-size: 22px; padding: 9px 22px 6px; border-width: 3px; box-shadow: 0 4px 0 rgba(74,38,20,.35); }
+body.wide .auto-chip.on { box-shadow: 0 4px 0 #1b54a2; }
+body.wide.tall .auto-chip { left: 6px; top: -40px; font-size: 24px; padding: 8px 18px 5px; } /* 跟右邊的倒數計時對稱 */
+/* 好友房：牌已送出、等伺服器回應時先收掉 */
+.hand .tile.sending { visibility: hidden; }
