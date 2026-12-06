@@ -214,7 +214,7 @@ input, button { font: inherit; }
   background: url("/img/m/btn-leave-blank.webp") center / 100% 100% no-repeat; } /* 343×110 無字底圖，下方 16% 是厚邊 */
 .btn.res-leave:active { transform: translateY(2px); }
 /* 金框面板（好友對戰、設定、等待房間共用）：沿用背包商城的設計——紅彩帶貓咪標題、金色外框、金色圓形關閉鈕、金色主按鈕、粉紅次按鈕 */
-.sheet.gold-panel { overflow: visible; max-height: none; margin: auto; padding: 0 18px 18px; border: 6px solid #f2b42a; border-radius: 28px;
+.sheet.gold-panel { overflow: visible; max-height: none; margin: auto; padding: 0 28px 28px; /* 框圖金邊比 6px 邊框寬（約 24px），內容再留 10px 才不會貼到金邊 */ border: 6px solid #f2b42a; border-radius: 28px;
   background: linear-gradient(180deg, #fff9ef, #fbe6cc); box-shadow: 0 7px 0 #c07a0c, 0 18px 44px rgba(74,38,20,.45); }
 .modal.panel { overflow-y: auto; } /* 面板比畫面高時改由外層捲動，彩帶標題才不會被切掉 */
 /* 網頁延伸到瀏海／狀態列底下（viewport-fit=cover），頂端留白要加上那段高度，緞帶才不會被狀態列蓋掉 */
@@ -788,7 +788,7 @@ body.wide .sq-btn:active, body.wide .foot-btn:active { transform: translateY(3px
 body.wide .status-bar {
   position: absolute; left: 282px; top: 858px; width: 1100px; height: 72px; padding: 0 40px 6px;
   background: none; border: 0 solid transparent; box-shadow: none; border-radius: 0;
-  border-image: url("/img/ui/status-bar.webp") 0 77 fill / 0 36px; /* 九宮格：只拉長中間，兩端圓頭照原比例（圖 1702×154） */
+  border-image: url("/img/ui/status-bar.webp") 0 77 fill / 0 36px; background: url("/img/ui/status-bar-m.webp") center / calc(100% - 70px) 100% no-repeat; /* 接縫墊底 */ /* 九宮格：只拉長中間，兩端圓頭照原比例（圖 1702×154） */
   font-size: 29px; gap: 56px; color: #4a2614; justify-self: auto;
 }
 body.wide .status-bar b { font-size: 31px; }
@@ -1253,7 +1253,7 @@ body.wide.tall .countdown { right: 6px; top: -40px; }
 
 /* 底部列 */
 body.wide.tall #btnLog { left: 8px; top: 1404px; width: 178px; }
-body.wide.tall .status-bar { left: 190px; top: 1410px; width: 370px; height: 62px; font-size: 22px; gap: 14px; padding: 0 16px 4px; border-image-width: 0 31px; }
+body.wide.tall .status-bar { left: 190px; top: 1410px; width: 370px; height: 62px; font-size: 22px; gap: 14px; padding: 0 16px 4px; border-image-width: 0 31px; background-size: calc(100% - 60px) 100%; }
 body.wide.tall .status-bar b { font-size: 24px; }
 body.wide.tall .status-bar .sep { height: 22px; }
 body.wide.tall .status-bar .ri-x { display: none; }
@@ -1911,7 +1911,14 @@ body.tall .rank-me { width: 204px; height: 56px; padding: 0 0 7px; font-size: 1.
 .sheet.gold-panel, body.tall .dpanel, .modal-card, .log-panel {
   border: 6px solid transparent; border-radius: 30px;
   border-image: url("/img/m/panel-frame.webp") 85 fill / 40px / 8px;
-  background: none;
+  /* 接縫墊底（tools/seam_strips.py）：四邊窄條＋中心，各多伸 1px 到角塊底下；畫面縮放時九宮格接縫才不會透出細線 */
+  background:
+    url("/img/m/panel-frame-t.webp") 31px -8px / calc(100% - 62px) 40px no-repeat,
+    url("/img/m/panel-frame-b.webp") 31px calc(100% + 8px) / calc(100% - 62px) 40px no-repeat,
+    url("/img/m/panel-frame-l.webp") -8px 31px / 40px calc(100% - 62px) no-repeat,
+    url("/img/m/panel-frame-r.webp") calc(100% + 8px) 31px / 40px calc(100% - 62px) no-repeat,
+    url("/img/m/panel-frame-c.webp") 31px 31px / calc(100% - 62px) calc(100% - 62px) no-repeat;
+  background-origin: border-box; background-clip: border-box;
   /* 陰影用 box-shadow（跟著圓角走），不要用 filter：iOS Safari 會把加了 filter 的元素裡凸出去的東西裁掉，好友對戰的緞帶標題就被切了 */
   box-shadow: 0 12px 20px rgba(74,38,20,.38);
 }
@@ -1933,7 +1940,10 @@ body.tall #spLogin { width: 204px; height: 56px; margin-top: 12px; padding: 0 0 
    圖層畫布和原圖同尺寸、同座標，按鈕和文字的位置都不用動 */
 body.wide:not(.tall) .shop-dp { background-image: url("/img/panel/shop-base.webp"); }
 body.wide:not(.tall) .dpanel::before { content: ''; position: absolute; box-sizing: border-box; pointer-events: none;
-  border: 110px solid transparent; border-image: url("/img/m/panel-ring.webp") 85 / 110px; } /* 中空版金框：框內透明，不會蓋到底圖內容 */
+  border: 110px solid transparent; border-image: url("/img/m/panel-ring.webp") 85 / 110px;
+  background: url("/img/m/panel-ring-t.webp") 109px 0 / calc(100% - 218px) 110px no-repeat, url("/img/m/panel-ring-b.webp") 109px 100% / calc(100% - 218px) 110px no-repeat,
+    url("/img/m/panel-ring-l.webp") 0 109px / 110px calc(100% - 218px) no-repeat, url("/img/m/panel-ring-r.webp") 100% 109px / 110px calc(100% - 218px) no-repeat;
+  background-origin: border-box; background-clip: border-box; } /* 接縫墊底 */ /* 中空版金框：框內透明，不會蓋到底圖內容 */
 body.wide:not(.tall) .stats-dp::before { left: -1px; top: 130px; width: 1532px; height: 874px; }
 body.wide:not(.tall) .shop-dp::before { left: -5px; top: 154px; width: 1681px; height: 783px; }
 body.wide:not(.tall) .dpanel::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: 0 0 / 100% 100% no-repeat; }
@@ -2002,7 +2012,7 @@ body.wide:not(.tall) .shop-v2 .sx-body { position: absolute; left: 66px; top: 22
 .shop-v2 .sx-grid .sx-empty { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); white-space: nowrap; box-shadow: 0 4px 14px rgba(90,50,30,.15); }
 .shop-v2 .sx-detail { display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 22px 26px 24px; border-radius: 30px; background: linear-gradient(180deg, #fffdf8, #fbe6cc); box-shadow: inset 0 0 0 4px #f0cfa6; }
 .shop-v2 .sx-d-title { align-self: stretch; padding: 12px 0 24px; text-align: center; font-size: 34px; font-weight: 700; color: #4a2614;
-  border: 0 solid transparent; border-image: url("/img/m/detail-ribbon.webp") 0 70 fill / 0 64px; }
+  border: 0 solid transparent; border-image: url("/img/m/detail-ribbon.webp") 0 70 fill / 0 64px; background: url("/img/m/detail-ribbon-m.webp") center / calc(100% - 126px) 100% no-repeat; }
 .shop-v2 .sx-d-icon { flex: none; width: 210px; height: 210px; margin: 14px 0 8px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, #fff3c4 0%, #ffe08a 42%, rgba(255,224,138,0) 70%); }
 .shop-v2 .sx-d-icon img { max-width: 160px; max-height: 150px; filter: drop-shadow(0 6px 8px rgba(74,38,20,.25)); }
 .shop-v2 .sx-d-desc { flex: 1; margin: 0; text-align: center; font-size: 24px; font-weight: 700; line-height: 1.45; color: #6b3a1e; }
@@ -2054,7 +2064,7 @@ body.tall .shop-v2 .sx-cell.sel { box-shadow: inset 0 0 0 3px #f2b42a; }
 body.tall .shop-v2 .sx-cell b { right: 3px; bottom: 3px; padding: 0 4px; border-radius: 6px; font-size: .62rem; line-height: 1.4; }
 body.tall .shop-v2 .sx-empty { padding: 8px 14px; font-size: .82rem; }
 body.tall .shop-v2 .sx-detail { padding: 12px 14px 14px; border-radius: 18px; box-shadow: inset 0 0 0 3px #f0cfa6; }
-body.tall .shop-v2 .sx-d-title { padding: 6px 0 10px; font-size: 1rem; border-image-width: 0 32px; }
+body.tall .shop-v2 .sx-d-title { padding: 6px 0 10px; font-size: 1rem; border-image-width: 0 32px; background-size: calc(100% - 62px) 100%; }
 body.tall .shop-v2 .sx-d-icon { width: 96px; height: 96px; margin: 6px 0 4px; }
 body.tall .shop-v2 .sx-d-icon img { max-width: 72px; max-height: 68px; }
 body.tall .shop-v2 .sx-d-desc { flex: none; margin-bottom: 10px; font-size: .82rem; }
@@ -2084,7 +2094,7 @@ body.tall .shop-v2 .sx-use { height: 46px; font-size: .9rem; }
 body.tall .shop-v2 .sx-use:disabled { font-size: .78rem; }
 /* 背包商城分頁鈕：統一積木按鈕（kb）＋各自圖示，字由程式疊，選中金色、沒選中奶油色 */
 .shop-v2 .sx-tab.kb, body.tall .shop-v2 .sx-tab.kb { width: 100%; height: var(--kh); aspect-ratio: auto; border-radius: 0; box-shadow: none; background: none;
-  border: 0 solid transparent; border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch; padding: calc(var(--kh) * .025) calc(var(--kh) * .42) calc(var(--kh) * .085); }
+  border: 0 solid transparent; border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch; background: var(--kb-m) center / calc(100% - var(--kh) + 2px) 100% no-repeat; /* 接縫墊底（tools/seam_strips.py） */ padding: calc(var(--kh) * .025) calc(var(--kh) * .42) calc(var(--kh) * .085); }
 .shop-v2 .sx-tab.kb i, body.tall .shop-v2 .sx-tab.kb i { font-size: inherit; letter-spacing: inherit; color: inherit; }
 body.wide:not(.tall) .shop-v2 .sx-tab.kb { --kh: 70px; }
 body.tall .shop-v2 .sx-tab.kb { --kh: 42px; }
@@ -2106,28 +2116,28 @@ body.tall .stats-dp .sp-avatar .sp-name { font-size: .95rem; }
 /* ==== 積木按鈕 kb：底圖不含字和圖示（public/img/kit/btn-*.webp，700×180 膠囊），
    圖示 <img class="kb-i">、字 <i>/<span> 由程式疊。內距、圖示、字級全部跟按鈕高度 --kh 等比例，
    所以大小按鈕的上下左右間距比例一致。新增按鈕：加 class="kb kb-<顏色>"，設 --kh 就好。 ==== */
-.kb { --kh: 52px; --kb: url("/img/kit/btn-cream.webp"); --kb-c: #8d5531;
+.kb { --kh: 52px; --kb: url("/img/kit/btn-cream.webp"); --kb-m: url("/img/kit/btn-cream-m.webp"); --kb-c: #8d5531;
   position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
   height: var(--kh); min-width: calc(var(--kh) * 2.2); gap: calc(var(--kh) * .14);
   padding: calc(var(--kh) * .025) calc(var(--kh) * .42) calc(var(--kh) * .085); /* 底部約 15% 是立體厚邊：用實際字形量過，下內距大一點字才在按鈕面正中 */
   border: 0 solid transparent; border-radius: 0; box-shadow: none; background: none;
-  border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch; /* 九宮格：兩端圓頭不變形，只拉長中間 */
+  border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch; background: var(--kb-m) center / calc(100% - var(--kh) + 2px) 100% no-repeat; /* 接縫墊底（tools/seam_strips.py） */ /* 九宮格：兩端圓頭不變形，只拉長中間 */
   font-family: var(--font-ui); font-weight: 700; font-size: calc(var(--kh) * .36); line-height: 1;
   letter-spacing: .06em; text-indent: .06em; white-space: nowrap; color: var(--kb-c); text-shadow: none; cursor: pointer; }
 .kb > i, .kb > span { font-style: normal; }
 .kb .kb-i { flex: none; height: calc(var(--kh) * .6); width: auto; margin-left: calc(var(--kh) * -.06); pointer-events: none; }
 .kb:active { transform: translateY(calc(var(--kh) * .04)); }
 .kb:disabled, .kb.disabled { filter: grayscale(.65) brightness(1.04); opacity: .75; cursor: default; }
-.kb-gold, .kb.on { --kb: url("/img/kit/btn-gold.webp"); --kb-c: #4a2614; }
-.kb-cream { --kb: url("/img/kit/btn-cream.webp"); --kb-c: #8d5531; }
+.kb-gold, .kb.on { --kb: url("/img/kit/btn-gold.webp"); --kb-m: url("/img/kit/btn-gold-m.webp"); --kb-c: #4a2614; }
+.kb-cream { --kb: url("/img/kit/btn-cream.webp"); --kb-m: url("/img/kit/btn-cream-m.webp"); --kb-c: #8d5531; }
 .kb-pink, .kb-orange, .kb-blue, .kb-purple, .kb-rose, .kb-green { --kb-c: #fff;
   -webkit-text-stroke: calc(var(--kh) * .05) rgba(60, 20, 10, .55); paint-order: stroke fill; }
-.kb-pink { --kb: url("/img/kit/btn-pink.webp"); }
-.kb-orange { --kb: url("/img/kit/btn-orange.webp"); }
-.kb-blue { --kb: url("/img/kit/btn-blue.webp"); }
-.kb-purple { --kb: url("/img/kit/btn-purple.webp"); }
-.kb-rose { --kb: url("/img/kit/btn-rose.webp"); }
-.kb-green { --kb: url("/img/kit/btn-green.webp"); }
+.kb-pink { --kb: url("/img/kit/btn-pink.webp"); --kb-m: url("/img/kit/btn-pink-m.webp"); }
+.kb-orange { --kb: url("/img/kit/btn-orange.webp"); --kb-m: url("/img/kit/btn-orange-m.webp"); }
+.kb-blue { --kb: url("/img/kit/btn-blue.webp"); --kb-m: url("/img/kit/btn-blue-m.webp"); }
+.kb-purple { --kb: url("/img/kit/btn-purple.webp"); --kb-m: url("/img/kit/btn-purple-m.webp"); }
+.kb-rose { --kb: url("/img/kit/btn-rose.webp"); --kb-m: url("/img/kit/btn-rose-m.webp"); }
+.kb-green { --kb: url("/img/kit/btn-green.webp"); --kb-m: url("/img/kit/btn-green-m.webp"); }
 
 /* ===== 既有按鈕統一改成 kb 膠囊（底圖不帶字，字距/內距都按按鈕高度 --kh 等比例） ===== */
 .btn.gold-main, .btn.pink-sub, .btn.res-leave,
@@ -2135,15 +2145,15 @@ body.tall .stats-dp .sp-avatar .sp-name { font-size: .95rem; }
   --kh: 52px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
   height: var(--kh); min-width: calc(var(--kh) * 2.2); padding: calc(var(--kh) * .025) calc(var(--kh) * .42) calc(var(--kh) * .085);
   border: 0 solid transparent; border-radius: 0; box-shadow: none; text-shadow: none; background: none;
-  border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch;
+  border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch; background: var(--kb-m) center / calc(100% - var(--kh) + 2px) 100% no-repeat; /* 接縫墊底（tools/seam_strips.py） */
   font-family: var(--font-ui); font-weight: 700; font-size: calc(var(--kh) * .36); line-height: 1;
   letter-spacing: .06em; text-indent: .06em; white-space: nowrap; color: var(--kb-c); }
-.btn.gold-main { --kh: 56px; --kb: url("/img/kit/btn-gold.webp"); --kb-c: #4a2614; }
+.btn.gold-main { --kh: 56px; --kb: url("/img/kit/btn-gold.webp"); --kb-m: url("/img/kit/btn-gold-m.webp"); --kb-c: #4a2614; }
 .btn.gold-main.big { display: flex; width: calc(var(--kh) * 3.8); max-width: 100%; margin-left: auto; margin-right: auto; }
 .sheet .btn.gold-main.big { display: flex; width: calc(var(--kh) * 3.8); }
-.btn.pink-sub { --kh: 52px; --kb: url("/img/kit/btn-pink.webp"); --kb-c: #fff; -webkit-text-stroke: calc(var(--kh) * .05) rgba(60,20,10,.55); paint-order: stroke fill; }
+.btn.pink-sub { --kh: 52px; --kb: url("/img/kit/btn-pink.webp"); --kb-m: url("/img/kit/btn-pink-m.webp"); --kb-c: #fff; -webkit-text-stroke: calc(var(--kh) * .05) rgba(60,20,10,.55); paint-order: stroke fill; }
 .btn.pink-sub:active { box-shadow: none; }
-.btn.res-leave { --kb: url("/img/kit/btn-cream.webp"); --kb-c: #8d5531; }
+.btn.res-leave { --kb: url("/img/kit/btn-cream.webp"); --kb-m: url("/img/kit/btn-cream-m.webp"); --kb-c: #8d5531; }
 .modal-actions .res-row .btn { --kh: 50px; width: calc(var(--kh) * 3.1); }
 .modal-actions .res-row #btnNext { width: calc(var(--kh) * 3.1); }
 .btn.gold-main:active, .btn.pink-sub:active, .btn.res-leave:active { transform: translateY(calc(var(--kh) * .04)); }
@@ -2155,14 +2165,14 @@ body.tall .stats-dp .sp-avatar .sp-name { font-size: .95rem; }
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: calc(var(--kh) * .14);
   height: var(--kh); min-width: calc(var(--kh) * 2.2); padding: calc(var(--kh) * .025) calc(var(--kh) * .42) calc(var(--kh) * .085);
   border: 0 solid transparent; border-radius: 0; box-shadow: none; text-shadow: none; background: none; filter: none;
-  border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch;
+  border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch; background: var(--kb-m) center / calc(100% - var(--kh) + 2px) 100% no-repeat; /* 接縫墊底（tools/seam_strips.py） */
   font-family: var(--font-ui); font-weight: 700; font-size: calc(var(--kh) * .36); line-height: 1;
   letter-spacing: .06em; text-indent: .06em; white-space: nowrap; color: var(--kb-c); cursor: pointer; }
-.shop-v2 .sx-r-buy, .shop-v2 .sx-buy { --kb: url("/img/kit/btn-gold.webp"); --kb-c: #4a2614; }
-.shop-v2 .sx-use { --kb: url("/img/kit/btn-pink.webp"); --kb-c: #fff; -webkit-text-stroke: calc(var(--kh) * .05) rgba(60,20,10,.55); paint-order: stroke fill; }
-.shop-v2 .sx-use:disabled, body.tall .shop-v2 .sx-use:disabled { --kb: url("/img/kit/btn-cream.webp"); --kb-c: #8d5531; -webkit-text-stroke: 0; cursor: default; }
-.rank-tabs button, body.tall .rank-tabs button { --kb: url("/img/kit/btn-cream.webp"); --kb-c: #8d5531; }
-.rank-tabs button.on, body.tall .rank-tabs button.on { --kb: url("/img/kit/btn-gold.webp"); --kb-c: #4a2614; }
+.shop-v2 .sx-r-buy, .shop-v2 .sx-buy { --kb: url("/img/kit/btn-gold.webp"); --kb-m: url("/img/kit/btn-gold-m.webp"); --kb-c: #4a2614; }
+.shop-v2 .sx-use { --kb: url("/img/kit/btn-pink.webp"); --kb-m: url("/img/kit/btn-pink-m.webp"); --kb-c: #fff; -webkit-text-stroke: calc(var(--kh) * .05) rgba(60,20,10,.55); paint-order: stroke fill; }
+.shop-v2 .sx-use:disabled, body.tall .shop-v2 .sx-use:disabled { --kb: url("/img/kit/btn-cream.webp"); --kb-m: url("/img/kit/btn-cream-m.webp"); --kb-c: #8d5531; -webkit-text-stroke: 0; cursor: default; }
+.rank-tabs button, body.tall .rank-tabs button { --kb: url("/img/kit/btn-cream.webp"); --kb-m: url("/img/kit/btn-cream-m.webp"); --kb-c: #8d5531; }
+.rank-tabs button.on, body.tall .rank-tabs button.on { --kb: url("/img/kit/btn-gold.webp"); --kb-m: url("/img/kit/btn-gold-m.webp"); --kb-c: #4a2614; }
 .shop-v2 .sx-buy img, body.tall .shop-v2 .sx-buy img { width: auto; height: calc(var(--kh) * .6); margin-left: calc(var(--kh) * -.06); }
 .shop-v2 .sx-buy.disabled { filter: grayscale(.65) brightness(1.04); opacity: .75; cursor: default; }
 /* 尺寸只設 --kh 和寬度，其餘比例都跟著走 */
@@ -2177,16 +2187,16 @@ body.tall .rank-tabs button { --kh: 32px; width: calc(var(--kh) * 3.2); }
 body.wide .act:not(.text) {
   --kh: 76px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: calc(var(--kh) * .1);
   height: var(--kh); top: calc(var(--kh) * -1 - 6px); width: 168px; padding: calc(var(--kh) * .025) calc(var(--kh) * .42) calc(var(--kh) * .085);
-  border: 0 solid transparent; border-radius: 0; border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch;
+  border: 0 solid transparent; border-radius: 0; border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch; background: var(--kb-m) center / calc(100% - var(--kh) + 2px) 100% no-repeat !important; /* 接縫墊底（tools/seam_strips.py） */
   font-family: var(--font-ui); font-weight: 700; font-size: calc(var(--kh) * .42); line-height: 1; letter-spacing: .06em; text-indent: .06em; white-space: nowrap;
   color: #fff; -webkit-text-stroke: calc(var(--kh) * .06) rgba(60,20,10,.55); paint-order: stroke fill; text-shadow: none; }
 body.wide .act:not(.text) > .pawi, body.wide .act:not(.text) > .act-label { display: block; }
 body.wide .act:not(.text) > .pawi { width: calc(var(--kh) * .36); height: calc(var(--kh) * .36); margin-left: calc(var(--kh) * -.06); filter: drop-shadow(0 calc(var(--kh) * .03) 0 rgba(60,20,10,.45)); }
-body.wide .act.chi { --kb: url("/img/kit/btn-orange.webp"); left: 243px; }
-body.wide .act.pong { --kb: url("/img/kit/btn-blue.webp"); left: 430px; }
-body.wide .act.kong { --kb: url("/img/kit/btn-purple.webp"); left: 604px; }
-body.wide .act.hu { --kb: url("/img/kit/btn-rose.webp"); left: 782px; }
-body.wide .act.pass { --kb: url("/img/kit/btn-green.webp"); left: 960px; }
+body.wide .act.chi { --kb: url("/img/kit/btn-orange.webp"); --kb-m: url("/img/kit/btn-orange-m.webp"); left: 243px; }
+body.wide .act.pong { --kb: url("/img/kit/btn-blue.webp"); --kb-m: url("/img/kit/btn-blue-m.webp"); left: 430px; }
+body.wide .act.kong { --kb: url("/img/kit/btn-purple.webp"); --kb-m: url("/img/kit/btn-purple-m.webp"); left: 604px; }
+body.wide .act.hu { --kb: url("/img/kit/btn-rose.webp"); --kb-m: url("/img/kit/btn-rose-m.webp"); left: 782px; }
+body.wide .act.pass { --kb: url("/img/kit/btn-green.webp"); --kb-m: url("/img/kit/btn-green-m.webp"); left: 960px; }
 body.wide .act.chi, body.wide .act.pong, body.wide .act.kong, body.wide .act.hu, body.wide .act.pass { top: calc(var(--kh) * -1 - 6px); width: 168px; }
 body.wide .act:not(.text):active { transform: translateY(calc(var(--kh) * .04)); }
 /* 多種吃法／槓法：第二個以後的按鈕只留上方牌框 */
@@ -2211,10 +2221,10 @@ html .btn.gold-main.big, html .sheet .btn.gold-main.big { display: flex; width: 
 html .shop-v2 .sx-tab.kb, html body.tall .shop-v2 .sx-tab.kb { justify-self: center; align-self: center; }
 /* 排行榜「我的戰績」、戰績頁「登入／註冊」也用同一顆金色 kb 膠囊 */
 html .rank-me, html body.tall .rank-me, html #spLogin {
-  --kb: url("/img/kit/btn-gold.webp"); --kb-c: #4a2614; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  --kb: url("/img/kit/btn-gold.webp"); --kb-m: url("/img/kit/btn-gold-m.webp"); --kb-c: #4a2614; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   height: var(--kh); width: auto; min-width: 0; padding: calc(var(--kh) * .025) calc(var(--kh) * .55) calc(var(--kh) * .085);
   border: 0 solid transparent; border-radius: 0; box-shadow: none; text-shadow: none; background: none;
-  border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch;
+  border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch; background: var(--kb-m) center / calc(100% - var(--kh) + 2px) 100% no-repeat; /* 接縫墊底（tools/seam_strips.py） */
   font-family: var(--font-ui); font-weight: 700; font-size: calc(var(--kh) * .36); line-height: 1; letter-spacing: .06em; text-indent: .06em; white-space: nowrap; color: var(--kb-c); }
 html .rank-me { --kh: 80px; left: 768px; transform: translateX(-50%); }
 html .rank-me:active { transform: translateX(-50%) translateY(calc(var(--kh) * .04)); }
@@ -2235,17 +2245,17 @@ body.wide .act:not(.text) > .pawi { position: relative; top: calc(var(--kh) * -.
 /* ===== 其餘一般按鈕、分段選項也統一成 kb 膠囊（同一套間距規則：左右 = 高 × .55，字跟著長度走） ===== */
 html .btn.btn:where(:not(.img-btn, .gold-main, .pink-sub, .res-leave, #spLogin)),
 html .seg button, html .seg button.on, html .seg.mini button {
-  --kh: 46px; --kb: url("/img/kit/btn-cream.webp"); --kb-c: #8d5531;
+  --kh: 46px; --kb: url("/img/kit/btn-cream.webp"); --kb-m: url("/img/kit/btn-cream-m.webp"); --kb-c: #8d5531;
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: calc(var(--kh) * .14);
   height: var(--kh); width: auto; min-width: 0; flex: none;
   padding: calc(var(--kh) * .025) calc(var(--kh) * .55) calc(var(--kh) * .085);
   border: 0 solid transparent; border-radius: 0; box-shadow: none; text-shadow: none; background: none; filter: none; opacity: 1;
-  border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch;
+  border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch; background: var(--kb-m) center / calc(100% - var(--kh) + 2px) 100% no-repeat; /* 接縫墊底（tools/seam_strips.py） */
   font-family: var(--font-ui); font-weight: 700; font-size: calc(var(--kh) * .36); line-height: 1;
   letter-spacing: .06em; text-indent: .06em; white-space: nowrap; color: var(--kb-c); cursor: pointer; }
-html .btn.btn.primary:where(:not(.gold-main)), html .seg button.on { --kb: url("/img/kit/btn-gold.webp"); --kb-c: #4a2614; }
-html .btn.btn.danger { --kb: url("/img/kit/btn-rose.webp"); --kb-c: #fff; -webkit-text-stroke: calc(var(--kh) * .05) rgba(60,20,10,.55); paint-order: stroke fill; }
-html .btn.btn.purple { --kb: url("/img/kit/btn-purple.webp"); --kb-c: #fff; -webkit-text-stroke: calc(var(--kh) * .05) rgba(60,20,10,.55); paint-order: stroke fill; }
+html .btn.btn.primary:where(:not(.gold-main)), html .seg button.on { --kb: url("/img/kit/btn-gold.webp"); --kb-m: url("/img/kit/btn-gold-m.webp"); --kb-c: #4a2614; }
+html .btn.btn.danger { --kb: url("/img/kit/btn-rose.webp"); --kb-m: url("/img/kit/btn-rose-m.webp"); --kb-c: #fff; -webkit-text-stroke: calc(var(--kh) * .05) rgba(60,20,10,.55); paint-order: stroke fill; }
+html .btn.btn.purple { --kb: url("/img/kit/btn-purple.webp"); --kb-m: url("/img/kit/btn-purple-m.webp"); --kb-c: #fff; -webkit-text-stroke: calc(var(--kh) * .05) rgba(60,20,10,.55); paint-order: stroke fill; }
 html .btn.btn.small:where(:not(.gold-main)) { --kh: 38px; }
 html .btn.btn.big:where(:not(.gold-main)) { --kh: 52px; }
 html .seg button, html .seg button.on { --kh: 40px; }
@@ -2258,9 +2268,9 @@ html .acct-form .btn.btn.primary { min-width: 0; padding-left: calc(var(--kh) * 
 html .btn.btn.big:where(:not(.gold-main)) { align-self: center; margin-left: auto; margin-right: auto; display: flex; width: fit-content; }
 /* 牌桌左上「‹ 離開」也用奶油 kb 膠囊 */
 html body.wide .mode-pill, html body.wide.tall .mode-pill {
-  --kh: 66px; --kb: url("/img/kit/btn-cream.webp"); width: auto; height: var(--kh); box-sizing: border-box; display: inline-flex; flex-direction: row; align-items: center; justify-content: center;
+  --kh: 66px; --kb: url("/img/kit/btn-cream.webp"); --kb-m: url("/img/kit/btn-cream-m.webp"); width: auto; height: var(--kh); box-sizing: border-box; display: inline-flex; flex-direction: row; align-items: center; justify-content: center;
   gap: calc(var(--kh) * .1); padding: calc(var(--kh) * .025) calc(var(--kh) * .55) calc(var(--kh) * .085);
-  background: none; border: 0 solid transparent; border-radius: 0; box-shadow: none; border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch;
+  background: none; border: 0 solid transparent; border-radius: 0; box-shadow: none; border-image: var(--kb) 0 90 fill / 0 calc(var(--kh) * .5) stretch; background: var(--kb-m) center / calc(100% - var(--kh) + 2px) 100% no-repeat; /* 接縫墊底（tools/seam_strips.py） */
   font-family: var(--font-ui); font-weight: 700; font-size: calc(var(--kh) * .4); line-height: 1; letter-spacing: .06em; color: #8d5531; white-space: nowrap; }
 html body.wide .mode-pill .exit-ico { font-size: 1.2em; transform: translateY(-.08em); color: #e0568a; }
 html body.wide.tall .mode-pill { --kh: 58px; }
