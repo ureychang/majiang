@@ -2415,14 +2415,21 @@ body.tall .stats-dp .sp-tab.sp-tab i { font-size: 9cqw; letter-spacing: .08em; }
 /* 新牌桌背景：小老鼠移到右側地板空處 */
 body.wide .toy-mouse { left: 1478px; top: 578px; width: 124px; }
 
-/* ---- 排行榜 v2（寬版）：rank-blank.webp 已含外框、緞帶、頒獎台；排名列每列一張圖（前三名金銀銅，其餘米色），文字疊上去 ----
+/* ---- 排行榜 v2（寬版）：rank-blank.webp 含外框、緞帶（頒獎台另外疊，見下）；排名列每列一張圖（前三名金銀銅，其餘米色），文字疊上去 ----
    排名列圖由 Codex 的 1300×150 原圖把名字欄與兩個數值欄的中段拉長成 1906×150，在面板上顯示成 1245×98 */
-body.wide:not(.tall) .rank-dp { background: url("/img/panel/rank-blank.webp") 0 0 / 100% 100% no-repeat,
-  radial-gradient(circle at 768px 247px, #fff6ea 52px, transparent 53px), radial-gradient(circle at 578px 269px, #fff6ea 48px, transparent 49px),
-  radial-gradient(circle at 958px 269px, #fff6ea 48px, transparent 49px); } /* 頒獎台三個頭像框中間是透明的，沒人上榜時墊米色 */
+body.wide:not(.tall) .rank-dp { background: url("/img/panel/rank-blank.webp") 0 0 / 100% 100% no-repeat; }
+/* 頒獎台：底圖上原本畫的頒獎台已抹掉，改疊 m/rank-podium-wide.webp（手機版頒獎台去掉左右麻將牌和金幣），放大 1.28 倍；名字已在下面名次列，頒獎台上不再重複（和手機版一樣） */
+body.wide:not(.tall) .rank-head { display: block; position: absolute; left: 320px; top: 155px; width: 896px; height: 245px; /* 再大左邊月桂葉會碰到得分／積分按鈕 */
+  background: url("/img/m/rank-podium-wide.webp") 50% 0 / 128.57% 100% no-repeat; } /* 900 寬的圖只顯示中間 700（x 100～800） */
+body.wide:not(.tall) #podium { position: absolute; inset: 0; }
+body.wide:not(.tall) #podium .pod { transform: translate(-50%, -50%); height: auto !important; aspect-ratio: 1; top: 38.9% !important; }
+body.wide:not(.tall) #podium .pod.p1 { left: 50.64% !important; width: 12.86% !important; }
+body.wide:not(.tall) #podium .pod.p2 { left: 17.09% !important; top: 49.6% !important; width: 11.44% !important; }
+body.wide:not(.tall) #podium .pod.p3 { left: 82.9% !important; top: 49.6% !important; width: 11.44% !important; }
+body.wide:not(.tall) #podium .pod-name { display: none; }
 body.wide:not(.tall) .rank-dp::before, body.wide:not(.tall) .rank-dp::after { content: none; }
 body.wide:not(.tall) .rank-x { left: 1384px; top: 70px; width: 124px; height: 124px; z-index: 3; }
-body.wide:not(.tall) .rank-tabs { left: 128px; top: 186px; flex-direction: column; gap: 14px; }
+body.wide:not(.tall) .rank-tabs { left: 147px; top: 186px; /* 左緣和下面名次列切齊 */ flex-direction: column; gap: 14px; }
 body.wide:not(.tall) .pod { background: #fff6ea; }
 body.wide:not(.tall) .pod-name { z-index: 2; font-size: 24px; line-height: 34px; max-width: 170px; }
 body.wide:not(.tall) .rrow { left: 145px; width: 1245px; height: 98px; background: url("/img/panel/rank-row-plain.webp") 0 0 / 100% 100% no-repeat; }
