@@ -57,8 +57,11 @@ def recolor(path, apply):
         out = a.copy()
         rgb = hsv2rgb(np.full(h.shape, 28.0), np.minimum(1, s * 0.95), np.minimum(1, v * 1.7))
         out[..., :3] = np.where(mask[..., None], rgb, a[..., :3])
-        kw = {'quality': 92, 'method': 6} if path.endswith('.webp') else {}
-        Image.fromarray((out * 255).round().astype('uint8')).save(path, **kw)
+        img = Image.fromarray((out * 255).round().astype('uint8'))
+        if path.lower().endswith(('.jpg', '.jpeg')):
+            img.convert('RGB').save(path, quality=92)  # JPEG 沒有透明度
+        else:
+            img.save(path, **({'quality': 92, 'method': 6} if path.endswith('.webp') else {}))
     return n
 
 if __name__ == '__main__':
