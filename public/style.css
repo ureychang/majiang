@@ -2432,6 +2432,9 @@ body.wide:not(.tall) .rank-head::before { content: ''; position: absolute; left:
   clip-path: polygon(0 18px, 175px 18px, 175px -20px, 617px -20px, 617px 18px, 100% 18px, 100% 100%, 0 100%); }
 body.wide:not(.tall) .rank-head #podium { position: absolute; inset: 0; }
 body.wide:not(.tall) .rank-head .pod, body.wide:not(.tall) .rank-head .pod-name { pointer-events: auto; }
+/* 名字放在頒獎台上方（貓耳上面），不蓋住底座的名次獎牌；座標是放大前的頒獎台座標（第一名貓耳頂約 y 180，二三名約 y 210） */
+body.wide:not(.tall) #podium .pod.p1 + .pod-name { top: 140px !important; }
+body.wide:not(.tall) #podium .pod.p2 + .pod-name, body.wide:not(.tall) #podium .pod.p3 + .pod-name { top: 170px !important; }
 body.wide:not(.tall) .rank-tabs button { width: calc(var(--kh) * 3); } /* 窄一點，頒獎台放大後左邊麻將牌才不會碰到 */
 body.wide:not(.tall) .rank-x { left: 1384px; top: 70px; width: 124px; height: 124px; z-index: 3; }
 body.wide:not(.tall) .rank-tabs { left: 147px; top: 186px; /* 左緣和下面名次列切齊 */ flex-direction: column; gap: 14px; }
