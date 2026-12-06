@@ -2417,10 +2417,22 @@ body.wide .toy-mouse { left: 1478px; top: 578px; width: 124px; }
 
 /* ---- 排行榜 v2（寬版）：rank-blank.webp 已含外框、緞帶、頒獎台；排名列每列一張圖（前三名金銀銅，其餘米色），文字疊上去 ----
    排名列圖由 Codex 的 1300×150 原圖把名字欄與兩個數值欄的中段拉長成 1906×150，在面板上顯示成 1245×98 */
-body.wide:not(.tall) .rank-dp { background: url("/img/panel/rank-blank.webp") 0 0 / 100% 100% no-repeat,
+body.wide:not(.tall) .rank-dp { background: url("/img/panel/rank-blank.webp?v=2") 0 0 / 100% 100% no-repeat, /* ?v=2：避開之前抹掉頒獎台那版的瀏覽器快取 */
   radial-gradient(circle at 768px 247px, #fff6ea 52px, transparent 53px), radial-gradient(circle at 578px 269px, #fff6ea 48px, transparent 49px),
   radial-gradient(circle at 958px 269px, #fff6ea 48px, transparent 49px); } /* 頒獎台三個頭像框中間是透明的，沒人上榜時墊米色 */
 body.wide:not(.tall) .rank-dp::before, body.wide:not(.tall) .rank-dp::after { content: none; }
+/* 頒獎台整組放大 1.08 倍（圖不改）：從同一張底圖裁出頒獎台那塊（x 372～1164、y 176～404）疊在原位，
+   連頭像、名字一起以頒獎台底部中央（768, 404）為原點放大；上緣用 clip-path 讓開緞帶，左邊麻將牌不碰到得分／積分按鈕 */
+body.wide:not(.tall) .rank-head { display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  transform: scale(1.08); transform-origin: 768px 404px; }
+body.wide:not(.tall) .rank-head::before { content: ''; position: absolute; left: 372px; top: 176px; width: 792px; height: 228px;
+  background: url("/img/panel/rank-blank.webp?v=2") -372px -176px / 1536px 1024px no-repeat,
+    radial-gradient(circle at 396px 71px, #fff6ea 52px, transparent 53px), radial-gradient(circle at 206px 93px, #fff6ea 48px, transparent 49px),
+    radial-gradient(circle at 586px 93px, #fff6ea 48px, transparent 49px);
+  clip-path: polygon(0 18px, 175px 18px, 175px -20px, 617px -20px, 617px 18px, 100% 18px, 100% 100%, 0 100%); }
+body.wide:not(.tall) .rank-head #podium { position: absolute; inset: 0; }
+body.wide:not(.tall) .rank-head .pod, body.wide:not(.tall) .rank-head .pod-name { pointer-events: auto; }
+body.wide:not(.tall) .rank-tabs button { width: calc(var(--kh) * 3); } /* 窄一點，頒獎台放大後左邊麻將牌才不會碰到 */
 body.wide:not(.tall) .rank-x { left: 1384px; top: 70px; width: 124px; height: 124px; z-index: 3; }
 body.wide:not(.tall) .rank-tabs { left: 147px; top: 186px; /* 左緣和下面名次列切齊 */ flex-direction: column; gap: 14px; }
 body.wide:not(.tall) .pod { background: #fff6ea; }
