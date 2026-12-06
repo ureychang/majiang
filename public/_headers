@@ -1,0 +1,5 @@
+# 圖片和字型讓瀏覽器存著，不必每次開網頁都跑一趟美國機房確認
+/img/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/fonts/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=2592000
