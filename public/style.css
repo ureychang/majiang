@@ -531,7 +531,7 @@ input, button { font: inherit; }
 }
 .log-panel .log-title { position: absolute; left: 50%; top: -62px; width: 210px; transform: translateX(-50%); pointer-events: none;
   filter: drop-shadow(0 3px 3px rgba(107,58,30,.25)); }
-.log-list { overflow-y: auto; flex: 1; min-height: 0; user-select: text; color: var(--brown); font-size: .8rem; line-height: 1.5;
+.log-list { overflow-y: auto; flex: 1; min-height: 0; user-select: text; color: var(--brown); font-size: .95rem; line-height: 1.5; /* 原本 .8rem（12.8px）太小 */
   background: #fffaf3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='130' viewBox='0 0 150 130'%3E%3Cg fill='%23f2d9bf' opacity='.55'%3E%3Cg transform='translate(108 26) rotate(12)'%3E%3Cellipse cx='0' cy='6' rx='9' ry='7.5'/%3E%3Ccircle cx='-9' cy='-5' r='3.6'/%3E%3Ccircle cx='-3' cy='-10' r='3.6'/%3E%3Ccircle cx='4' cy='-10' r='3.6'/%3E%3Ccircle cx='10' cy='-5' r='3.6'/%3E%3C/g%3E%3Cg transform='translate(36 92) rotate(-14)'%3E%3Cellipse cx='0' cy='6' rx='9' ry='7.5'/%3E%3Ccircle cx='-9' cy='-5' r='3.6'/%3E%3Ccircle cx='-3' cy='-10' r='3.6'/%3E%3Ccircle cx='4' cy='-10' r='3.6'/%3E%3Ccircle cx='10' cy='-5' r='3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); background-size: 150px 130px;
   border: 2px solid #f3d6b4; border-radius: 18px; padding: 10px 10px 10px 8px; display: flex; flex-direction: column; gap: 4px; }
 /* 牌局紀錄：置中的淡色小字（不搶聊天的焦點） */
@@ -540,7 +540,7 @@ input, button { font: inherit; }
 .log-list .lg-act { color: var(--muted); }
 .log-list .lg-call .lg-act, .log-list .lg-win .lg-act { color: var(--pink); font-weight: 700; }
 .log-list .lg-win { align-self: center; background: #ffe6ee; border-radius: 99px; }
-.log-list i { display: block; margin: 4px 0 2px; color: #c39a78; font-style: normal; font-weight: 700; font-size: .76rem; }
+.log-list i { display: block; margin: 4px 0 2px; color: #c39a78; font-style: normal; font-weight: 700; font-size: .85rem; }
 /* 聊天泡泡 */
 .log-list .cm { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; text-align: left; }
 .log-list .cm-me { justify-content: flex-end; }
@@ -2406,6 +2406,9 @@ body.tall .stats-dp .sp-tab.sp-tab.on i { color: #4a2614; }
 /* 分頁底圖已經畫出選中狀態：拿掉舊版的光圈（::before）和下方留給字的空白，按鈕維持底圖比例 */
 body.tall .stats-dp > .sp-tab.sp-tab { padding: 0; height: auto; }
 body.tall .stats-dp > .sp-tab.sp-tab::before { display: none; }
+/* 直式戰績分頁：一排四顆時膠囊面只有約 12px 高、字擠在裡面；改成兩排兩顆，按鈕放大一倍 */
+body.tall .stats-dp > .sp-tab.sp-tab { grid-column: span 6; }
+body.tall .stats-dp .sp-tab.sp-tab i { font-size: 9cqw; letter-spacing: .08em; }
 /* 新牌桌背景：小老鼠移到右側地板空處 */
 body.wide .toy-mouse { left: 1478px; top: 578px; width: 124px; }
 
