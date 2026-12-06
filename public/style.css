@@ -2444,3 +2444,5 @@ body.wide .auto-chip.on { box-shadow: 0 4px 0 #1b54a2; }
 body.wide.tall .auto-chip { left: 6px; top: -40px; font-size: 24px; padding: 8px 18px 5px; } /* 跟右邊的倒數計時對稱 */
 /* 好友房：牌已送出、等伺服器回應時先收掉 */
 .hand .tile.sending { visibility: hidden; }
+/* 排行榜每一列的頭像不播動畫，停在第一格（頒獎台的照舊會動） */
+.rr-cat .rk-spr { animation: none; background-position: 0 0; }
