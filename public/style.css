@@ -1,5 +1,7 @@
 /* 全遊戲統一字體：源泉圓體 TW（OFL）。字型檔與 @font-face 在 public/fonts/（tools/build_font.py 產生，含暱稱會用到的所有字） */
-:root { --font-ui: "MiaoMaru", "Yuanti TC", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+/* 「聽」標記用細一點的源泉圓體 Medium（只含「聽」一個字，2 KB）：粗體在小圓圈裡筆畫糊成一團 */
+@font-face { font-family: "MiaoTing"; src: url("/fonts/ting-medium.woff") format("woff"); font-weight: 100 1000; font-display: swap; unicode-range: U+807D; }
+:root { --font-ting: "MiaoTing", "MiaoMaru", "Yuanti TC", "PingFang TC", sans-serif; --font-ui: "MiaoMaru", "Yuanti TC", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
 /* 喵喵麻將 — 樣式 */
 :root {
   --cream: #fff7ec;
@@ -982,10 +984,10 @@ body.wide .hgroup::after { bottom: -17px; height: 5px; }
 .tile .ting-b {
   font-style: normal; position: absolute; top: calc(var(--w) * -.2); right: calc(var(--w) * -.12); z-index: 3;
   width: calc(var(--w) * .42); height: calc(var(--w) * .42); border-radius: 50%; display: grid; place-items: center;
-  background: #ec4c80; color: #fff; font-size: calc(var(--w) * .26); font-family: var(--font-ui); font-weight: 700;
+  background: #ec4c80; color: #fff; font-size: calc(var(--w) * .26); font-family: var(--font-ting); font-weight: 500;
   border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25);
 }
-.ting-mark { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; background: #ec4c80; color: #fff; font-size: .85em; }
+.ting-mark { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; background: #ec4c80; color: #fff; font-size: .85em; font-family: var(--font-ting); font-weight: 500; }
 .act-hint small { font-size: .78em; opacity: .75; }
 .act-hint b { color: #c2345e; }
 .ting-now { margin-left: 10px; padding-left: 10px; border-left: 2px solid var(--cream-3); }
@@ -1344,7 +1346,7 @@ body.wide.tall .pcat .pfx { font-size: 44px; }
 @keyframes pfx-bob { 50% { transform: translateY(-8px); } }
 .tenpai-bubble {
   display: grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; font-size: .8em;
-  background: #ec4c80; color: #fff; border: 3px solid #fff; font-family: var(--font-ui); font-weight: 700;
+  background: #ec4c80; color: #fff; border: 3px solid #fff; font-family: var(--font-ting); font-weight: 500;
 }
 .pcard.rx .pcat-img { animation-delay: var(--rxd, 0ms); }
 .pcard.rx .pcat::before {
